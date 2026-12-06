@@ -121,7 +121,8 @@ def freeze_lock_open(root: Path) -> bool:
 def control_lock_open(root: Path) -> bool:
   if not freeze_lock_open(root):
     return False
-  return _git(root, 'cat-file', '-e', f'main:{BLINDED_STATEMENT}') is not None
+  # The full ref: a bare `main:` would resolve a tag named main before the branch.
+  return _git(root, 'cat-file', '-e', f'refs/heads/main:{BLINDED_STATEMENT}') is not None
 
 
 def _log_cell(text: str) -> str:

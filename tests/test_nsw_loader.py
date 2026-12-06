@@ -314,3 +314,16 @@ def test_invalid_outcome_requests_raise_and_are_logged_as_refused(fake_root, sam
     load_outcomes(samples, purpose='bad request', root=fake_root)
   [row] = log_rows(fake_root)
   assert cells(row)[1:4] == [logged, 'bad request', 'refused']
+
+
+def test_tag_named_main_does_not_open_control_lock(fake_root):
+  freeze(fake_root)
+  git(fake_root, 'switch', '--quiet', '-c', 'feature')
+  (fake_root / STATEMENT).write_text('blinded statement')
+  git(fake_root, 'add', STATEMENT)
+  git(fake_root, 'commit', '--quiet', '-m', 'blinded statement on feature')
+  git(fake_root, 'tag', 'main')  # a tag that shadows the branch name
+  git(fake_root, 'switch', '--quiet', 'main')
+  assert not control_lock_open(fake_root)
+  with pytest.raises(BlindingError):
+    load_outcomes(['control'], purpose='t', root=fake_root)
