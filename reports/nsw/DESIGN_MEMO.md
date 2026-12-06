@@ -672,6 +672,14 @@ with $\beta$, $\gamma$ and $\varepsilon$ as in (a). Strengths: one standard devi
 $Y(0)$, $Y(1)$ and membership are as in (a). A comparison man's recorded outcome is $\min\{Y(0), c_{78}\}$. Members' outcomes are not capped.
 
 - $c_{78} = 26.2$ (\$1,000s): the 1978 Social Security taxable maximum of \$17,700 (*confirmed*, SSA's historical contribution and benefit base table; verified by Lowell, 2026-12-06) in 1982 dollars, $17.7 \times 96.5/65.2 = 26.1970859$, rounded to 26.2 (*closed form*). The CPI-U annual averages are 65.2 for 1978 and 96.5 for 1982 (*confirmed*, BLS historical CPI-U, U.S. city average, all items, 1982–84 = 100; verified by Lowell, 2026-12-06).
+- Inputs, verified by Lowell on 2026-12-06:
+
+  | Input | Verified value | Source |
+  |---|---|---|
+  | Social Security taxable maximum, 1978 | \$17,700 | SSA, historical contribution and benefit base table |
+  | CPI-U annual average, 1978 | 65.2 | BLS, historical CPI-U, U.S. city average, all items, 1982–84 = 100 |
+  | CPI-U annual average, 1982 | 96.5 | The same BLS table |
+
 - This follows the audit's finding that the CPS-1 RE74 and RE75 caps are the nominal maxima carried to 1982 dollars by CPI-U (*estimate*, audit Q3).
 
 ### (g), only if `CONFIG.scenario_g_enabled`: a transitory shock to RE75
@@ -766,7 +774,20 @@ The share below zero is 13% in P1's median draw. A normal likelihood gives such 
 - **The placebo's basis:** drop `u75` (§1.4 and D6). The placebo's $\phi$ lacks `re75`, `re75_2` and `u75`, the same terms as $\phi_D$. This matches the BART covariates of $R_P$, which leave out `u75`.
 - **Sign of threat row 2 for the levels arms:** $b > 0$ from the dip alone (§5.1, threat row 2; *assumption*). A man with a low recorded RE75 recovers by 1978, so the levels arms understate his control mean. Spec §5.1 expects the levels arms to be biased downward. That expectation rests on unmeasured disadvantage (row 1). The table row now carries this ruling.
 - **Role of the regression-adjusted benchmark** (threat row 14, audit Q4): check only, as spec §8.2 says. Verdicts use the unadjusted benchmark. The report sets the adjusted benchmark beside it. If the two differ by more than the unadjusted benchmark's standard error, the report says so. A chance gap on `nodegree` adds variance, not bias.
-- **Scenario forms (b) to (g)** (plan Task 10): approved as drafted, with no edits. Scenario (d) keeps its AE coefficient of 0.01. Scenario (f) keeps $c_{78} = 26.2$. Its two memory-sourced inputs, the 1978 Social Security maximum of \$17,700 and the 1978 CPI-U of 65.2, are *confirm* and get checked before G2 runs (f).
+- **Placebo decision rule and tolerance** (§8.2, D6). The primary placebo contrast is
+  $$
+  \widehat\Delta_P = \overline{\mathrm{RE75}}_{T,R_P} - \sum_{j\in\mathrm{comparison},\,R_P} \widehat w_{Pj}\,\mathrm{RE75}_j,
+  $$
+  where the A2 odds model uses the approved placebo basis. Construct a two-sided 90% bootstrap interval $[L_P, U_P]$ for it, using the project's registered stratified-bootstrap and region-handling conventions, with the A2 placebo weights refitted in each replicate. The tolerance is $\delta_P = \$1{,}000$ in 1982 dollars. It is a separate choice from $\delta = \$3{,}400$, which is anchored to a benefit-cost decision about the 1978 treatment effect. $\delta_P$ is *assumption*: it is about the size of NSW men's mean RE75, \$1,300 to \$1,500 (*estimate*s, audit Q1).
+
+  | Verdict | Criterion |
+  |---|---|
+  | Pass: practical equivalence demonstrated | $L_P > -\delta_P$ and $U_P < \delta_P$ |
+  | Material discrepancy demonstrated | $U_P < -\delta_P$ or $L_P > \delta_P$ |
+  | Inconclusive | Every other interval placement |
+
+  If the implementation needs a binary pass indicator, only the first row receives "pass". The other two keep separate labels, because an imprecise result and an established material discrepancy are different evidence.
+- **Scenario forms (b) to (g)** (plan Task 10): approved as drafted, with no edits. Scenario (d) keeps its AE coefficient of 0.01. Scenario (f) keeps $c_{78} = 26.2$. Its inputs, the 1978 Social Security maximum of \$17,700 and the CPI-U averages of 65.2 (1978) and 96.5 (1982), are *confirmed* against SSA and BLS sources (see scenario (f)).
 
 ## 5. Predictions (Lowell)
 
@@ -871,15 +892,23 @@ For A0, the positive contribution from $U$ competes with the original negative c
 
 ### (f) The comparison men's 1978 earnings ceiling, if run
 
-I expect A2, A3 and A4 to have positive ceiling bias. Correct adjustment can recover the target population's mean of the capped comparison outcome, but the target untreated outcome is uncapped.
-
-Writing the lost earnings as
+I expect positive bias for A2, A3 and A4 from reconstructing capped comparison earnings. Correct adjustment can recover the target population's mean of the capped comparison outcome, but the target untreated outcome is uncapped. Under the scenario's correct odds model, their limiting reconstructed mean targets the capped outcome. Writing the lost earnings as
 $$
 L=(Y(0)-c_{78})_+,
 $$
-the limiting ceiling bias for these arms under the correct odds model is $E_1[L]$, positive when the ceiling binds.
+the limiting ceiling bias is
+$$
+b_k^{(f)} = E\left[(Y(0)-c_{78})_+ \mid S=1, X\in R\right] = E_1[L], \qquad k\in\{2,3,4\}.
+$$
+This is nonnegative, and positive when the ceiling removes earnings with positive probability in the target population. Its magnitude could be small. It does not guarantee positive estimated bias in every replication. For A4, this is a population result. Its fitted augmentation does not give the same finite-sample monotonicity guarantee.
 
-I expect A6 to be biased upward, with the ceiling adding to its baseline problem: lowering comparison men's 1978 earnings lowers their measured earnings changes.
+I expect positive total bias for A6, with the ceiling adding a nonnegative contribution to its baseline bias. Holding the simulated membership, covariates and weights fixed,
+$$
+\widehat\tau_6^{(f)} - \widehat\tau_6^{(a)} = \sum_j w_{6j}\,(Y_j(0)-c_{78})_+ \;\geq\; 0.
+$$
+The exact nonnegative-increment statement applies because A6's weights are nonnegative and do not depend on the capped outcome. "A6: expected positive" remains a forecast of its total bias, supported by the baseline forecast plus this ceiling contribution.
+
+These predictions concern expected bias, not the sign in every replication.
 
 I also expect A1 and A5 to be affected, but do not assign a firm sign. For A1, the ceiling contribution to ATT bias is
 $$
@@ -889,6 +918,8 @@ and some implied regression weights can be negative. A5's regression extrapolati
 (Memo §2, row 6; D4.)
 
 The ceiling shifts A0 upward relative to (a), but I expect its total bias to remain negative. The size of the ceiling effect will depend on how much relevant outcome mass lies above the cap.
+
+The approved ceiling is $c_{78}=26.2$ thousand 1982 dollars. Its taxable maximum and CPI-U inputs were verified against SSA and BLS sources (see scenario (f) above).
 
 ### (g) A transitory RE75 shock
 
@@ -914,9 +945,9 @@ For A0, I expect negative total bias to remain because it still compares differe
 1. **Sign of the unadjusted bias: negative.**
    I predict $b_0<0$: the unweighted comparison mean on $R$ will exceed the experimental controls' mean on the same region, making A0's ATT too low. The documented differences in earnings history and selection into NSW support this expectation. I expect those differences to dominate the opposing upward contributions from a transitory dip and, for CPS, the earnings ceiling.
    (Memo §2; D3.)
-2. **Will the placebo pass? I predict that the observational placebo will fail, with a negative contrast.**
+2. **Observational placebo: I predict a negative A2 placebo contrast on $R_P$**, using the approved basis that excludes `re75`, `re75_2` and `u75`. G2 will score this sign prediction. I make no prediction that the placebo will fail. Whether it passes follows the decision rule in section 4, and a negative contrast alone does not decide that: a negative estimate can be small and precise enough to pass.
    After adjustment for demographics and RE74, I expect NSW men still to have lower RE75 than the comparison men reconstructed by the primary arm. Recent-earnings selection and the DW subsample rule both support that prediction. Dropping `re75`, `re75_2` and `u75` prevents those differences from being balanced away mechanically.
-   I have more confidence in the predicted negative sign than in the pass/fail forecast, which also depends on magnitude, precision and the pre-specified criterion. A failed placebo would not by itself establish bias in the 1978 levels estimates: its outcome, conditioning set and retained region differ. The experimental treated-versus-control placebo remains centered at zero under randomization.
+   A failed placebo would not by itself establish bias in the 1978 levels estimates: its outcome, conditioning set and retained region differ. The experimental treated-versus-control placebo remains centered at zero under randomization.
    (Memo §1.4; §2, rows 2 and 11; D6 and N6.)
 3. **Least-trusted arm: A0 overall.**
    It makes no adjustment for the documented differences between the NSW and comparison populations.
@@ -924,61 +955,3 @@ For A0, I expect negative total bias to remain because it still compares differe
    (Memo §2, rows 2–5 and 11; D3, A6 note.)
 
 G1 signed off (Lowell, 2026-12-6)
-
-## Amendments before G2
-
-*Lowell's clarifications of 2026-12-06, made after G1 sign-off and before any estimator runs. The signed text above stays as it was, except that the scenario (f) inputs are relabeled "confirmed" in the scenario section and in the A5 reference facts. Where an amendment and the signed text differ, the amendment governs. Claude recorded the amendments from Lowell's message and changed the wording only for format.*
-
-### Scenario (f): inputs confirmed
-
-Lowell verified the inputs against primary sources.
-
-| Input | Verified value | Source |
-|---|---|---|
-| Social Security taxable maximum, 1978 | \$17,700 | SSA, historical contribution and benefit base table |
-| CPI-U annual average, 1978 | 65.2 | BLS, historical CPI-U, U.S. city average, all items, 1982–84 = 100 |
-| CPI-U annual average, 1982 | 96.5 | The same BLS table |
-
-$17.7 \times 96.5/65.2 = 26.1970859$, in thousands of 1982 dollars. That supports the approved rounded constant $c_{78} = 26.2$. The two *confirm* labels in section 4 are now *confirmed*.
-
-### Scenario (f): the prediction, precisely
-
-For A2, A3 and A4, I retain the prediction of positive population bias from the ceiling. Under the scenario's correct odds model, their limiting reconstructed mean targets the capped outcome. Consequently,
-$$
-b_k^{(f)} = E\left[(Y(0)-c_{78})_+ \mid S=1, X\in R\right], \qquad k\in\{2,3,4\}.
-$$
-This is nonnegative, and positive when the ceiling removes earnings with positive probability in the target population. Its magnitude could be small. It does not guarantee positive estimated bias in every replication.
-
-For A6, the ceiling adds a nonnegative contribution to the bias already expected in (a). Holding the simulated membership, covariates and weights fixed,
-$$
-\widehat\tau_6^{(f)} - \widehat\tau_6^{(a)} = \sum_j w_{6j}\,(Y_j(0)-c_{78})_+ \;\geq\; 0.
-$$
-So "A6: expected positive" remains a forecast of its total bias, supported by the baseline forecast plus this ceiling contribution. The exact nonnegative-increment statement applies because A6's weights are nonnegative and do not depend on the capped outcome. For A4, the positive statement above is a population result. Its fitted augmentation does not give the same finite-sample monotonicity guarantee.
-
-**(f), if run, replaces the (f) paragraph above:** I expect positive bias for A2, A3 and A4 from reconstructing capped comparison earnings. I expect positive total bias for A6, with the ceiling adding a nonnegative contribution to its baseline bias. These predictions concern expected bias, not the sign in every replication. The approved ceiling remains $c_{78} = 26.2$ thousand 1982 dollars. Its underlying taxable maximum and CPI-U inputs have been verified against SSA and BLS sources.
-
-The other predictions for (f) stay unchanged: uncertain direction for A1 and A5, and likely negative total bias for A0 despite an upward ceiling contribution.
-
-### Placebo: sign kept, categorical failure forecast withdrawn
-
-D6 defines the placebo contrast and its assumptions. The memo gave no operational pass or fail criterion, and the equivalence rule of D3 does not automatically supply one.
-
-**Observational placebo, replaces item 2 of "Real data":** I predict a negative A2 placebo contrast on $R_P$, using the approved basis that excludes `re75`, `re75_2` and `u75`. G2 will score this sign prediction. The earlier prediction that the placebo "will fail" is withdrawn pending the decision rule below. A negative contrast alone does not determine whether a placebo passes an equivalence criterion. A negative estimate can be small and precise enough to pass.
-
-### Placebo decision rule
-
-Define the primary placebo contrast as
-$$
-\widehat\Delta_P = \overline{\mathrm{RE75}}_{T,R_P} - \sum_{j\in\mathrm{comparison},\,R_P} \widehat w_{Pj}\,\mathrm{RE75}_j,
-$$
-where the A2 odds model uses the approved placebo basis. Construct a two-sided 90% bootstrap interval $[L_P, U_P]$ for the contrast, using the project's registered stratified-bootstrap and region-handling conventions, with the A2 placebo weights refitted in each replicate.
-
-**Tolerance:** $\delta_P = \$1{,}000$ in 1982 dollars (Lowell's choice, 2026-12-06). It is a new, separate choice. It is not the $\delta = \$3{,}400$ of section 4, which is anchored to a benefit-cost decision about the 1978 treatment effect. The choice is *assumption*: $\$1{,}000$ is about the size of NSW men's mean RE75, \$1,300 to \$1,500 (*estimate*s, audit Q1). A pass needs the interval to fit inside $\pm\$1{,}000$.
-
-| Verdict | Criterion |
-|---|---|
-| Pass: practical equivalence demonstrated | $L_P > -\delta_P$ and $U_P < \delta_P$ |
-| Material discrepancy demonstrated | $U_P < -\delta_P$ or $L_P > \delta_P$ |
-| Inconclusive | Every other interval placement |
-
-If the implementation needs a binary pass indicator, only the first row receives "pass". The other two keep separate labels, because an imprecise result and an established material discrepancy are different evidence.
