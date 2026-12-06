@@ -1,6 +1,6 @@
 # NSW benchmark project: design
 
-**Status.** Version 1, 2026-12-05. Lowell amends it freely until gate G1. After gate G3, changes go in the deviations log (`reports/nsw/DEVIATIONS.md`).
+**Status.** Version 1, 2026-12-05. Approved by Lowell, 2026-12-05. Lowell amends it freely until gate G1. After gate G3, changes go in the deviations log (`reports/nsw/DEVIATIONS.md`).
 
 **Next step after approval.** `writing-plans`, in a fresh session, against this file. Section 11 holds the questions that only Lowell can answer. Settle them before the plan is written.
 
