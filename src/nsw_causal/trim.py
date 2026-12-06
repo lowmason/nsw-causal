@@ -169,14 +169,13 @@ def region_stability(a: Region, b: Region) -> int:
   return int(joined.filter(pl.col('kept').ne(pl.col('kept_b'))).height)
 
 
-def fit_membership_logistic(frame: pl.DataFrame, terms: Sequence[str]) -> np.ndarray:
-  """Fitted P(s = 1) from maximum-likelihood logistic regression on phi(terms).
+def fit_logistic(x: np.ndarray, y: np.ndarray) -> np.ndarray:
+  """Maximum-likelihood logistic coefficients for a design matrix `x` and 0/1 response `y`.
 
   BFGS on the negative log-likelihood with its analytic gradient, in SciPy float64 (JAX stays
-  at float32). Probabilities follow the row order of `frame`.
+  at float32). `x` carries its own intercept column.
   """
-  x = phi(frame, terms)
-  y = frame.get_column('s').to_numpy().astype(np.float64)
+  y = np.asarray(y, dtype=np.float64)
 
   def objective(beta: np.ndarray) -> tuple[float, np.ndarray]:
     eta = x @ beta
@@ -185,7 +184,17 @@ def fit_membership_logistic(frame: pl.DataFrame, terms: Sequence[str]) -> np.nda
   result = minimize(objective, np.zeros(x.shape[1]), jac=True, method='BFGS')
   if not result.success:
     raise RuntimeError(f'logistic fit did not converge: {result.message}')
-  return expit(x @ result.x)
+  return result.x
+
+
+def fit_membership_logistic(frame: pl.DataFrame, terms: Sequence[str]) -> np.ndarray:
+  """Fitted P(s = 1) from maximum-likelihood logistic regression on phi(terms).
+
+  Probabilities follow the row order of `frame`.
+  """
+  x = phi(frame, terms)
+  y = frame.get_column('s').to_numpy().astype(np.float64)
+  return expit(x @ fit_logistic(x, y))
 
 
 def logistic_region(p: np.ndarray, frame: pl.DataFrame, c: float) -> Region:
