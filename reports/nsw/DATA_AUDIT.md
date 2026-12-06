@@ -1,6 +1,6 @@
 # NSW data audit, gate G0
 
-Claude's first draft, for Lowell's review at Checkpoint L1. It answers the seven audit questions of spec §6.4. Each question has one section. The closing section gives a recommendation for the §6.4 checkpoint. Lowell records the Q2 decision himself.
+Claude's first draft, for Lowell's review at Checkpoint L1. It answers the seven audit questions of spec §6.4. Each question has one section. A list of open items that need a primary source follows Q7. The closing section gives a recommendation for the §6.4 checkpoint. Lowell records the Q2 decision himself.
 
 ## How the audit was run
 
@@ -102,7 +102,7 @@ PASS CPS-1 SE 712 (pooled)
 
 - **712** is in DW (1999), w6586 Table 2, Panels B and C, column (1), CPS-1 row (PDF p. 20). It is also in Table 3, column (1), CPS-1 row (PDF p. 21).
 - **583** is in DW (2002), w6829 Table 2, "Full CPS" row, column "Treatment effect (diff. in means)" (PDF p. 27). Note C of that table says the SE in the last two columns applies to the treatment effect. The text on p. 15 gives the −$8,498 without its SE.
-- Both papers print the experimental $1,794 with SE 633.
+- Both papers print the experimental $1,794 with SE 633. In w6586 it is in the NSW row of Table 2, Panels B and C, column (1) (PDF p. 20), and of Table 3, column (1) (PDF p. 21). In w6829 it is in the NSW row of Tables 2 and 3, treatment-effect column (PDF pp. 27–28).
 - Reading (*estimate*, an inference from the pass/fail pattern): DW 1999 used pooled-variance SEs for these differences. DW 2002 used an unequal-variance SE for the CPS comparison. The reference list's 712 is the DW 1999 figure.
 
 **PSID-1 SE, not checked.** The papers print it three ways: 1155 (w6586 Table 2), 1154 (w6586 Table 3) and 657 (w6829 Table 3, PDF p. 28). These are published *estimate*s. The pass/fail script checks no PSID-1 SE, and it is not rerun for G0.
@@ -116,7 +116,7 @@ PASS CPS-1 SE 712 (pooled)
 
 ## Q2. RE74 and RE75 relative to each man's assignment month
 
-**Answer.** The sources disagree on the clock, but every reading puts both RE74 and RE75 before the earliest assignment in the sample. No source read here places any month of RE75 after assignment. The Smith–Todd text could not be read, so the RE74 timing stays *confirm*.
+**Answer.** The sources disagree on the clock. Under every reading, each man's RE74 and RE75 windows end before his own assignment month. The assignment-relative readings do so by definition. The calendar-year readings do so because calendar 1975 ends before January 1976, the earliest assignment in the sample. No source read here places any month of RE75 after a man's assignment. The Smith–Todd text could not be read, so the RE74 timing stays *confirm*.
 
 ### What each source says
 
@@ -140,13 +140,13 @@ Dehejia's 2005 note conflicts with the second point and with DW's own calendar-y
 
 ### Do RE74 or RE75 include months after assignment?
 
-No, under any reading above.
+No, under any reading above. The test is each man's own assignment month, not one date for the whole sample. Under an assignment-relative reading, a late assignee's windows reach into 1976 or 1977. For a July 1977 assignee, months 13 to 24 before assignment run from mid-1975 to mid-1976, and "one year before" runs from mid-1976 to mid-1977 (*closed form*, from the dates). Both still end before his own assignment.
 
-- An assignment-relative variable (months 13 to 24, or "one and two years before") ends before assignment by its definition (*closed form*). Its reference point is random assignment, not program entry. w6829 Table 1 reports the "before training" means for the controls too, who had no training (*confirmed*, PDF p. 25). The baseline interview covers the two years before random assignment (Calonico and Smith, p. 5, note 3, *confirm*).
-- A calendar-year variable for 1974 or 1975 ends in December 1975. LaLonde's sample holds men assigned from January 1976 to July 1977 (DW 1999, p. 3, *confirmed* that DW say so). So calendar 1975 ends before the earliest assignment (*closed form*, given that date range).
+- An assignment-relative variable (months 13 to 24, or "one and two years before") ends before that man's assignment by its definition (*closed form*). Its reference point is random assignment, not program entry. w6829 Table 1 reports the "before training" means for the controls too, who had no training (*confirmed*, PDF p. 25). The baseline interview covers the two years before random assignment (Calonico and Smith, p. 5, note 3, *confirm*).
+- A calendar-year variable for 1974 or 1975 ends in December 1975. LaLonde's sample holds men assigned from January 1976 to July 1977 (DW 1999, p. 3, *confirmed* that DW say so). So calendar 1975 ends before the earliest assignment, and therefore before every man's own assignment (*closed form*, given that date range).
 - One gap remains. Assignment months were not in the public file. Calonico and Smith rebuild them from the site unemployment rates recorded before each interview, and say this replicates LaLonde's work (p. 10, note 12, *confirm*). An error at the January 1976 boundary is the only route found for a post-assignment month in RE75 (*assumption*).
 
-Smith and Todd's text could upgrade the RE74 timing from *confirm* to *confirmed*. It cannot change the answer above, because each candidate reading already ends before assignment.
+Smith and Todd's text could upgrade the RE74 timing from *confirm* to *confirmed*. It cannot change the answer above, because under each candidate reading every man's windows already end before his own assignment.
 
 ### What this means for the placebo
 
@@ -285,24 +285,23 @@ The margin δ (spec §8.2) needs the LaLonde figure and its dollar year before t
 - **Devices.** JAX saw one CPU device, so the 4 chains ran on it. Setting `jax_num_cpu_devices` may speed this up (untested).
 - **A first look.** 0.6404 of the 445 NSW men have posterior-mean membership probability above 0.5. That is not the trimming rule (spec §7.2: c = 0.9, q = 0.5). Region R is built later, at the design stage.
 
-## Q2 recommendation for the §6.4 checkpoint
-
-**Recommendation: `default`.** Keep the spec's design as written: RE75, RE75² and `u75` stay in the basis φ, the placebo outcome stays RE75 on its own region R_P, and A6 and scenario (g) stay in.
-
-Reasons:
-
-1. The §6.4 rule applies when Q2 finds that RE75 includes months after assignment for some NSW men. No source read here says so. Under every reading found, both RE74 and RE75 end before January 1976, the earliest assignment in LaLonde's sample (Q2).
-2. The missing Smith–Todd text blocks only an upgrade of the RE74 timing from *confirm* to *confirmed*. It does not block the case choice, because each candidate reading is pre-assignment.
-3. `re75_post` would move the placebo to RE74. Under the Calonico–Smith account of DW's rule, RE74 is zero by selection for every man assigned after April 1976. That placebo would be worse than the RE75 one, not better.
-
-Caveats for Lowell at Checkpoint L1:
-
-- If he reads the plan's line "the §6.4 default rule decides" as "treat an unconfirmed Q2 as a trigger", the case would be `re75_post`. This draft argues against that reading, for reasons 1 to 3.
-- The DW rule likely pushes NSW RE75 down for late assignees (Q2). That does not trigger §6.4, but it changes what a failed placebo means, and it adds an upward push to A6. It belongs in the G1 memo, D6 and the threat table.
-
 ## Open items that need a primary source
 
 - Smith and Todd (2005), data section: the RE74 and RE75 definitions and DW's rule. Needs library access.
 - LaLonde (1986): the exclusions by arm (Q5), note 10, the non-AFDC cost per trainee and its dollar year (Q6), and the 2,493 PSID-1 count (*confirm*).
 - DW (1999), JASA version: whether its Tables 1–3 match w6586.
 - The nominal Social Security taxable maxima for 1974 and 1975, and the deflator LaLonde used.
+
+## Q2 recommendation for the §6.4 checkpoint
+
+**Recommendation: `default`.** Keep the spec's design as written: RE75, RE75² and `u75` stay in the basis φ, the placebo outcome stays RE75 on its own region R_P, and A6 and scenario (g) stay in.
+
+Q2 stays *confirm*, because Smith and Todd (2005) could not be reached. The spec's "default rule" (spec §6.4, "Checkpoint between G0 and G1", line 188) applies only when RE75 is found to include post-assignment months, and it is the same thing as Task 8's `re75_post` case. Task 8's `default` means the spec as written. Lowell decides.
+
+Reasons:
+
+1. The §6.4 rule applies when Q2 finds that RE75 includes months after assignment for some NSW men. No source read here says so. Under every reading found, each man's RE74 and RE75 windows end before his own assignment month. The assignment-relative readings do so by definition. The calendar-year readings do so because calendar 1975 ends before January 1976, the earliest assignment in LaLonde's sample (Q2). This per-man test is the one the §6.4 trigger asks about, so the corrected premise does not weaken the recommendation.
+2. The missing Smith–Todd text blocks only an upgrade of the RE74 timing from *confirm* to *confirmed*. It does not block the case choice, because under each candidate reading every window ends before the man's own assignment.
+3. `re75_post` would move the placebo to RE74. Under the Calonico–Smith account of DW's rule, RE74 is zero by selection for every man assigned after April 1976. That placebo would be worse than the RE75 one, not better.
+
+Caveat for Lowell at Checkpoint L1: the DW rule likely pushes NSW RE75 down for late assignees (Q2). That does not trigger §6.4, but it changes what a failed placebo means, and it adds an upward push to A6. It belongs in the G1 memo, D6 and the threat table.
