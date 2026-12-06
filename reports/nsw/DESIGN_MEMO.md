@@ -671,7 +671,7 @@ with $\beta$, $\gamma$ and $\varepsilon$ as in (a). Strengths: one standard devi
 
 $Y(0)$, $Y(1)$ and membership are as in (a). A comparison man's recorded outcome is $\min\{Y(0), c_{78}\}$. Members' outcomes are not capped.
 
-- $c_{78} = 26.2$ (\$1,000s): the 1978 Social Security taxable maximum of \$17,700 (*confirm*) in 1982 dollars, $17.7 \times 96.5/65.2 = 26.20$. The CPI-U annual averages are 65.2 for 1978 (*confirm*) and 96.5 for 1982 (audit Q3).
+- $c_{78} = 26.2$ (\$1,000s): the 1978 Social Security taxable maximum of \$17,700 (*confirmed*, SSA's historical contribution and benefit base table; verified by Lowell, 2026-12-06) in 1982 dollars, $17.7 \times 96.5/65.2 = 26.1970859$, rounded to 26.2 (*closed form*). The CPI-U annual averages are 65.2 for 1978 and 96.5 for 1982 (*confirmed*, BLS historical CPI-U, U.S. city average, all items, 1982–84 = 100; verified by Lowell, 2026-12-06).
 - This follows the audit's finding that the CPS-1 RE74 and RE75 caps are the nominal maxima carried to 1982 dollars by CPI-U (*estimate*, audit Q3).
 
 ### (g), only if `CONFIG.scenario_g_enabled`: a transitory shock to RE75
@@ -705,7 +705,7 @@ $$
 
 - CPS-1 RE75 has mean \$13,651 and is top-coded at \$25,244, with 19% of men at the cap. Earnings are never negative (*estimate*s, audit Q1 and Q3).
 - NSW controls' mean RE75 is \$1,267 (*estimate*, audit Q1).
-- CPS-SSA 1978 earnings are capped at the Social Security maximum (*confirmed*, LaLonde 1984, audit Q3), about \$26,200 in 1982 dollars (*confirm*, scenario (f)).
+- CPS-SSA 1978 earnings are capped at the Social Security maximum (*confirmed*, LaLonde 1984, audit Q3), about \$26,200 in 1982 dollars (*confirmed*, scenario (f)).
 
 **Judging rule**, fixed before the run (*assumption*s):
 
@@ -924,3 +924,61 @@ For A0, I expect negative total bias to remain because it still compares differe
    (Memo §2, rows 2–5 and 11; D3, A6 note.)
 
 G1 signed off (Lowell, 2026-12-6)
+
+## Amendments before G2
+
+*Lowell's clarifications of 2026-12-06, made after G1 sign-off and before any estimator runs. The signed text above stays as it was, except that the scenario (f) inputs are relabeled "confirmed" in the scenario section and in the A5 reference facts. Where an amendment and the signed text differ, the amendment governs. Claude recorded the amendments from Lowell's message and changed the wording only for format.*
+
+### Scenario (f): inputs confirmed
+
+Lowell verified the inputs against primary sources.
+
+| Input | Verified value | Source |
+|---|---|---|
+| Social Security taxable maximum, 1978 | \$17,700 | SSA, historical contribution and benefit base table |
+| CPI-U annual average, 1978 | 65.2 | BLS, historical CPI-U, U.S. city average, all items, 1982–84 = 100 |
+| CPI-U annual average, 1982 | 96.5 | The same BLS table |
+
+$17.7 \times 96.5/65.2 = 26.1970859$, in thousands of 1982 dollars. That supports the approved rounded constant $c_{78} = 26.2$. The two *confirm* labels in section 4 are now *confirmed*.
+
+### Scenario (f): the prediction, precisely
+
+For A2, A3 and A4, I retain the prediction of positive population bias from the ceiling. Under the scenario's correct odds model, their limiting reconstructed mean targets the capped outcome. Consequently,
+$$
+b_k^{(f)} = E\left[(Y(0)-c_{78})_+ \mid S=1, X\in R\right], \qquad k\in\{2,3,4\}.
+$$
+This is nonnegative, and positive when the ceiling removes earnings with positive probability in the target population. Its magnitude could be small. It does not guarantee positive estimated bias in every replication.
+
+For A6, the ceiling adds a nonnegative contribution to the bias already expected in (a). Holding the simulated membership, covariates and weights fixed,
+$$
+\widehat\tau_6^{(f)} - \widehat\tau_6^{(a)} = \sum_j w_{6j}\,(Y_j(0)-c_{78})_+ \;\geq\; 0.
+$$
+So "A6: expected positive" remains a forecast of its total bias, supported by the baseline forecast plus this ceiling contribution. The exact nonnegative-increment statement applies because A6's weights are nonnegative and do not depend on the capped outcome. For A4, the positive statement above is a population result. Its fitted augmentation does not give the same finite-sample monotonicity guarantee.
+
+**(f), if run, replaces the (f) paragraph above:** I expect positive bias for A2, A3 and A4 from reconstructing capped comparison earnings. I expect positive total bias for A6, with the ceiling adding a nonnegative contribution to its baseline bias. These predictions concern expected bias, not the sign in every replication. The approved ceiling remains $c_{78} = 26.2$ thousand 1982 dollars. Its underlying taxable maximum and CPI-U inputs have been verified against SSA and BLS sources.
+
+The other predictions for (f) stay unchanged: uncertain direction for A1 and A5, and likely negative total bias for A0 despite an upward ceiling contribution.
+
+### Placebo: sign kept, categorical failure forecast withdrawn
+
+D6 defines the placebo contrast and its assumptions. The memo gave no operational pass or fail criterion, and the equivalence rule of D3 does not automatically supply one.
+
+**Observational placebo, replaces item 2 of "Real data":** I predict a negative A2 placebo contrast on $R_P$, using the approved basis that excludes `re75`, `re75_2` and `u75`. G2 will score this sign prediction. The earlier prediction that the placebo "will fail" is withdrawn pending the decision rule below. A negative contrast alone does not determine whether a placebo passes an equivalence criterion. A negative estimate can be small and precise enough to pass.
+
+### Placebo decision rule
+
+Define the primary placebo contrast as
+$$
+\widehat\Delta_P = \overline{\mathrm{RE75}}_{T,R_P} - \sum_{j\in\mathrm{comparison},\,R_P} \widehat w_{Pj}\,\mathrm{RE75}_j,
+$$
+where the A2 odds model uses the approved placebo basis. Construct a two-sided 90% bootstrap interval $[L_P, U_P]$ for the contrast, using the project's registered stratified-bootstrap and region-handling conventions, with the A2 placebo weights refitted in each replicate.
+
+**Tolerance:** $\delta_P = \$1{,}000$ in 1982 dollars (Lowell's choice, 2026-12-06). It is a new, separate choice. It is not the $\delta = \$3{,}400$ of section 4, which is anchored to a benefit-cost decision about the 1978 treatment effect. The choice is *assumption*: $\$1{,}000$ is about the size of NSW men's mean RE75, \$1,300 to \$1,500 (*estimate*s, audit Q1). A pass needs the interval to fit inside $\pm\$1{,}000$.
+
+| Verdict | Criterion |
+|---|---|
+| Pass: practical equivalence demonstrated | $L_P > -\delta_P$ and $U_P < \delta_P$ |
+| Material discrepancy demonstrated | $U_P < -\delta_P$ or $L_P > \delta_P$ |
+| Inconclusive | Every other interval placement |
+
+If the implementation needs a binary pass indicator, only the first row receives "pass". The other two keep separate labels, because an imprecise result and an established material discrepancy are different evidence.
