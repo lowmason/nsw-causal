@@ -44,6 +44,7 @@ from nsw_causal.basis import phi
 from nsw_causal.bootstrap import percentile_ci, stratified_bootstrap
 from nsw_causal.calibrate import CalibrationError
 from nsw_causal.design import A5_PRIORS, CONFIG
+from nsw_causal.nsw import REPO_ROOT
 from nsw_causal.simulate import SCENARIOS, SimData
 from nsw_causal.trim import LogisticConvergenceError
 
@@ -565,8 +566,9 @@ def pilot_throughput(
 
 
 def _git(*args: str) -> str | None:
+  """Run git at the repository root, so pathspecs such as `src` resolve from there."""
   try:
-    done = subprocess.run(['git', *args], capture_output=True, text=True, cwd=Path(__file__).parent)
+    done = subprocess.run(['git', *args], capture_output=True, text=True, cwd=REPO_ROOT)
   except OSError:
     return None
   return done.stdout.strip() if done.returncode == 0 else None
