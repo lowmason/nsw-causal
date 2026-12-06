@@ -7,12 +7,12 @@ phi (spec §7.2). The covariate frame keeps earnings in dollars, so every earnin
 
 Each replication keeps the real covariate rows and draws membership S and the potential outcomes
 anew. The draws read only the ten covariates: the loader's `s`, `a`, `sample` and `row` columns
-are never used. Scenarios (d) and (f) belong to later tasks. Each adds one `Scenario` to
-`SCENARIOS`; a shocked RE75 travels in `SimData.re75_obs`.
+are never used. Each scenario is one `Scenario` in `SCENARIOS`; a shocked RE75 travels in
+`SimData.re75_obs`, and a ceiling on the comparison record travels in `SimData.y_obs_c`.
 """
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 import polars as pl
@@ -110,6 +110,17 @@ SHOCK_LOGIT = 0.5  # log-odds of membership per $1,000 of drop
 # Scenario (e): U ~ N(0, 1), independent of X, for each man in each replication.
 U_OUTCOME = 2.0  # $1,000s of Y(0) per SD of U
 U_LOGIT = 1.0  # log-odds of membership per SD of U
+
+
+# Scenario (d): Kang-Schafer style. D(X) is (a)'s intercept, age, age2, educ, black, hisp, married
+# and nodegree, with (a)'s coefficients. Earnings in the logs are in $1,000s.
+D_TERMS: tuple[str, ...] = ('age', 'age2', 'educ', 'black', 'hisp', 'married', 'nodegree')
+LOG_RE74_Y, LOG_RE75_Y, AE_Y = 1.5, 2.5, 0.01  # Y(0)
+LOG_RE74_S, LOG_RE75_S, AE_S = -0.4, -0.4, 0.02  # membership log-odds
+AE_AGE, AE_EDUC = 30.0, 11.0  # AE = (age - 30)(educ - 11)
+
+# Scenario (f): a comparison man's recorded outcome is min(Y(0), c78), in $1,000s.
+CEILING_C78 = 26.2  # 1978 Social Security taxable maximum, $17,700, in 1982 dollars
 
 
 @dataclass(frozen=True)
@@ -274,11 +285,53 @@ def _draw_g(frame: pl.DataFrame, rng: np.random.Generator) -> SimData:
   return _sim_data(frame, s, _linear_y0(x, rng), re75_obs=(re75 - drop) * EARNINGS_SCALE)
 
 
+def _restrict(coefficients: Mapping[str, float], terms: tuple[str, ...]) -> np.ndarray:
+  """The coefficients of (a) on `terms` only: (d) keeps (a)'s values for D(X) and drops the rest."""
+  return _vector({term: value for term, value in coefficients.items() if term in terms}, terms)
+
+
+def _d_parts(frame: pl.DataFrame) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+  """D(X) with its intercept, then (log(1 + RE74), log(1 + RE75), AE) and (u74, u75)."""
+  age, educ, re74, re75, u74, u75 = _columns(frame, 'age', 'educ', 're74', 're75', 'u74', 'u75').T
+  extras = np.column_stack([np.log1p(re74), np.log1p(re75), (age - AE_AGE) * (educ - AE_EDUC)])
+  return phi(frame, D_TERMS), extras, np.column_stack([u74, u75])
+
+
+def _draw_d(frame: pl.DataFrame, rng: np.random.Generator) -> SimData:
+  """(d): both true models linear in log(1 + RE74), log(1 + RE75) and AE, not in phi's terms.
+
+  Y(0) = beta_D' D + 1.5 log(1 + RE74) + 2.5 log(1 + RE75) + 0.01 AE + N(0, 5^2). Log-odds are
+  alpha + gamma_D' D + 0.5 u74 + 0.5 u75 - 0.4 log(1 + RE74) - 0.4 log(1 + RE75) + 0.02 AE.
+  Draw order: S, then noise.
+  """
+  d, extras, u = _d_parts(frame)
+  d_terms = ('intercept', *D_TERMS)
+  eta = (
+    d @ _restrict(GAMMA, d_terms)
+    + u @ np.array([GAMMA['u74'], GAMMA['u75']])
+    + extras @ np.array([LOG_RE74_S, LOG_RE75_S, AE_S])
+  )
+  s = _members(eta, rng)
+  mean = d @ _restrict(BETA, d_terms) + extras @ np.array([LOG_RE74_Y, LOG_RE75_Y, AE_Y])
+  return _sim_data(frame, s, mean + rng.normal(0.0, SIGMA, frame.height))
+
+
+def _draw_f(frame: pl.DataFrame, rng: np.random.Generator) -> SimData:
+  """(f): (a), but a comparison man's recorded outcome is min(Y(0), c78). Members are not capped.
+
+  The truth stays the ATT of the uncapped Y(1) - Y(0): `_sim_data` computes it from y0 and y1.
+  """
+  data = _draw_a(frame, rng)
+  return replace(data, y_obs_c=np.minimum(data.y0[~data.s], CEILING_C78))
+
+
 SCENARIOS: dict[str, Scenario] = {
   'a': Scenario('a', _draw_a),
   'b': Scenario('b', _draw_b),
   'c': Scenario('c', _draw_c),
+  'd': Scenario('d', _draw_d),
   'e': Scenario('e', _draw_e),
+  'f': Scenario('f', _draw_f),
   'g': Scenario('g', _draw_g),
 }
 
