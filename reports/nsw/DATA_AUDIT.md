@@ -29,8 +29,8 @@ Page citations: the working papers print no page number on their table pages, so
 | Dehejia and Wahba (1999), *JASA* 94(448), 1053–1062 | PDF in `specs/pdfs/` | Read: text p. 1054 (PDF p. 3), Tables 1–2 (PDF pp. 4–5). Table 3 not compared |
 | Dehejia and Wahba (2002), NBER w6829 (the post-*ReStat* version) | `nber.org/system/files/working_papers/w6829/w6829.pdf` | Read: note 5 (p. 11), text p. 15, Tables 1–3 (PDF pp. 25, 27, 28) |
 | Dehejia (2005), reply, *J. Econometrics* 125, 355–364 | `users.nber.org/~rdehejia/papers/practical_pscore.pdf` | Read pp. 355–361. Searched pp. 362–364 for earnings timing |
-| Calonico and Smith (2015), NBER conference draft of 14 August 2015 | `conference.nber.org/conf_papers/f83034/f83034.pdf` | Read the passages cited below. Not yet checked against the PDF (*confirm*) |
-| Smith and Todd (2005), *J. Econometrics* 125, 305–353 | DOI `10.1016/j.jeconom.2004.04.011` | Read the working-paper version, PIER 01-035, pp. 14–16 (PDF pp. 18–20). The page cites of the 2005 *J. Econometrics* version are being checked and will be added |
+| Calonico and Smith (2017), *J. Labor Economics* 35(S1), S65–S97 | PDF in `specs/pdfs/` | Read. It covers the women's AFDC sample, not the male sample. Only the cost figure is cited from it |
+| Smith and Todd (2005), *J. Econometrics* 125, 305–353 | DOI `10.1016/j.jeconom.2004.04.011` | Read: S321–S325 (PDF pp. 17–21). Printed page = PDF page + 304 |
 | LaLonde (1986), *AER* 76(4) | `jstor.org/stable/1806062` | Read: text pp. 605–606 (PDF pp. 3–5), Table 3 and note 10 (p. 608, PDF p. 6), note 14 (p. 611, PDF p. 9) |
 
 No Imbens–Xu page, repository or tutorial was opened (spec §10).
@@ -113,13 +113,14 @@ PASS CPS-1 SE 712 (pooled)
 
 - LaLonde (1986), Table 3, p. 608 (PDF p. 6), prints 2,493 PSID-1 men and 15,992 CPS-SSA-1 men (*confirmed*). The DW file and w6586 Table 1 have 2,490 PSID-1 men (*estimate*). The gap of 3 men stays unexplained.
 - w6586 Table 1, note c, says PSID-1 to PSID-3 and CPS-1 "are identical to those used in Lalonde" (*confirmed*, PDF p. 19). That note conflicts with the gap of 3 men. The cause is unknown.
-- The same note defines CPS-1 as all CPS men under 55. LaLonde's Table 3 note a and note 14 (p. 611, PDF p. 9) define CPS-SSA-1 as males under Westat's criteria, except those over 55. The Westat sample holds people in the labor force in March 1976 with nominal income under $20,000 and household income under $30,000 (*confirmed*). Smith and Todd (PIER 01-035, pp. 14–16, PDF pp. 18–20) say the same, and say men "over age 55" are excluded (*confirmed*). Whether the file applies the income rules cannot be checked from covariates alone.
+- The same note defines CPS-1 as all CPS men under 55. LaLonde's Table 3 note a and note 14 (p. 611, PDF p. 9) define CPS-SSA-1 as males under Westat's criteria, except those over 55. The Westat sample holds people in the labor force in March 1976 with nominal income under $20,000 and household income under $30,000 (*confirmed*). Smith and Todd (2005), S325 (PDF p. 21), say the same (income caps of $20,000 own and $30,000 family in 1975), and say "Men over age 55 are also excluded" (*confirmed*). Whether the file applies the income rules cannot be checked from covariates alone.
 - So 55-year-olds stay in CPS-1, which explains the maximum age of 55 in CPS-1 (*confirmed* from the definitions). DW's label "under 55" is loose.
 - LaLonde defines PSID-1 as household heads continuously present 1975 to 1978, "less than 55-years-old", and not retired in 1975 (Table 3 note a, p. 608, *confirmed*). The PSID-1 file also holds men aged 55 (*estimate*). That stays unexplained. One possibility is age measured at another date (*assumption*).
+- Smith and Todd (2005), S325 (PDF p. 21), footnote 35, say three LaLonde PSID men with missing education were dropped (*confirmed*). That may explain the 3-man gap between 2,493 and 2,490 (*estimate*, an inference, since DW's file is a different one).
 
 ## Q2. RE74 and RE75 relative to each man's assignment month
 
-**Answer.** The sources disagree on the clock. Under every reading, each man's RE74 and RE75 windows end before his own assignment month. The assignment-relative readings do so by definition. The calendar-year readings do so because calendar 1975 ends before January 1976, the earliest assignment in the sample. No source read here places any month of RE75 after a man's assignment. The Smith–Todd working paper now confirms the RE74 timing.
+**Answer.** The sources disagree on the clock. Under every reading, each man's RE74 and RE75 windows end before his own assignment month. The assignment-relative readings do so by definition. The calendar-year readings do so because calendar 1975 ends before January 1976, the earliest assignment in the sample. No source read here places any month of RE75 after a man's assignment. Smith and Todd (2005) now confirm the RE74 timing.
 
 ### What each source says
 
@@ -127,10 +128,8 @@ PASS CPS-1 SE 712 (pooled)
 |---|---|---|
 | REx is earnings in calendar year 19x | DW (1999), w6586 Table 1 notes (PDF p. 19). DW (2002), w6829 data legend below Table 1 (PDF p. 25) | *confirmed* that the papers say so |
 | Re74 and Re75 are earnings one and two years before treatment | Dehejia (2005), Table 2 notes, p. 359. A search of pp. 355–364 found no other statement on timing | *confirmed* that the paper says so |
-| "Real Earnings in 1974" (Re74 in DW) is earnings in months 13 to 24 before the month of random assignment. For early assignees these months largely overlap calendar 1974. For later assignees they largely overlap 1975 | Smith and Todd (PIER 01-035), pp. 14–15 (PDF pp. 18–19) | *confirmed* from the working paper. 2005 *J. Econometrics* page cites pending |
-| "1974" is earnings in months 13 to 24 before random assignment | Calonico and Smith (2015), p. 17, following Smith and Todd (2005) | *confirm*: secondary. Matches the row above |
-| RE75 is earnings in calendar year 1975 | Smith and Todd (PIER 01-035), pp. 14–15 (PDF pp. 18–19) | *confirmed* from the working paper |
-| RE75 is earnings in calendar year 1975 | Calonico and Smith (2015), p. 21 | *confirm*: secondary. Matches the row above |
+| "Real Earnings in 1974" (Re74 in DW) is earnings in months 13 to 24 before the month of random assignment. For early assignees these months largely overlap calendar 1974. For later assignees they largely overlap 1975 | Smith and Todd (2005), S321–S322 (PDF pp. 17–18) | *confirmed* |
+| RE75 is earnings in calendar year 1975 | Smith and Todd (2005), S321–S322 (PDF pp. 17–18) | *confirmed* |
 | "Real earnings 24 months before training" is 2,096 (treated) and 2,107 (control) | DW (2002), w6829 Table 1 (PDF p. 25) | *confirmed* |
 | "Real earnings 12 months before training" is 1,689 and 1,425 | Same table | *confirmed* |
 
@@ -138,8 +137,8 @@ The w6829 table gives the strongest evidence. Its "24 months before training" me
 
 Two readings remain consistent with all of this:
 
-- RE74 is earnings in months 13 to 24 before assignment (*confirmed*, Smith and Todd PIER 01-035, pp. 14–15, PDF pp. 18–19). The w6829 match supports it, and Calonico and Smith state it.
-- RE75 is calendar-year 1975 earnings (*confirmed*, same pages). Calonico and Smith state it, and w6829 rules out the 12 months before assignment.
+- RE74 is earnings in months 13 to 24 before assignment (*confirmed*, Smith and Todd 2005, S321–S322, PDF pp. 17–18). The w6829 match supports it.
+- RE75 is calendar-year 1975 earnings (*confirmed*, same pages). w6829 rules out the 12 months before assignment.
 
 Dehejia's 2005 note conflicts with the second point and with DW's own calendar-year notes. His reply does not respond to the Smith–Todd timing claim in the pages read.
 
@@ -147,16 +146,16 @@ Dehejia's 2005 note conflicts with the second point and with DW's own calendar-y
 
 No, under any reading above. The test is each man's own assignment month, not one date for the whole sample. Under an assignment-relative reading, a late assignee's windows reach into 1976 or 1977. For a July 1977 assignee, months 13 to 24 before assignment run from mid-1975 to mid-1976, and "one year before" runs from mid-1976 to mid-1977 (*closed form*, from the dates). Both still end before his own assignment.
 
-- An assignment-relative variable (months 13 to 24, or "one and two years before") ends before that man's assignment by its definition (*closed form*). Its reference point is random assignment, not program entry. w6829 Table 1 reports the "before training" means for the controls too, who had no training (*confirmed*, PDF p. 25). The baseline interview covers the two years before random assignment (Calonico and Smith, p. 5, note 3, *confirm*).
+- An assignment-relative variable (months 13 to 24, or "one and two years before") ends before that man's assignment by its definition (*closed form*). Its reference point is random assignment, not program entry. w6829 Table 1 reports the "before training" means for the controls too, who had no training (*confirmed*, PDF p. 25). The baseline interview covers the two years before random assignment (*confirm*: no source found yet; the Calonico and Smith paper in `specs/pdfs` covers women and does not state it).
 - A calendar-year variable for 1974 or 1975 ends in December 1975. DW (1999), *JASA* p. 1054 (PDF p. 3), say candidates were randomized between March 1975 and July 1977, and that LaLonde kept men assigned after December 1975 (*confirmed*). So LaLonde's sample holds men assigned after December 1975, and randomization ended in July 1977. So calendar 1975 ends before the earliest assignment, and therefore before every man's own assignment (*closed form*, given that date range).
-- One gap remains. Assignment months were not in the public file. Calonico and Smith rebuild them from the site unemployment rates recorded before each interview, and say this replicates LaLonde's work (p. 10, note 12, *confirm*). An error at the January 1976 boundary is the only route found for a post-assignment month in RE75 (*assumption*).
+- One gap remains. Assignment months were not in the public file. A rebuild of them for the male sample would be needed (*confirm*: no source found yet; the Calonico and Smith paper in `specs/pdfs` covers women and does not state it). An error at the January 1976 boundary is the only route found for a post-assignment month in RE75 (*assumption*).
 
-The Smith–Todd working paper upgrades the RE74 timing from *confirm* to *confirmed*. It does not change the answer above, because under each reading every man's windows already end before his own assignment.
+The Smith–Todd text upgrades the RE74 timing from *confirm* to *confirmed*. It does not change the answer above, because under each reading every man's windows already end before his own assignment.
 
 ### What this means for the placebo
 
 - **Experimental contrast.** RE75 is pre-assignment, so assignment cannot change it. The placebo's true value is zero for the treated-against-control contrast (*assumption*: no anticipation of a lottery not yet held).
-- **Observational contrast.** Zero there needs exchangeability for RE75 given the placebo covariates (D6). DW's sample rule works against it, under the readings above. Smith and Todd state the DW-sample rule: include everyone randomly assigned in January to April 1976, and, of those assigned after April 1976, include only men with zero earnings in months 13 to 24 before assignment (PIER 01-035, pp. 14–15, PDF pp. 18–19, *confirmed*). Calonico and Smith report the same rule (p. 17, *confirm*). So every DW man assigned later has RE74 equal to zero by selection. Smith and Todd's sample counts are 297 treated and 425 control for the LaLonde sample, 185 and 260 for the DW sample (the 260 is also in DW's own text, *JASA* p. 1054), and 108 and 142 for the Early-RA sample (*confirmed*).
+- **Observational contrast.** Zero there needs exchangeability for RE75 given the placebo covariates (D6). DW's sample rule works against it, under the readings above. Smith and Todd state the DW-sample rule: include everyone randomly assigned in January to April 1976, and, of those assigned after April 1976, include only men with zero earnings in months 13 to 24 before assignment (S323, PDF p. 19, *confirmed*). The authors call the second part "not appropriate" (*confirmed*). So every DW man assigned later has RE74 equal to zero by selection. Smith and Todd's sample counts are 297 treated and 425 control for the LaLonde sample and 185 and 260 for the DW sample (Table 1, S322, PDF p. 18, the 260 also in DW's own text, *JASA* p. 1054), and 108 and 142 for the Early-RA sample (S324, PDF p. 20) (*confirmed*).
 - For a man assigned between May 1976 and July 1977, months 13 to 24 before assignment overlap calendar 1975 by 4 to 12 months (*closed form*, from the dates). He was kept only if he earned nothing in that window. So the sample rule pushes his RE75 toward zero. No comparison man is selected this way.
 - The expected sign is negative: NSW RE75 below the comparison prediction, even if 1978 exchangeability held (*assumption*). The placebo can then fail for a reason that has nothing to do with D1.
 - The data agree with this but do not prove it. Among men with zero RE74, the share with zero RE75 is 0.83 (treated) and 0.88 (control), against 0.62 (CPS-1) and 0.75 (PSID-1) (*estimate*s, table below). NSW men also have weaker earnings records in general, which could explain the gap too.
@@ -174,7 +173,7 @@ All counts and shares are *estimate*s.
 
 - **RE74.** For NSW men it covers months 13 to 24 before assignment. That runs from calendar 1974 for January 1976 assignees to mid-1975 through mid-1976 for July 1977 assignees (*closed form*, given the *confirmed* reading). CPS-1 and PSID-1 RE74 is calendar 1974. Matching on RE74 therefore matches different calendar periods for late assignees (*assumption*).
 - **`u74`.** On the NSW side, `u74 = 1` partly marks the assignment cohort: every late assignee has it by selection. On the comparison side it marks zero earnings only. Balancing `u74` across samples balances a mix of cohort and earnings (*assumption*, from the *confirmed* rule).
-- **RE75.** All three sources use calendar 1975 under the readings above, so the clocks align (*confirmed* for NSW from Smith and Todd, *confirm* otherwise). The sources still differ: interviews for NSW, Social Security records for CPS, a household survey for PSID. The NSW baseline interview covers only the two years before assignment (Calonico and Smith, p. 5, note 3, *confirm*). For a 1977 assignee, part of calendar 1975 lies more than 24 months back. How LaLonde filled those months is unknown (*confirm*, rests on Calonico and Smith).
+- **RE75.** All three sources use calendar 1975 under the readings above, so the clocks align (*confirmed* for NSW from Smith and Todd, *confirm* otherwise). The sources still differ: interviews for NSW, Social Security records for CPS, a household survey for PSID. The NSW baseline interview covers only the two years before assignment (*confirm*: no source found yet; the Calonico and Smith paper in `specs/pdfs` covers women and does not state it). For a 1977 assignee, part of calendar 1975 lies more than 24 months back. How 1975 earnings were filled for 1977 assignees is unknown (*confirm*: no source found yet; the Calonico and Smith paper in `specs/pdfs` covers women and does not state it).
 - **A6.** Its pre-trend check uses RE75 − RE74. For late assignees RE74 is zero, so the check reduces to RE75. The mechanical drop in RE75 also raises ΔY = RE78 − RE75 for them, which pushes A6 upward on top of the dip (*assumption*). These points belong in the G1 threat table row on DW's sample rule and in D1 and D6.
 
 ## Q3. Zeros in RE74 and RE75, and the Social Security ceiling
@@ -257,7 +256,7 @@ The design review (`reports/nsw/causal-design.md`, §1) says that imbalance beyo
 **Answer.** Partly settled. LaLonde (1986) is now read. The exclusions are *confirmed*. Whether they differ by arm is still open.
 
 - LaLonde's note 10 (p. 608, PDF p. 6) excludes males who were in Supported Work in January 1978 or entered before January 1976 (*confirmed*). The sample is limited to men with complete pre- and postprogram earnings, so attrition is a second form of exclusion (*confirmed*).
-- LaLonde (p. 606, PDF p. 4) says a 27th-month interview was scheduled for only 65% of participants, and a 36th-month interview for only 24% of non-AFDC participants (*confirmed*). Calonico and Smith (p. 5, note 3) report the same figures (*confirm* for their text).
+- LaLonde (p. 606, PDF p. 4) says a 27th-month interview was scheduled for only 65% of participants, and a 36th-month interview for only 24% of non-AFDC participants (*confirmed*).
 - For the 27th-month interview, 72% of treatments and 68% of controls completed it (LaLonde, printed p. 606, PDF p. 4, *confirmed* figures). LaLonde says response rates were significantly higher for treatments, but they differ by only a few points.
 
 Could the missing men differ by arm?
@@ -273,7 +272,7 @@ Any of these could also explain part of the Q4 imbalance.
 **Answer.** Settled. The program cost about $6,800 per non-AFDC trainee, in 1982 dollars.
 
 - LaLonde (p. 605, PDF p. 3, and note 6) says the program cost "$9,100 per AFDC participant and approximately $6,800 for the other target group trainees", in 1982 dollars (*confirmed*). The $6,800 and its dollar year are both *confirmed*. Spec §6.4 uses the same figure, so the spec is consistent with LaLonde.
-- Calonico and Smith (p. 5) give about $14,000 per participant in direct operating costs, in 1997 dollars (*confirm*). That covers all participants, counts only direct operating costs and uses another dollar year. It is **not** a substitute for LaLonde's figure.
+- Calonico and Smith (2017), S68 (PDF p. 5), Section II, give about $14,000 per participant in direct operating costs, in 1997 dollars (*confirmed*). Their sample is women. That covers all participants, counts only direct operating costs and uses another dollar year. It is **not** a substitute for LaLonde's figure.
 
 The margin δ (spec §8.2) can use $6,800 in 1982 dollars. The choice of δ stays with Lowell at G1.
 
@@ -294,8 +293,7 @@ The margin δ (spec §8.2) can use $6,800 in 1982 dollars. The choice of δ stay
 ## Open items that still need a primary source
 
 - The nominal Social Security taxable maxima for 1974 and 1975, and the deflator and CPI ratios. LaLonde says only "1982 dollars".
-- The Smith–Todd (2005) *J. Econometrics* page cites. The working-paper pages are *confirmed*. The 2005 pages are being checked and will be added.
-- Everything that rests only on Calonico and Smith (2015): the assignment-month rebuild, the baseline interview window and how 1975 months were filled. Their PDF check is pending.
+- Three claims have no source yet (*confirm*): the two-year baseline-interview window, the rebuild of assignment months for men, and how 1975 earnings were filled for 1977 assignees. The Calonico and Smith paper in `specs/pdfs` covers women and does not state them. A source search is running.
 - DW (1999), *JASA* Table 1 matches w6586 in all 36 cells, and Table 2 prints 633, 712 and 1,155 in column (1) of Panels B and C (p. 1056, PDF p. 5), matching w6586. Table 3 of the *JASA* version was not compared.
 
 PDFs of all papers are in `specs/pdfs/` (untracked).
@@ -304,12 +302,17 @@ PDFs of all papers are in `specs/pdfs/` (untracked).
 
 **Recommendation: `default`.** Keep the spec's design as written: RE75, RE75² and `u75` stay in the basis φ, the placebo outcome stays RE75 on its own region R_P, and A6 and scenario (g) stay in.
 
-Q2 no longer rests on missing sources. The RE74 and RE75 timing is *confirmed* from the Smith–Todd working paper. The assignment-month rebuild stays *confirm*, because it rests only on Calonico and Smith. The spec's "default rule" (spec §6.4, "Checkpoint between G0 and G1", line 188) applies only when RE75 is found to include post-assignment months, and it is the same thing as Task 8's `re75_post` case. Task 8's `default` means the spec as written.
+Q2 no longer rests on missing sources. The RE74 and RE75 timing is *confirmed* from Smith and Todd (2005). The assignment-month rebuild stays *confirm*, because no source has been found. The spec's "default rule" (spec §6.4, "Checkpoint between G0 and G1", line 188) applies only when RE75 is found to include post-assignment months, and it is the same thing as Task 8's `re75_post` case. Task 8's `default` means the spec as written.
 
 Reasons:
 
 1. The §6.4 rule applies when Q2 finds that RE75 includes months after assignment for some NSW men. No source read here says so. Under every reading found, each man's RE74 and RE75 windows end before his own assignment month. The assignment-relative readings do so by definition. The calendar-year readings do so because calendar 1975 ends before January 1976, the earliest assignment in LaLonde's sample (Q2). This per-man test is the one the §6.4 trigger asks about, so the corrected premise does not weaken the recommendation.
-2. The Smith–Todd working paper now confirms the RE74 and RE75 timing. It does not change the case choice, because under each reading every window ends before the man's own assignment.
-3. `re75_post` would move the placebo to RE74. Under the Calonico–Smith account of DW's rule, RE74 is zero by selection for every man assigned after April 1976. That placebo would be worse than the RE75 one, not better.
+2. Smith and Todd (2005) now confirm the RE74 and RE75 timing. It does not change the case choice, because under each reading every window ends before the man's own assignment.
+3. `re75_post` would move the placebo to RE74. Under Smith and Todd's account of DW's rule (S323), RE74 is zero by selection for every man assigned after April 1976. That placebo would be worse than the RE75 one, not better.
 
 Caveat for Lowell at Checkpoint L1: the DW rule likely pushes NSW RE75 down for late assignees (Q2). That does not trigger §6.4, but it changes what a failed placebo means, and it adds an upward push to A6. It belongs in the G1 memo, D6 and the threat table.
+
+Carried into G1 (the audit's findings, not decisions):
+
+1. The `nodegree` imbalance (z = −3.11, p = 0.033, flagged by DW) goes into the G1 threat table. No extra analysis is run now.
+2. RE75 and arm A6 stay. The DW sample rule goes into the G1 threat table row and into D1 and D6. Late-assigned men enter only with RE74 = 0, which pulls their RE75 down and may push A6 up.
