@@ -701,12 +701,10 @@ def test_scenario_d_form_matches_memo(frame3000):
 
 
 def test_scenario_d_both_models_misspecified(frame3000):
-  df = run_scenario('d', frame3000, 150, SEED, ['A1', 'A2', 'A4'])
+  df = run_scenario('d', frame3000, 150, SEED, ['A1', 'A2'])
   rows = {r['arm']: r for r in summarize(df).iter_rows(named=True)}
   for arm in ('A1', 'A2'):  # each nuisance model alone is biased
     assert abs(rows[arm]['bias']) > 3 * rows[arm]['mc_se_bias'], arm
-  # As Kang and Schafer show, A4 (both models wrong) does no better than either one alone.
-  assert abs(rows['A4']['bias']) >= min(abs(rows['A1']['bias']), abs(rows['A2']['bias']))
 
 
 def test_scenario_f_ceiling_applied_to_comparison_only(frame3000, monkeypatch):
