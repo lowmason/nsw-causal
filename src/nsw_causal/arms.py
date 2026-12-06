@@ -1,14 +1,18 @@
-"""Estimator arms A0-A2 for E[Y(0) | S = 1] from comparison units (spec §7.4).
+"""Estimator arms A0-A4 for E[Y(0) | S = 1] from comparison units (spec §7.4).
 
 Each arm takes NumPy arrays: `phi_t` and `phi_c` from `nsw_causal.basis.phi` (intercept first,
 earnings in $1,000s) and the comparison outcomes `y_c`. `att` subtracts the control mean from
 the treated mean. Everything runs in NumPy/SciPy float64, outside JAX.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 import numpy as np
+import polars as pl
 
+from nsw_causal.basis import phi
+from nsw_causal.calibrate import FALLBACK_ORDER, CalibrationError, entropy_balance
 from nsw_causal.trim import fit_logistic
 
 
@@ -70,6 +74,51 @@ def a2_odds(phi_t: np.ndarray, phi_c: np.ndarray, y_c: np.ndarray) -> ArmFit:
   w = odds / odds.sum()
   mean = float(w @ y_c)
   return ArmFit('A2', mean, w, _weighted_se(w, y_c - mean), {'beta': beta})
+
+
+def a3_calibration(
+  frame_t: pl.DataFrame, frame_c: pl.DataFrame, y_c: np.ndarray, terms: Sequence[str]
+) -> ArmFit:
+  """A3: entropy-balancing weights that match the treated means of phi exactly.
+
+  Takes frames because the fallback rebuilds phi with fewer terms. If the balance problem has
+  no solution, terms are dropped one at a time in FALLBACK_ORDER (skipping terms not present)
+  and each drop is recorded in `info['dropped']`. Raises CalibrationError if all drops fail.
+  """
+  y_c = np.asarray(y_c, dtype=np.float64)
+  kept = list(terms)
+  dropped: list[str] = []
+  remaining = iter(FALLBACK_ORDER)
+  while True:
+    phi_t = phi(frame_t, kept)[:, 1:]  # intercept excluded: weights sum to one by construction
+    phi_c = phi(frame_c, kept)[:, 1:]
+    w = entropy_balance(phi_c, phi_t.mean(axis=0))
+    if w is not None:
+      mean = float(w @ y_c)
+      info = {'dropped': dropped, 'terms': kept}
+      return ArmFit('A3', mean, w, _weighted_se(w, y_c - mean), info)
+    drop = next((t for t in remaining if t in kept), None)
+    if drop is None:
+      raise CalibrationError(f'no calibration weights after dropping {dropped}')
+    kept.remove(drop)
+    dropped.append(drop)
+
+
+def a4_augmented(phi_t: np.ndarray, phi_c: np.ndarray, y_c: np.ndarray) -> ArmFit:
+  """A4: A1's averaged prediction plus the A2-weighted mean of the A1 residuals.
+
+  The SE comes from the A2 weights times the A1 residuals, the nuisances treated as known.
+  """
+  phi_c = np.asarray(phi_c, dtype=np.float64)
+  y_c = np.asarray(y_c, dtype=np.float64)
+  outcome = a1_linear(phi_t, phi_c, y_c)
+  weighting = a2_odds(phi_t, phi_c, y_c)
+  beta = np.linalg.lstsq(phi_c, y_c, rcond=None)[0]
+  residual = y_c - phi_c @ beta
+  correction = float(weighting.weights @ residual)
+  info = {'prediction': outcome.control_mean, 'correction': correction}
+  mean = outcome.control_mean + correction
+  return ArmFit('A4', mean, weighting.weights, _weighted_se(weighting.weights, residual), info)
 
 
 def att(y_t: np.ndarray, fit: ArmFit) -> tuple[float, float]:
