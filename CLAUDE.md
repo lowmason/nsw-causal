@@ -69,6 +69,6 @@ Gates: G0 data, audit, loader, tests → G1 design memo → G2 estimators and si
 
 ## Where the work stands
 
-The spec is version 1, approved 2026-12-05, with no open questions (§11). Nothing is built: no data downloaded, no code beyond the `uv init` stub. Deadline: Sunday 6 December 2026, with the cut order in spec §4 if time runs short.
+The spec is version 1, approved 2026-12-05, with no open questions (§11). Nothing is built: no data downloaded, no code beyond the `uv init` stub. Deadline: Monday 7 December 2026, with the cut order in spec §4 if time runs short.
 
-Next step: `writing-plans` in a fresh session, for gates G0–G3 only, ending at `DESIGN_FREEZE.md` and its tag. Plan G4–G5 after the freeze, because they depend on choices fixed at G3 (c and q, A2 or A3 as primary, whether audit Q2 drops RE75 and A6). Lowell's tasks are checkpoints in the plan, not agent tasks.
+Next step: `writing-plans` in a fresh session, for gates G0–G3 only, ending at `DESIGN_FREEZE.md` and its tag. Plan G4–G5 after the freeze, because they depend on choices Lowell makes inside G0–G3: whether audit Q2 drops RE75 and A6 (checkpoint before G1), the primary arm A2 or A3 and c and q (set in the G1 memo), all frozen at G3. Claude drafts the scenario forms (b)–(g); Lowell approves them before writing his predictions. Lowell's tasks are checkpoints in the plan, not agent tasks.
