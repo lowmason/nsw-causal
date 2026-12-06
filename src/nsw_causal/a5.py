@@ -134,6 +134,10 @@ class A5Fit:
   - `coef_draws`: (draws, p) raw-basis coefficients, chains stacked, intercept first.
   - `sigma_draws`: (draws,) residual standard deviations.
   - `mu_t_draws`: (draws, n_t) mean of E[Y(0) | X] for each treated man, `phi_t @ coef`.
+  - `seed`: the seed passed to `fit_a5`.
+
+  Spec §7.4 intervals for E[Y(0) | S = 1] come from `a5_control_mean`. `control_mean_draws`
+  conditions on the treated men's covariates and omits their sampling uncertainty.
   """
 
   control_mean_draws: np.ndarray
@@ -142,6 +146,7 @@ class A5Fit:
   coef_draws: np.ndarray
   sigma_draws: np.ndarray
   mu_t_draws: np.ndarray
+  seed: int
 
 
 def _diagnostics(idata) -> dict:
@@ -191,6 +196,7 @@ def fit_a5(
     coef_draws=coef,
     sigma_draws=np.asarray(samples['sigma'], dtype=np.float64),
     mu_t_draws=mu_t,
+    seed=seed,
   )
 
 
@@ -206,7 +212,9 @@ def a5_control_mean(fit: A5Fit, n_t: int, seed: int) -> np.ndarray:
   return np.einsum('dn,dn->d', weights, fit.mu_t_draws)
 
 
-def predictive_check(fit: A5Fit, phi_c_near: np.ndarray, y_c_near: np.ndarray) -> dict:
+def predictive_check(
+  fit: A5Fit, phi_c_near: np.ndarray, y_c_near: np.ndarray, seed: int = 0
+) -> dict:
   """Posterior predictive share of zeros and 0.9 / 0.99 quantiles against the observed values.
 
   The Normal model puts no mass on exact zeros, so the predicted share is the share of predicted
@@ -216,10 +224,11 @@ def predictive_check(fit: A5Fit, phi_c_near: np.ndarray, y_c_near: np.ndarray) -
   """
   y_obs = np.asarray(y_c_near, dtype=np.float64)
   mean = fit.coef_draws @ np.asarray(phi_c_near, dtype=np.float64).T
-  noise = np.random.default_rng(0).standard_normal(mean.shape)
+  noise = np.random.default_rng(seed).standard_normal(mean.shape)
   y_rep = mean + fit.sigma_draws[:, None] * noise
   q90, q99 = np.quantile(y_rep, [0.9, 0.99], axis=1)
   return {
+    'seed': seed,
     'observed_share_zero': float(np.mean(y_obs == 0.0)),
     'predicted_share_zero': float(np.mean(y_rep <= 0.0)),
     'observed_q90': float(np.quantile(y_obs, 0.9)),

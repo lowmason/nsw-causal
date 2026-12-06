@@ -255,3 +255,30 @@ def test_predictive_check_flags_zero_mass():
   assert check['observed_q90'] == pytest.approx(float(np.quantile(y, 0.9)))
   assert check['observed_q99'] == pytest.approx(float(np.quantile(y, 0.99)))
   assert np.isfinite(check['predicted_q90']) and np.isfinite(check['predicted_q99'])
+
+
+def test_predictive_check_matches_closed_form_and_observed_spread():
+  from scipy.stats import norm
+
+  phi_c, phi_t, y_c, _ = _linear_data(400, 40)
+  fit = _quick_fit(phi_c, phi_t, y_c)
+  check = predictive_check(fit, phi_c, y_c)
+  mu = fit.coef_draws @ phi_c.T
+  closed = float(norm.cdf(-mu / fit.sigma_draws[:, None]).mean())
+  assert check['predicted_share_zero'] == pytest.approx(closed, abs=0.02)
+  assert check['predicted_share_zero'] > 0.0
+  assert check['predicted_q90'] == pytest.approx(check['observed_q90'], abs=1.0)
+  assert check['predicted_q99'] == pytest.approx(check['observed_q99'], abs=1.5)
+
+
+def test_predictive_check_and_fit_record_seeds():
+  phi_c, phi_t, y_c, _ = _linear_data(200, 40)
+  fit = _quick_fit(phi_c, phi_t, y_c)
+  assert fit.seed == 11
+  a = predictive_check(fit, phi_c, y_c, seed=1)
+  assert a == predictive_check(fit, phi_c, y_c, seed=1)
+  assert a['seed'] == 1
+  other = predictive_check(fit, phi_c, y_c, seed=2)
+  assert {k: v for k, v in a.items() if k != 'seed'} != {
+    k: v for k, v in other.items() if k != 'seed'
+  }
