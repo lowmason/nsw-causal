@@ -271,3 +271,31 @@ def test_covariate_means_single_row_sample():
   assert out.height == 1
   assert out['age'].to_list() == [41.0]
   assert out['u74'].to_list() == [1.0]
+
+
+def test_statistic_with_unequal_arms_matches_textbook():
+  rng = np.random.default_rng(21)
+  a = np.array([1] * 12 + [0] * 48)
+  x = rng.normal(size=(60, 3)) + 0.4 * a[:, None]
+  frame = nsw_frame(x, a, ('age', 'educ', 're75'))
+  res = permutation_balance(frame, ['age', 'educ', 're75'], n_perm=9, seed=1)
+  assert math.isclose(res.stat, t2_reference(x, a), rel_tol=1e-9)
+
+
+def test_zero_counts_only_exact_zeros_count():
+  frame = make_frame(['cps'] * 4, age=[-1.0, 0.0, 0.5, 0.0])
+  out = zero_counts(frame, cols=('age',))
+  assert out['n_zero'].to_list() == [2]
+  assert out['share'].to_list() == [0.5]
+
+
+def test_zero_counts_sorted_by_sample_then_column_whatever_the_argument_order():
+  frame = make_frame(
+    ['psid', 'cps', 'treated', 'psid', 'cps', 'treated'],
+    re74=[0.0] * 6,
+    re75=[1.0] * 6,
+    age=[0.0] * 6,
+  )
+  out = zero_counts(frame, cols=('re75', 'age', 're74'))
+  assert out['sample'].to_list() == ['treated'] * 3 + ['cps'] * 3 + ['psid'] * 3
+  assert out['col'].to_list() == ['age', 're74', 're75'] * 3
