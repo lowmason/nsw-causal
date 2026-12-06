@@ -5,6 +5,11 @@ Scenario runs (Step 5), one row per (scenario, rep, arm):
   uv run python scripts/nsw_sim.py --scenarios a,b,c,e --arms A0,A1,A2,A3,A4 --reps 1000 \
     --seed 20261206 --out reports/nsw/sim/core
 
+A5's two-part model (arm A5B, plan Task 18) on scenario (b), paired with A5's rows by seed:
+
+  uv run python scripts/nsw_sim.py --scenarios b --arms A5B --reps 200 --seed 20261206 \
+    --workers 8 --out reports/nsw/sim/a5_two_part_b
+
 Interval check (Step 6), scenario (a), A2 and A3 refit in each bootstrap replicate:
 
   uv run python scripts/nsw_sim.py --interval-check --reps 200 --n-boot 500 --seed 20261206 \
@@ -104,7 +109,7 @@ def main(argv: list[str], covariates=None) -> int:
     print(f'wrote {args.out.with_suffix(".md")}')
     return 0
 
-  a5 = simrun.A5_SETTINGS if 'A5' in args.arms else None
+  a5 = simrun.A5_SETTINGS if set(args.arms) & set(simrun.A5_ARMS) else None
   header = simrun.provenance(argv, seed=args.seed, workers=args.workers, a5_settings=a5)
   header['Covariate rows'] = f'{covariates.height} (treated + control + CPS-1, plan F5)'
   header['Replications'] = f'{args.reps} per scenario'

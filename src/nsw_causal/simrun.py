@@ -12,6 +12,9 @@ and any worker count.
 In-loop interval (F4): normal 95%, estimate -/+ 1.96 se, with se from `arms.att`:
 sqrt(s_t^2 / n_t + se_if^2), the nuisance models treated as known. For A5, se_if is the SD of the
 Bayesian-bootstrap draws of `a5.a5_control_mean`, never of `fit.control_mean_draws`.
+
+Arm `A5B` is A5's pre-specified second model, the two-part model (plan Task 18). It shares A5's
+seed slots, priors, sampler settings and interval, so A5 and A5B are paired within a replication.
 """
 
 import math
@@ -142,8 +145,9 @@ def _run_a4(rep: Replicate, settings: A5Settings) -> ArmResult:
   return _point(a4_augmented(rep.phi_t, rep.phi_c, rep.y_c), rep)
 
 
-def _run_a5(rep: Replicate, settings: A5Settings) -> ArmResult:
-  """A5: NUTS fit, then posterior ATT draws by Bayesian bootstrap over the members (spec §7.4).
+def _a5_arm(rep: Replicate, settings: A5Settings, model: str) -> ArmResult:
+  """NUTS fit of A5's `model`, then posterior ATT draws by Bayesian bootstrap over the members
+  (spec §7.4).
 
   `a5_control_mean` averages each posterior draw's member means mu_d(X_i) with its own
   Dirichlet(1, ..., 1) weights w_d. The same weights, regenerated from the same seed, average the
@@ -161,6 +165,7 @@ def _run_a5(rep: Replicate, settings: A5Settings) -> ArmResult:
     num_warmup=settings.num_warmup,
     num_samples=settings.num_samples,
     num_chains=settings.num_chains,
+    model=model,
   )
   seed = _int_seed(rep.seed, _A5_BOOT)
   control = a5_control_mean(fit, rep.y_t.size, seed=seed)
@@ -172,6 +177,23 @@ def _run_a5(rep: Replicate, settings: A5Settings) -> ArmResult:
   att_draws = weights @ rep.y_t - control
   estimate = float(rep.y_t.mean() - control.mean())
   return ArmResult(estimate, float(att_draws.std(ddof=1)), dict(fit.diagnostics))
+
+
+def _run_a5(rep: Replicate, settings: A5Settings) -> ArmResult:
+  """A5: the Normal linear baseline."""
+  return _a5_arm(rep, settings, 'linear')
+
+
+def _run_a5b(rep: Replicate, settings: A5Settings) -> ArmResult:
+  """A5B: A5's pre-specified second model, the two-part model (plan Task 18).
+
+  Same priors (carried over by `a5.two_part_priors`), sampler settings and interval as A5. It
+  draws its fit and bootstrap seeds from A5's slots, so in each replication A5 and A5B share the
+  NUTS seed and the Dirichlet weights: their estimates are paired. The two-part model needs
+  outcomes >= 0, so A5B runs on scenario (b), whose Y(0) is a hurdle. On a scenario whose
+  outcomes go negative it raises ValueError and stops the run.
+  """
+  return _a5_arm(rep, settings, 'two_part')
 
 
 def _run_a6(rep: Replicate, settings: A5Settings) -> ArmResult:
@@ -197,8 +219,10 @@ ARMS: dict[str, ArmRunner] = {
   'A3': _run_a3,
   'A4': _run_a4,
   'A5': _run_a5,
+  'A5B': _run_a5b,
   'A6': _run_a6,
 }
+A5_ARMS = ('A5', 'A5B')  # the arms that run NUTS with `A5Settings`
 
 SCHEMA: dict[str, pl.DataType] = {
   'scenario': pl.String,
@@ -212,9 +236,9 @@ SCHEMA: dict[str, pl.DataType] = {
   'truth_ate_pooled': pl.Float64,  # simulated truth
   'n_members': pl.Int64,
   'dropped': pl.String,  # A3 only: fallback drops, comma-joined, '' for none
-  'max_rhat': pl.Float64,  # A5 only
-  'min_bulk_ess': pl.Float64,  # A5 only
-  'n_divergences': pl.Int64,  # A5 only
+  'max_rhat': pl.Float64,  # A5 and A5B only
+  'min_bulk_ess': pl.Float64,  # A5 and A5B only
+  'n_divergences': pl.Int64,  # A5 and A5B only
   'error': pl.String,  # null, or the arm's error when it failed on this replication
 }
 INTERVAL_SCHEMA: dict[str, pl.DataType] = SCHEMA | {
@@ -649,7 +673,8 @@ IN_LOOP_RULE = (
   'weights of `a5_control_mean` (Bayesian bootstrap over members). It includes the posterior '
   "uncertainty of the outcome model and the bootstrap spread of the members' outcomes about "
   "their model means (outcome noise and effect variation). The members' covariate variation "
-  'cancels within each draw, as it does in the error against the ATT.'
+  'cancels within each draw, as it does in the error against the ATT. A5B (the two-part model) '
+  "forms its interval the same way, with the two-part model's mu_d(X_i)."
 )
 LABELS = (
   'Units are $1,000s (1982 dollars). Truth columns are *simulated truth*: the ATT over each '
@@ -678,11 +703,11 @@ def _drops_section(df: pl.DataFrame) -> list[str]:
 
 
 def _a5_section(df: pl.DataFrame) -> list[str]:
-  a5 = df.filter(pl.col('arm').eq('A5') & pl.col('error').is_null())
+  a5 = df.filter(pl.col('arm').is_in(A5_ARMS) & pl.col('error').is_null())
   if a5.is_empty():
     return []
   table = (
-    a5.group_by('scenario')
+    a5.group_by('scenario', 'arm')
     .agg(
       pl.len().alias('reps'),
       pl.col('max_rhat').max().alias('worst_rhat'),
@@ -690,7 +715,7 @@ def _a5_section(df: pl.DataFrame) -> list[str]:
       pl.col('min_bulk_ess').min().alias('lowest_bulk_ess'),
       pl.col('n_divergences').sum().alias('divergences'),
     )
-    .sort('scenario')
+    .sort('scenario', 'arm')
   )
   return ['## A5 sampler diagnostics', '', markdown_table(table), '']
 
