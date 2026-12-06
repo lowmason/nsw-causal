@@ -305,8 +305,16 @@ def _vector(p: int, entries: dict[int, float]) -> np.ndarray:
   return out
 
 
+TREATED_SHIFT = ((1, 2, 8.0), (3, 4, 3.0))  # (column, its square, shift): age +8, educ +3 years
+
+
 def _two_part_data(n_c: int, n_t: int, seed: int = 31):
   """Comparison rows from the two-part family (about half exact zeros), and treated rows.
+
+  The treated men are shifted 8 years older and 3 years more schooled than the comparison men,
+  squares recomputed, so their true mean lies about a third above the comparison men's mean
+  outcome. A fit that ignores or flattens the slopes misses it by more than the tolerance. The
+  shift takes the oldest to 63 and the most schooled to 21, a little past the comparison range.
 
   The truth is the closed-form mean over the treated men of P(Y > 0 | X) E[Y | Y > 0, X], with
   E[Y | Y > 0, X] = exp(mu(X) + sigma^2 / 2) for a log-normal amount. The outcomes draw from a
@@ -316,6 +324,9 @@ def _two_part_data(n_c: int, n_t: int, seed: int = 31):
   rng = np.random.default_rng([seed, 1])
   phi_c = synthetic_phi(n_c, seed=seed)
   phi_t = synthetic_phi(n_t, seed=seed + 1)
+  for column, square, shift in TREATED_SHIFT:
+    phi_t[:, column] += shift
+    phi_t[:, square] = phi_t[:, column] ** 2
   logit = _vector(phi_c.shape[1], LOGIT_TRUTH)
   amount = _vector(phi_c.shape[1], AMOUNT_TRUTH)
   works = rng.random(n_c) < expit(phi_c @ logit)
@@ -429,9 +440,11 @@ def test_normal_checks_refuse_a_two_part_fit():
 @pytest.mark.slow
 def test_two_part_recovers_hurdle_truth():
   # Tolerance: the truth inside the central 95% posterior interval, and the posterior mean within
-  # 10% of the truth (about 2.5 posterior SDs here).
+  # 10% of the truth. The treated men's truth sits more than 25% above the comparison men's mean
+  # outcome, so a fit that ignores the covariates fails both.
   phi_c, phi_t, y_c, true_mean = _two_part_data(2000, 100)
   assert 0.4 < np.mean(y_c == 0.0) < 0.6
+  assert true_mean - y_c.mean() > 0.25 * true_mean
   fit = fit_a5(phi_t, phi_c, y_c, A5_PRIORS, seed=5, num_chains=2, model='two_part')
   low, high = np.percentile(fit.control_mean_draws, [2.5, 97.5])
   assert low < true_mean < high
