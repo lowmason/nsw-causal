@@ -141,11 +141,14 @@ def _run_a4(rep: Replicate, settings: A5Settings) -> ArmResult:
 
 
 def _run_a5(rep: Replicate, settings: A5Settings) -> ArmResult:
-  """A5: NUTS fit, then E[Y(0) | S = 1] by Bayesian bootstrap over the members (spec §7.4).
+  """A5: NUTS fit, then posterior ATT draws by Bayesian bootstrap over the members (spec §7.4).
 
-  The control mean is the mean of the bootstrap draws and se_if their SD. `att` adds the members'
-  outcome variance s_t^2 / n_t. The draws already vary the members' covariates, so this counts
-  that variation twice and leans conservative.
+  `a5_control_mean` averages each posterior draw's member means mu_d(X_i) with its own
+  Dirichlet(1, ..., 1) weights w_d. The same weights, regenerated from the same seed, average the
+  members' recorded outcomes, so ATT draw d is sum_i w_di (y_i - mu_d(X_i)). The members'
+  covariate variation cancels within each draw, as it does in the error against the ATT. The
+  estimate is the members' mean outcome minus the mean control-mean draw. The se is the SD of
+  the ATT draws: posterior uncertainty plus the bootstrap spread of y_i - mu_d(X_i).
   """
   fit = fit_a5(
     rep.phi_t,
@@ -157,9 +160,16 @@ def _run_a5(rep: Replicate, settings: A5Settings) -> ArmResult:
     num_samples=settings.num_samples,
     num_chains=settings.num_chains,
   )
-  draws = a5_control_mean(fit, rep.y_t.size, seed=_int_seed(rep.seed, _A5_BOOT))
-  summary = ArmFit('A5', float(draws.mean()), None, float(draws.std(ddof=1)), {})
-  return _point(summary, rep, dict(fit.diagnostics))
+  seed = _int_seed(rep.seed, _A5_BOOT)
+  control = a5_control_mean(fit, rep.y_t.size, seed=seed)
+  # a5_control_mean draws its weights this way (a5.py). Check it, so a change there cannot pair
+  # the outcomes with the wrong weights.
+  weights = np.random.default_rng(seed).dirichlet(np.ones(rep.y_t.size), size=control.size)
+  if not np.allclose(np.einsum('dn,dn->d', weights, fit.mu_t_draws), control):
+    raise RuntimeError('a5_control_mean no longer draws the Dirichlet weights the harness pairs')
+  att_draws = weights @ rep.y_t - control
+  estimate = float(rep.y_t.mean() - control.mean())
+  return ArmResult(estimate, float(att_draws.std(ddof=1)), dict(fit.diagnostics))
 
 
 ArmRunner = Callable[[Replicate, A5Settings], ArmResult]
@@ -616,9 +626,13 @@ def markdown_table(df: pl.DataFrame) -> str:
 
 
 IN_LOOP_RULE = (
-  'normal 95%, estimate -/+ 1.96 se. se = sqrt(s_t^2 / n_t + se_if^2) from `arms.att`, the '
-  'nuisance models treated as known (plan F4). For A5, se_if is the SD of the Bayesian-bootstrap '
-  'draws from `a5_control_mean`.'
+  'normal 95%, estimate -/+ 1.96 se. A0-A4: se = sqrt(s_t^2 / n_t + se_if^2) from `arms.att`, '
+  'the nuisance models treated as known (plan F4). A5: se is the SD over posterior draws d of '
+  'the ATT draw sum_i w_di (y_i - mu_d(X_i)) over members, with w_d the Dirichlet(1, ..., 1) '
+  'weights of `a5_control_mean` (Bayesian bootstrap over members). It includes the posterior '
+  "uncertainty of the outcome model and the bootstrap spread of the members' outcomes about "
+  "their model means (outcome noise and effect variation). The members' covariate variation "
+  'cancels within each draw, as it does in the error against the ATT.'
 )
 LABELS = (
   'Units are $1,000s (1982 dollars). Truth columns are *simulated truth*: the ATT over each '

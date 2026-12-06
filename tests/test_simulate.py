@@ -206,9 +206,21 @@ def test_scenario_e_members_have_higher_untreated_residuals(frame3000):
   s, y0 = _pooled_draws(frame3000, 'e', 20)
   residual = y0 - np.tile(_phi(frame3000), (20, 1)) @ MEMO_BETA
   assert residual.std() == pytest.approx(np.sqrt(5.0**2 + 2.0**2), abs=0.06)
-  # U raises both membership and Y(0), so members' residuals sit above comparison men's. The gap
-  # is about 0.74 on this frame, with an SE near 0.06. In (a) there is no gap.
-  assert residual[s].mean() - residual[~s].mean() > 0.5
+  # U raises both membership and Y(0), so members' residuals sit above comparison men's. The
+  # expected gap follows from the memo's form: 2.0 x (E[U | S = 1] - E[U | S = 0]), with
+  # logit P(S = 1 | X, U) = alpha + gamma'phi + 1.0 U, weighting each man by p or 1 - p.
+  eta = _phi(frame3000)[:, 1:] @ MEMO_GAMMA_NO_INTERCEPT
+  rng = _rng(500)
+  expected = []
+  for _ in range(20):
+    u = rng.standard_normal(eta.size)
+    p = expit(solve_intercept(eta + 1.0 * u) + eta + 1.0 * u)
+    expected.append(2.0 * (p @ u / p.sum() - (1 - p) @ u / (1 - p).sum()))
+  gap = residual[s].mean() - residual[~s].mean()
+  # About 0.81 expected and 0.74 drawn. The drawn gap's SE is near 0.062, so 0.25 is 4 SEs. A
+  # membership strength of 1.5 gives a gap near 1.19, and 0.5 a gap near 0.33.
+  assert abs(gap - np.mean(expected)) < 0.25
+  # In (a) there is no gap.
   s_a, y0_a = _pooled_draws(frame3000, 'a', 20)
   residual_a = y0_a - np.tile(_phi(frame3000), (20, 1)) @ MEMO_BETA
   assert abs(residual_a[s_a].mean() - residual_a[~s_a].mean()) < 0.2
@@ -358,33 +370,36 @@ def test_analyst_frame_rebuilds_re75_from_a_shock(frame3000):
   assert analyst_frame(frame3000, plain).equals(frame3000.select(simrun.COVARIATES))
 
 
-def test_a5_arm_takes_se_from_the_bayesian_bootstrap(monkeypatch):
+def test_a5_interval_comes_from_paired_att_draws(monkeypatch):
+  """A5's ATT draws pair the members' outcomes and their model means under one set of Dirichlet
+  weights, so the members' covariate variation cancels within each draw, as it does in the error
+  against the ATT. `att`'s s_t^2 / n_t on top of the control-mean spread would count it twice."""
   frame = synthetic_covariates(1200, seed=11)
   captured = {}
-  real_control_mean, real_att = simrun.a5_control_mean, simrun.att
+  real_control_mean = simrun.a5_control_mean
 
   def spy_control_mean(fit, n_t, seed):
     draws = real_control_mean(fit, n_t, seed)
-    captured['draws'], captured['fit'] = draws, fit
+    captured.update(draws=draws, fit=fit, n_t=n_t, seed=seed)
     return draws
 
-  def spy_att(y_t, fit):
-    if fit.arm == 'A5':
-      captured['a5_fit'] = fit
-    return real_att(y_t, fit)
-
   monkeypatch.setattr(simrun, 'a5_control_mean', spy_control_mean)
-  monkeypatch.setattr(simrun, 'att', spy_att)
   settings = A5Settings(num_warmup=100, num_samples=100, num_chains=1)
   df = run_scenario('a', frame, 1, SEED, ['A0', 'A5'], a5_settings=settings)
   a5 = df.filter(pl.col('arm').eq('A5')).row(0, named=True)
-  draws = captured['draws']
+  _, replicate = simrun.draw_replicate('a', frame, np.random.SeedSequence(SEED).spawn(1)[0])
+  y_t, draws, fit = replicate.y_t, captured['draws'], captured['fit']
+  assert captured['n_t'] == y_t.size
   assert draws.shape == (100,)
-  assert captured['a5_fit'].control_mean == pytest.approx(draws.mean())
-  assert captured['a5_fit'].se_if == pytest.approx(draws.std(ddof=1))
+  # The weights `a5_control_mean` used, regenerated from its seed.
+  weights = np.random.default_rng(captured['seed']).dirichlet(np.ones(y_t.size), size=draws.size)
+  np.testing.assert_allclose(np.einsum('dn,dn->d', weights, fit.mu_t_draws), draws)
+  att_draws = weights @ y_t - draws
+  assert a5['estimate'] == pytest.approx(y_t.mean() - draws.mean())
+  assert a5['se'] == pytest.approx(att_draws.std(ddof=1))
+  assert a5['se'] < np.sqrt(y_t.var(ddof=1) / y_t.size + draws.var(ddof=1))
   # The Bayesian-bootstrap draws, not the equal-weight posterior draws, give the spread.
-  assert draws.std(ddof=1) != pytest.approx(captured['fit'].control_mean_draws.std(ddof=1))
-  assert np.isfinite(a5['estimate']) and a5['se'] > 0
+  assert draws.std(ddof=1) != pytest.approx(fit.control_mean_draws.std(ddof=1))
   assert a5['max_rhat'] is not None and a5['n_divergences'] is not None
   assert df.filter(pl.col('arm').eq('A0')).get_column('max_rhat').null_count() == 1
 
