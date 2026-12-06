@@ -4,7 +4,7 @@
 
 **Next step after approval.** `writing-plans`, in a fresh session, against this file. Section 11 holds the questions that only Lowell can answer. Settle them before the plan is written.
 
-**What the plan covers.** All the build work: data, loader, estimators, simulator, diagnostics, sensitivity analysis, first drafts of the memo and report, and the README. Claude does it. The plan also holds Lowell's tasks as explicit checkpoints: the decisions at each gate, the predictions, the blinded statement and his sign-off (section 4).
+**What the plan covers.** Two plans, split at the G3 freeze (Lowell, 2026-12-05): the first covers G0 to G3; the second, written after the freeze, covers G4 and G5. Together they cover all the build work: data, loader, estimators, simulator, diagnostics, sensitivity analysis, first drafts of the memo and report, and the README. Claude does it. The plan also holds Lowell's tasks as explicit checkpoints: the decisions at each gate, the predictions, the blinded statement and his sign-off (section 4).
 
 **Self-contained.** This project stands alone. A builder needs no file other than this one.
 
@@ -63,7 +63,7 @@ A supported verdict of "insufficient evidence" is a success.
 - Lowell's stated background is probability, regression, inference, Bayesian and hierarchical modeling, machine learning, and long experience with labor statistics.
 ## 4. Constraints
 
-**Time.** Full scope, built by Claude and directed by Lowell, by the deadline of Sunday 6 December 2026. If the work runs behind, cut in this order: simulation scenarios (d) and (f), the second A5 model, the PSID-1 run, the optional sensitivity analysis, then A6 with scenario (g). Never cut D1 to D3, the freeze, the predictions, the blinded statement or the bias estimand.
+**Time.** Full scope, built by Claude and directed by Lowell, by the deadline of Monday 7 December 2026 (moved from Sunday 6 December by Lowell, 2026-12-05). If the work runs behind, cut in this order: simulation scenarios (d) and (f), the second A5 model, the PSID-1 run, the optional sensitivity analysis, then A6 with scenario (g). Never cut D1 to D3, the freeze, the predictions, the blinded statement or the bias estimand.
 
 **Division of labor** (Lowell, 2026-12-05). Claude builds; Lowell directs and owns the judgment calls.
 
@@ -383,12 +383,14 @@ A supported verdict of insufficient evidence meets these criteria.
 - Package layout inside `src/nsw_causal/` beyond `nsw.py`, and the test layout.
 - The solver for A3 and the sampler settings for A5, within the rules above.
 - Seeds, as long as they are explicit and recorded.
-- The specific functional forms for simulation scenarios (b) to (f), within the descriptions in 8.1. Lowell writes them down in the memo with his predictions.
+- The specific functional forms for simulation scenarios (b) to (g), within the descriptions in 8.1. Claude drafts them in the memo; Lowell approves or changes them before writing his predictions (Lowell, 2026-12-05).
 - Figure design for diagnostics and the report.
 
 ## 11. Open questions for Lowell
 
-**Decided.** Deadline: Sunday 6 December 2026 (Lowell, 2026-12-05).
+**Decided.** Deadline: Monday 7 December 2026 (Lowell, 2026-12-05; moved from Sunday 6 December).
+
+**Decided.** Planning: two plans split at the G3 freeze. Scenario forms (b) to (g): Claude drafts, Lowell approves before predicting (Lowell, 2026-12-05).
 
 **Decided.** Second design: conditional difference-in-differences (A6), with its own verdict and simulation scenario (g) (Lowell, 2026-12-05).
 
@@ -398,7 +400,7 @@ A supported verdict of insufficient evidence meets these criteria.
 
 **Decided.** Placebo region: the placebo gets its own region $R_P$ and is reported as a pre-registered diagnostic, not a blinded test (Lowell, 2026-12-05).
 
-**Decided.** Scope: full, built by Claude and directed by Lowell, by Sunday 6 December 2026, credited in the README (Lowell, 2026-12-05). The cut order in section 4 applies if the work runs behind.
+**Decided.** Scope: full, built by Claude and directed by Lowell, by Monday 7 December 2026, credited in the README (Lowell, 2026-12-05). The cut order in section 4 applies if the work runs behind.
 
 **Decided.** Repository: `~/Projects/nsw-causal/` is the canonical repository, under git from 2026-12-05 (Lowell). Paths in this spec are relative to it.
 
