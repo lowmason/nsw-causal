@@ -227,3 +227,58 @@ def test_a4_matches_prediction_plus_weighted_residual():
   residual = y_c - phi_c @ beta
   assert fit.control_mean == pytest.approx(a1.control_mean + a2.weights @ residual)
   assert fit.se_if == pytest.approx(np.sqrt(np.sum(a2.weights**2 * residual**2)))
+
+
+REALISTIC_TERMS = [
+  'age', 'age2', 'educ', 'educ2', 'black', 'hisp', 'married', 'nodegree',
+  're74', 're75', 're74_2', 're75_2', 'u74', 'u75',
+]  # fmt: skip
+
+
+def _realistic_comparison(rng, n, earn_scale=14_000.0):
+  """CPS-like comparison frame: lognormal earnings in dollars with about 10% zeros."""
+  age = rng.integers(18, 56, n).astype(float)
+  educ = rng.integers(3, 18, n).astype(float)
+  zero74 = rng.uniform(size=n) < 0.1
+  zero75 = rng.uniform(size=n) < 0.1
+  return pl.DataFrame(
+    {
+      'age': age,
+      'educ': educ,
+      'black': (rng.uniform(size=n) < 0.1).astype(float),
+      'hisp': (rng.uniform(size=n) < 0.07).astype(float),
+      'married': (rng.uniform(size=n) < 0.7).astype(float),
+      'nodegree': (educ < 12).astype(float),
+      're74': np.where(zero74, 0.0, rng.lognormal(np.log(earn_scale), 0.6, n)),
+      're75': np.where(zero75, 0.0, rng.lognormal(np.log(earn_scale), 0.6, n)),
+      'u74': zero74.astype(float),
+      'u75': zero75.astype(float),
+    }
+  )
+
+
+@pytest.mark.parametrize('seed', [0, 17, 21, 22, 29, 15, 18, 27, 28])
+def test_a3_feasible_realistic_spread_keeps_all_terms(seed):
+  """A target strictly inside the hull (mean of half the comparison rows) must not drop terms."""
+  rng = np.random.default_rng(seed)
+  n = 16_000
+  frame_c = _realistic_comparison(rng, n)
+  frame_t = frame_c[rng.choice(n, n // 2, replace=False)]
+  fit = a3_calibration(frame_t, frame_c, rng.normal(size=n), REALISTIC_TERMS)
+  assert fit.info['dropped'] == []
+  np.testing.assert_allclose(
+    fit.weights @ phi(frame_c, REALISTIC_TERMS), phi(frame_t, REALISTIC_TERMS).mean(0), atol=1e-6
+  )
+
+
+@pytest.mark.parametrize('seed', [0, 17, 21, 22, 29, 35, 44, 56, 15, 18, 27, 28])
+def test_entropy_balance_feasible_realistic_spread(seed):
+  from nsw_causal.calibrate import entropy_balance as balance
+
+  rng = np.random.default_rng(seed)
+  n = 16_000
+  phi_c = phi(_realistic_comparison(rng, n), REALISTIC_TERMS)[:, 1:]
+  target = phi_c[rng.choice(n, n // 2, replace=False)].mean(0)
+  w = balance(phi_c, target)
+  assert w is not None
+  np.testing.assert_allclose(w @ phi_c, target, atol=1e-6)
