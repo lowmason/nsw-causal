@@ -19,7 +19,7 @@ Every number carries a label, as the spec preamble asks.
 - *confirmed*: a statement read in the primary text during this audit, cited with its page.
 - *confirm*: a statement from a secondary source, a tool summary, memory or an earlier session. Checking it is still open.
 
-Page citations: the working papers print no page number on their table pages, so tables are cited by PDF page. Text is cited by printed page, with the PDF page where it helps. PDFs of all papers are in `specs/pdfs/` (untracked).
+Page citations: NBER w6586 and w6829 print no page number on their table pages, so tables are cited by PDF page. Text is cited by printed page, with the PDF page where it helps. PDFs of all papers are in `specs/pdfs/` (untracked).
 
 ## Sources
 
@@ -29,6 +29,7 @@ Page citations: the working papers print no page number on their table pages, so
 | Dehejia and Wahba (1999), *JASA* 94(448), 1053–1062 | PDF in `specs/pdfs/` | Read: text p. 1054 (PDF p. 3), Tables 1–2 (PDF pp. 4–5). Table 3 not compared |
 | Dehejia and Wahba (2002), NBER w6829 (the post-*ReStat* version) | `nber.org/system/files/working_papers/w6829/w6829.pdf` | Read: note 5 (p. 11), text p. 15, Tables 1–3 (PDF pp. 25, 27, 28) |
 | Dehejia (2005), reply, *J. Econometrics* 125, 355–364 | `users.nber.org/~rdehejia/papers/practical_pscore.pdf` | Read pp. 355–361. Searched pp. 362–364 for earnings timing |
+| LaLonde (1984), Princeton IRS Working Paper 183, "Evaluating the Econometric Evaluations of Training Programs with Experimental Data" | PDF in `specs/pdfs/` (a scan) | Read pp. 10, 38–43, 73–75 and Tables 2.3, 2.6, A-1 (cited as printed p. / PDF p.) |
 | Calonico and Smith (2017), *J. Labor Economics* 35(S1), S65–S97 | PDF in `specs/pdfs/` | Read. It covers the women's AFDC sample, not the male sample. Only the cost figure is cited from it |
 | Smith and Todd (2005), *J. Econometrics* 125, 305–353 | DOI `10.1016/j.jeconom.2004.04.011` | Read: S321–S325 (PDF pp. 17–21). Printed page = PDF page + 304 |
 | LaLonde (1986), *AER* 76(4) | `jstor.org/stable/1806062` | Read: text pp. 605–606 (PDF pp. 3–5), Table 3 and note 10 (p. 608, PDF p. 6), note 14 (p. 611, PDF p. 9) |
@@ -99,7 +100,7 @@ PASS CPS-1 SE 712 (pooled)
 - The three point figures reproduce: $1,794, −$8,498 and −$15,205 (published *estimate*s).
 - Each SE target passes under exactly one formula. 633 and 712 pass under the pooled-variance formula. 583 passes under the unequal-variance formula (published *estimate*s, checked by the script).
 
-**Which table each CPS-1 SE comes from** (*confirmed*, read in the working papers):
+**Which table each CPS-1 SE comes from** (*confirmed*, read in NBER w6586 and w6829):
 
 - **712** is in DW (1999), w6586 Table 2, Panels B and C, column (1), CPS-1 row (PDF p. 20). It is also in Table 3, column (1), CPS-1 row (PDF p. 21). The *JASA* version prints 712 in Table 2 (p. 1056, PDF p. 5).
 - **583** is in DW (2002), w6829 (the post-*ReStat* NBER version) Table 2, "Full CPS" row, column "Treatment effect (diff. in means)" (PDF p. 27). Note C of that table says the SE in the last two columns applies to the treatment effect. The text on p. 15 gives the −$8,498 without its SE.
@@ -114,6 +115,7 @@ PASS CPS-1 SE 712 (pooled)
 - LaLonde (1986), Table 3, p. 608 (PDF p. 6), prints 2,493 PSID-1 men and 15,992 CPS-SSA-1 men (*confirmed*). The DW file and w6586 Table 1 have 2,490 PSID-1 men (*estimate*). The gap of 3 men stays unexplained.
 - w6586 Table 1, note c, says PSID-1 to PSID-3 and CPS-1 "are identical to those used in Lalonde" (*confirmed*, PDF p. 19). That note conflicts with the gap of 3 men. The cause is unknown.
 - The same note defines CPS-1 as all CPS men under 55. LaLonde's Table 3 note a and note 14 (p. 611, PDF p. 9) define CPS-SSA-1 as males under Westat's criteria, except those over 55. The Westat sample holds people in the labor force in March 1976 with nominal income under $20,000 and household income under $30,000 (*confirmed*). Smith and Todd (2005), S325 (PDF p. 21), say the same (income caps of $20,000 own and $30,000 family in 1975), and say "Men over age 55 are also excluded" (*confirmed*). Whether the file applies the income rules cannot be checked from covariates alone.
+- LaLonde (1984) agrees. Table 2.6 note (printed p. 43a / PDF 66) and p. 43 / PDF 65 define PSID-1 as male household heads continuously present 1975–1978, under 55, not retired in 1975, N = 2,493. They define CPS-SSA-1 as males meeting Westat criteria except those over 55, N = 15,992, "55 years and under". Fn 14 (pp. 74–75 / PDF 108–109) excludes own income above $20,000 or family income above $30,000 "with some unexplained exceptions" (*confirmed*).
 - So 55-year-olds stay in CPS-1, which explains the maximum age of 55 in CPS-1 (*confirmed* from the definitions). DW's label "under 55" is loose.
 - LaLonde defines PSID-1 as household heads continuously present 1975 to 1978, "less than 55-years-old", and not retired in 1975 (Table 3 note a, p. 608, *confirmed*). The PSID-1 file also holds men aged 55 (*estimate*). That stays unexplained. One possibility is age measured at another date (*assumption*).
 - Smith and Todd (2005), S325 (PDF p. 21), footnote 35, say three LaLonde PSID men with missing education were dropped (*confirmed*). That may explain the 3-man gap between 2,493 and 2,490 (*estimate*, an inference, since DW's file is a different one).
@@ -146,9 +148,9 @@ Dehejia's 2005 note conflicts with the second point and with DW's own calendar-y
 
 No, under any reading above. The test is each man's own assignment month, not one date for the whole sample. Under an assignment-relative reading, a late assignee's windows reach into 1976 or 1977. For a July 1977 assignee, months 13 to 24 before assignment run from mid-1975 to mid-1976, and "one year before" runs from mid-1976 to mid-1977 (*closed form*, from the dates). Both still end before his own assignment.
 
-- An assignment-relative variable (months 13 to 24, or "one and two years before") ends before that man's assignment by its definition (*closed form*). Its reference point is random assignment, not program entry. w6829 Table 1 reports the "before training" means for the controls too, who had no training (*confirmed*, PDF p. 25). The baseline interview covers the two years before random assignment (*confirm*: no source found yet; the Calonico and Smith paper in `specs/pdfs` covers women and does not state it).
+- An assignment-relative variable (months 13 to 24, or "one and two years before") ends before that man's assignment by its definition (*closed form*). Its reference point is random assignment, not program entry. w6829 Table 1 reports the "before training" means for the controls too, who had no training (*confirmed*, PDF p. 25). The baseline interview covers the two years before random assignment (*confirm*: the look-back length has no source yet). The ICPSR page lists publications only and gives no wording on it.
 - A calendar-year variable for 1974 or 1975 ends in December 1975. DW (1999), *JASA* p. 1054 (PDF p. 3), say candidates were randomized between March 1975 and July 1977, and that LaLonde kept men assigned after December 1975 (*confirmed*). So LaLonde's sample holds men assigned after December 1975, and randomization ended in July 1977. So calendar 1975 ends before the earliest assignment, and therefore before every man's own assignment (*closed form*, given that date range).
-- One gap remains. Assignment months were not in the public file. A rebuild of them for the male sample would be needed (*confirm*: no source found yet; the Calonico and Smith paper in `specs/pdfs` covers women and does not state it). An error at the January 1976 boundary is the only route found for a post-assignment month in RE75 (*assumption*).
+- One gap remains. Assignment months are not in the public file, which holds no calendar dates (LaLonde 1984, p. 10 / PDF 15, and fn 8, p. 73 / PDF 107, *confirmed*). Each interview records the site unemployment rate for the 2nd, 5th and 8th months before the interview. LaLonde matched each person's series to the series in *Employment and Earnings*, found the baseline month and year, and then computed real earnings for 1975–78 (p. 10 / PDF 15, and fn 9, *confirmed*). An error at the January 1976 boundary is the only route found for a post-assignment month in RE75 (*assumption*).
 
 The Smith–Todd text upgrades the RE74 timing from *confirm* to *confirmed*. It does not change the answer above, because under each reading every man's windows already end before his own assignment.
 
@@ -173,7 +175,7 @@ All counts and shares are *estimate*s.
 
 - **RE74.** For NSW men it covers months 13 to 24 before assignment. That runs from calendar 1974 for January 1976 assignees to mid-1975 through mid-1976 for July 1977 assignees (*closed form*, given the *confirmed* reading). CPS-1 and PSID-1 RE74 is calendar 1974. Matching on RE74 therefore matches different calendar periods for late assignees (*assumption*).
 - **`u74`.** On the NSW side, `u74 = 1` partly marks the assignment cohort: every late assignee has it by selection. On the comparison side it marks zero earnings only. Balancing `u74` across samples balances a mix of cohort and earnings (*assumption*, from the *confirmed* rule).
-- **RE75.** All three sources use calendar 1975 under the readings above, so the clocks align (*confirmed* for NSW from Smith and Todd, *confirm* otherwise). The sources still differ: interviews for NSW, Social Security records for CPS, a household survey for PSID. The NSW baseline interview covers only the two years before assignment (*confirm*: no source found yet; the Calonico and Smith paper in `specs/pdfs` covers women and does not state it). For a 1977 assignee, part of calendar 1975 lies more than 24 months back. How 1975 earnings were filled for 1977 assignees is unknown (*confirm*: no source found yet; the Calonico and Smith paper in `specs/pdfs` covers women and does not state it).
+- **RE75.** All three sources use calendar 1975 under the readings above, so the clocks align (*confirmed* for NSW from Smith and Todd, *confirm* otherwise). The sources still differ: interviews for NSW, Social Security records for CPS, a household survey for PSID. The NSW baseline interview covers only about the two years before assignment (*confirm*: the look-back length has no source yet). For a 1977 assignee, part of calendar 1975 lies more than 24 months back. For the women's sample, LaLonde (1984) fn 11 (p. 74 / PDF 108, *confirmed*) says entrants in the first three months of 1977 have 9 to 11 months of 1975 earnings observed, and each missing month is set to the monthly average of the observed months. He says this understates 1975 earnings. The 9 to 11 observed months imply a look-back of about 21 to 23 months (*estimate*, an inference from fn 11). The pages read do not state the same rule for men. The men's rule is probably the same (*assumption*, by analogy).
 - **A6.** Its pre-trend check uses RE75 − RE74. For late assignees RE74 is zero, so the check reduces to RE75. The mechanical drop in RE75 also raises ΔY = RE78 − RE75 for them, which pushes A6 upward on top of the dip (*assumption*). These points belong in the G1 threat table row on DW's sample rule and in D1 and D6.
 
 ## Q3. Zeros in RE74 and RE75, and the Social Security ceiling
@@ -209,7 +211,10 @@ Source: `ceiling_mass`. All counts and maxima are *estimate*s.
 | RE75 | $25,243.55 | 3,007 | 0.188 | 1 man at each sample's maximum |
 
 - No CPS-1 man lies within $1 below the maximum without being at it. The mass sits at one exact value (*estimate*).
-- The CPS-1 maxima are 1.959 and 1.790 times the nominal Social Security taxable maxima of $13,200 (1974) and $14,100 (1975). Those ratios are close to the rise in consumer prices from 1974 and 1975 to 1982, about 1.96 and 1.79. The taxable maxima and the price figures are from memory (*confirm*): no PDF holds them. LaLonde says only that earnings are in 1982 dollars (p. 606 note 9, PDF p. 5, *confirmed*). The ratios themselves are *estimate*s.
+- The CPS-1 maxima are 1.959 and 1.790 times the nominal Social Security taxable maxima of $13,200 (1974) and $14,100 (1975) (*estimate*s). The BLS "Historical CPI-U" table (April 2021 edition, p. 4, annual averages, 1982–84 = 100) gives 49.3 for 1974, 53.8 for 1975 and 96.5 for 1982. The ratios 1982/1974 = 1.957 and 1982/1975 = 1.794 follow from those values (*closed form*). The audit ratios match them within 0.01 (*estimate*).
+- LaLonde says earnings are in 1982 dollars (1986, p. 606 note 9, PDF p. 5, *confirmed*). He deflated with the monthly CPI-W from the *Survey of Current Business* (1984, fn 10, p. 74 / PDF 108, *confirmed*). The index base month is not stated. So the CPI-U ratios are a close proxy, not LaLonde's own deflator (*estimate*). The CPI-W ratios are not checked.
+- The taxable maxima come from a search summary of the SSA table, and SSA refused automated access (*confirm*). The page to check is `ssa.gov/oact/cola/cbb.html`.
+- LaLonde (1984) says CPS-SSA earnings are truncated at the Social Security maximum, with about one fifth of men above it (fn 6, PDF 117, *confirmed*). Quarterly nominal earnings relative to baseline are divided by three to give monthly earnings (Table A-1 note, PDF 129, *confirmed*).
 - So the CPS-1 RE74 and RE75 columns are top-coded at the deflated cap. Earnings above the cap are unknown for about 19% of CPS-1 men in each year (*estimate*).
 - LaLonde's note 14 (p. 611, PDF p. 9) says that in 1976 21 percent of the males had earnings at the Social Security maximum, for the CPS-SSA sample (*confirmed*). It is not the same population or year, so it does not check these shares.
 - Whether censored CPS-1 men matter depends on how many fall inside region R. That is a design-stage diagnostic (spec §7.2).
@@ -253,10 +258,13 @@ The design review (`reports/nsw/causal-design.md`, §1) says that imbalance beyo
 
 ## Q5. Who is missing from LaLonde's male sample
 
-**Answer.** Partly settled. LaLonde (1986) is now read. The exclusions are *confirmed*. Whether they differ by arm is still open.
+**Answer.** Partly settled. LaLonde (1986) and (1984) are now read. The exclusions are *confirmed*. Whether they differ by arm is still open.
 
 - LaLonde's note 10 (p. 608, PDF p. 6) excludes males who were in Supported Work in January 1978 or entered before January 1976 (*confirmed*). The sample is limited to men with complete pre- and postprogram earnings, so attrition is a second form of exclusion (*confirmed*).
-- LaLonde (p. 606, PDF p. 4) says a 27th-month interview was scheduled for only 65% of participants, and a 36th-month interview for only 24% of non-AFDC participants (*confirmed*).
+- LaLonde (1986, p. 606, PDF p. 4) says a 27th-month interview was scheduled for only 65% of participants, and a 36th-month interview for only 24% of non-AFDC participants (*confirmed*).
+- LaLonde (1984, p. 39 / PDF 53) gives 70% and 24% scheduled for the 27th- and 36th-month interviews, and 46% and 16% completing them, for the men (*confirmed*). The 65% against 70% difference is an open discrepancy. The populations may differ (*estimate*). The audit does not choose between them.
+- Male sample rule (1984, p. 40 / PDF 55, *confirmed*): men who applied after January 1976, left training before January 1978, and have at least three quarters of earnings observed in each of 1975 and 1978. Admissions ran March 1975 to June 1977, 4,903 persons (pp. 38–39 / PDF 52–53). LaLonde (1986) and DW say randomization ended in July 1977, and 1984 says June 1977. The audit records both. Table 2.3 (PDF 60) gives 2,083 treated and 2,193 control in the full male sample, and 297 and 425 in the complete-earnings sample.
+- The three-quarters rule for 1975 selects on observed 1975 earnings. That may bias the 1975 earnings of the kept men (*assumption*). The 1984 text (p. 41 / PDF 61) flags that late-entering treatments are less likely to be in the sample than late-entering controls (*confirmed*).
 - For the 27th-month interview, 72% of treatments and 68% of controls completed it (LaLonde, printed p. 606, PDF p. 4, *confirmed* figures). LaLonde says response rates were significantly higher for treatments, but they differ by only a few points.
 
 Could the missing men differ by arm?
@@ -272,7 +280,7 @@ Any of these could also explain part of the Q4 imbalance.
 **Answer.** Settled. The program cost about $6,800 per non-AFDC trainee, in 1982 dollars.
 
 - LaLonde (p. 605, PDF p. 3, and note 6) says the program cost "$9,100 per AFDC participant and approximately $6,800 for the other target group trainees", in 1982 dollars (*confirmed*). The $6,800 and its dollar year are both *confirmed*. Spec §6.4 uses the same figure, so the spec is consistent with LaLonde.
-- Calonico and Smith (2017), S68 (PDF p. 5), Section II, give about $14,000 per participant in direct operating costs, in 1997 dollars (*confirmed*). Their sample is women. That covers all participants, counts only direct operating costs and uses another dollar year. It is **not** a substitute for LaLonde's figure.
+- Calonico and Smith (2017), S68 (PDF p. 5), Section II, give about $14,000 per participant in direct operating costs, in 1997 dollars (*confirmed*). Their sample is women. The figure counts only direct operating costs and uses another dollar year. It is **not** a substitute for LaLonde's figure.
 
 The margin δ (spec §8.2) can use $6,800 in 1982 dollars. The choice of δ stays with Lowell at G1.
 
@@ -292,8 +300,12 @@ The margin δ (spec §8.2) can use $6,800 in 1982 dollars. The choice of δ stay
 
 ## Open items that still need a primary source
 
-- The nominal Social Security taxable maxima for 1974 and 1975, and the deflator and CPI ratios. LaLonde says only "1982 dollars".
-- Three claims have no source yet (*confirm*): the two-year baseline-interview window, the rebuild of assignment months for men, and how 1975 earnings were filled for 1977 assignees. The Calonico and Smith paper in `specs/pdfs` covers women and does not state them. A source search is running.
+- The nominal Social Security taxable maxima for 1974 and 1975 (*confirm*). Check `ssa.gov/oact/cola/cbb.html`.
+- The baseline look-back length (*confirm*). Candidate sources: Hollister, Kemper and Maynard (1984), the NSW Public Use Files User's Guide, and the MDRC Summary and Findings (1980, `mdrc.org/sites/default/files/full_249.pdf`, p. 43 for the interview schedule). The ICPSR page lists publications only.
+- The men's fill rule for partial calendar years of 1975 earnings. The 1984 paper states it for women only (fn 11).
+- The 65% against 70% interview-share discrepancy between LaLonde (1986) and (1984).
+- The $6,800 cost per trainee in the 1984 paper, if it appears in the unread chapters. Low priority, since the 1986 paper is the source.
+- The CPI-W index values. The audit checked only CPI-U ratios.
 - DW (1999), *JASA* Table 1 matches w6586 in all 36 cells, and Table 2 prints 633, 712 and 1,155 in column (1) of Panels B and C (p. 1056, PDF p. 5), matching w6586. Table 3 of the *JASA* version was not compared.
 
 PDFs of all papers are in `specs/pdfs/` (untracked).
@@ -302,7 +314,7 @@ PDFs of all papers are in `specs/pdfs/` (untracked).
 
 **Recommendation: `default`.** Keep the spec's design as written: RE75, RE75² and `u75` stay in the basis φ, the placebo outcome stays RE75 on its own region R_P, and A6 and scenario (g) stay in.
 
-Q2 no longer rests on missing sources. The RE74 and RE75 timing is *confirmed* from Smith and Todd (2005). The assignment-month rebuild stays *confirm*, because no source has been found. The spec's "default rule" (spec §6.4, "Checkpoint between G0 and G1", line 188) applies only when RE75 is found to include post-assignment months, and it is the same thing as Task 8's `re75_post` case. Task 8's `default` means the spec as written.
+Q2 no longer rests on missing sources. The RE74 and RE75 timing is *confirmed* from Smith and Todd (2005). The baseline look-back stays *confirm*, because no source has been found. The spec's "default rule" (spec §6.4, "Checkpoint between G0 and G1", line 188) applies only when RE75 is found to include post-assignment months, and it is the same thing as Task 8's `re75_post` case. Task 8's `default` means the spec as written.
 
 Reasons:
 
