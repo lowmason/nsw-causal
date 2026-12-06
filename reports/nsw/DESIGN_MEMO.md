@@ -955,3 +955,124 @@ For A0, I expect negative total bias to remain because it still compares differe
    (Memo §2, rows 2–5 and 11; D3, A6 note.)
 
 G1 signed off (Lowell, 2026-12-6)
+
+## Prediction scoring
+
+**Status.** Claude's draft for Checkpoint L4, 2026-12-06. It scores the simulation predictions of section 5 against `reports/nsw/sim/TABLE.md`. Section 5 is unchanged.
+
+### Definitions and the proposed rule
+
+Section 5 fixes four points for reading its predictions:
+
+- **"Approximately unbiased".** In section 5's second paragraph, Lowell expects "no persistent bias from the specified mechanism under the arm's identifying and modeling assumptions". The term "allows finite-sample bias from estimated, normalized weights and from prior shrinkage".
+- **Total bias.** Below the overview table: "The signs in this table are forecasts of total bias."
+- **Expected bias.** In subsection (f): "These predictions concern expected bias, not the sign in every replication." The simulation bias is the mean of estimate minus truth over the replications, so it estimates expected bias.
+- **A5.** In the second paragraph: "The A5 predictions refer to the approved linear Gaussian model with P1b priors." So the two-part model A5B is not scored.
+
+Section 5 gives no numeric threshold for "approximately unbiased" or for "biased". Claude proposes the rule below. Lowell accepts or changes it at Checkpoint L4. The tables show the raw bias and MC SE, so each row can be scored again under another rule.
+
+**Proposed rule (Claude's proposal).** For an arm in a scenario, let $b$ be its bias, $s$ the MC SE of $b$ and $T$ the mean truth ATT, all from TABLE.md. The bound is $B = \max(3s,\ 0.05\,T)$. The factors 3 and 0.05 are *assumption*s.
+
+1. An "approximately unbiased" prediction is a hit when $|b| \le B$. Otherwise it is a miss.
+2. A "biased" prediction with a stated sign is a hit when $|b| > B$ and $b$ has that sign. Otherwise it is a miss.
+3. A "biased" prediction with no firm sign ("direction uncertain", "less certain") is scored on biased or not. It is a hit when $|b| > B$. The sign is reported as an observation.
+4. A claim that bundles several arms is split into one row per arm. A bundle is partial when only some of its rows hit.
+5. An arm that did not run is not scored.
+6. A claim that compares arms, or one arm across two scenarios, is not scored by the rule. Its figures are in a second table.
+
+**Reasons for the rule.**
+
+- The term $3s$ allows for Monte Carlo error. The plan's check of scenario (a) uses the same 3 MC SE (plan Task 16, Step 5).
+- The term $0.05\,T$ allows for the finite-sample bias that the definition permits. With 1,000 replications, $s$ is about 0.01. A bound of $3s$ alone would count a bias of about 0.03 (\$30, 1.5% of the ATT) as persistent (*estimate*s).
+- In every row here, $0.05\,T$ is larger than $3s$. The largest $3s$ is 0.085 (A5 in (b)). The smallest $0.05\,T$ is 0.099 (scenario (g)). So in practice the bound is about 0.10: \$100, or 5% of the ATT (*estimate*s).
+- The rule cannot tell persistent bias from finite-sample bias. The definition separates them by their source. The simulation measures only their sum.
+
+**Under another bound.** With a bound of $3s$ alone, rows 20, 25 and 26 change from miss to hit. No row changes from hit to miss.
+
+### Scores
+
+Each quote is the overview table's cell in section 5, or the part of it that names the arm, verbatim. The italic prefix names the overview column. Bias and MC SE are *estimate*s in \$1,000s from TABLE.md, "Summary by scenario and arm", in the row with the same scenario and arm. "Bias / MC SE" and "Bias / ATT" use the unrounded figures. Paired shifts are from TABLE.md, "Paired shift from scenario (a) to scenario (f)".
+
+| # | Scenario | Arm | Prediction (section 5, verbatim) | Bias (MC SE) | Bias / MC SE | Bias / ATT | Bound $B$ | Score | Reason |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | (a) | A1 | *Approximately unbiased:* "A1, A2, A3, A4, A5" | -0.0030 (0.0083) | -0.4 | -0.1% | 0.1030 | hit | Absolute bias is within the bound. |
+| 2 | (a) | A2 | *Approximately unbiased:* "A1, A2, A3, A4, A5" | -0.0055 (0.0105) | -0.5 | -0.3% | 0.1030 | hit | Absolute bias is within the bound. |
+| 3 | (a) | A3 | *Approximately unbiased:* "A1, A2, A3, A4, A5" | -0.0036 (0.0104) | -0.3 | -0.2% | 0.1030 | hit | Absolute bias is within the bound. |
+| 4 | (a) | A4 | *Approximately unbiased:* "A1, A2, A3, A4, A5" | -0.0036 (0.0104) | -0.3 | -0.2% | 0.1030 | hit | Absolute bias is within the bound. |
+| 5 | (a) | A5 | *Approximately unbiased:* "A1, A2, A3, A4, A5" | -0.0065 (0.0177) | -0.4 | -0.3% | 0.1031 | hit | Absolute bias is within the bound. |
+| 6 | (a) | A0 | *Biased:* "A0: negative." | -12.3040 (0.0083) | -1474.1 | -597.0% | 0.1030 | hit | Absolute bias exceeds the bound, with the predicted sign. |
+| 7 | (a) | A6 | *Biased:* "A6: positive." | 0.3088 (0.0104) | 29.6 | 15.0% | 0.1030 | hit | Absolute bias exceeds the bound, with the predicted sign. |
+| 8 | (b) | A2 | *Approximately unbiased:* "A2, A3, A4" | 0.0041 (0.0084) | 0.5 | 0.2% | 0.1030 | hit | Absolute bias is within the bound. |
+| 9 | (b) | A3 | *Approximately unbiased:* "A2, A3, A4" | 0.0066 (0.0084) | 0.8 | 0.3% | 0.1030 | hit | Absolute bias is within the bound. |
+| 10 | (b) | A4 | *Approximately unbiased:* "A2, A3, A4" | 0.0063 (0.0086) | 0.7 | 0.3% | 0.1030 | hit | Absolute bias is within the bound. |
+| 11 | (b) | A0 | *Biased:* "A0: negative." | -13.1821 (0.0093) | -1410.7 | -639.6% | 0.1030 | hit | Absolute bias exceeds the bound, with the predicted sign. |
+| 12 | (b) | A1 | *Biased:* "A1 and A5: direction uncertain." | 1.9248 (0.0114) | 169.3 | 93.4% | 0.1030 | hit | Absolute bias exceeds the bound. Sign: positive (observation). |
+| 13 | (b) | A5 | *Biased:* "A1 and A5: direction uncertain." | 2.0092 (0.0283) | 71.1 | 97.5% | 0.1031 | hit | Absolute bias exceeds the bound. Sign: positive (observation). |
+| 14 | (b) | A6 | *Biased:* "A6: bias expected, with a tentative positive direction." | 0.2641 (0.0088) | 30.0 | 12.8% | 0.1030 | hit | Absolute bias exceeds the bound, with the predicted sign. |
+| 15 | (c) | A1 | *Approximately unbiased:* "A1, A3, A4, A5" | -0.0056 (0.0082) | -0.7 | -0.3% | 0.1027 | hit | Absolute bias is within the bound. |
+| 16 | (c) | A3 | *Approximately unbiased:* "A1, A3, A4, A5" | -0.0063 (0.0103) | -0.6 | -0.3% | 0.1027 | hit | Absolute bias is within the bound. |
+| 17 | (c) | A4 | *Approximately unbiased:* "A1, A3, A4, A5" | -0.0063 (0.0103) | -0.6 | -0.3% | 0.1027 | hit | Absolute bias is within the bound. |
+| 18 | (c) | A5 | *Approximately unbiased:* "A1, A3, A4, A5" | not run | | | | not scored | A5 did not run on (c) (spec §8.1). |
+| 19 | (c) | A0 | *Biased:* "A0: negative." | -11.9051 (0.0087) | -1374.5 | -579.8% | 0.1027 | hit | Absolute bias exceeds the bound, with the predicted sign. |
+| 20 | (c) | A2 | *Biased:* "A2: direction uncertain." | 0.0386 (0.0105) | 3.7 | 1.9% | 0.1027 | miss | Absolute bias is within the bound, although it is 3.7 MC SE from zero. |
+| 21 | (c) | A6 | *Biased:* "A6: expected positive." | 0.3963 (0.0105) | 37.8 | 19.3% | 0.1027 | hit | Absolute bias exceeds the bound, with the predicted sign. |
+| 22 | (d) | A0 | *Biased:* "Some bias expected in every arm." "A0: negative." | -9.5995 (0.0088) | -1089.9 | -465.0% | 0.1032 | hit | Absolute bias exceeds the bound, with the predicted sign. |
+| 23 | (d) | A1 | *Biased:* "Some bias expected in every arm." "Directions for A1–A6 are less certain." | 0.1990 (0.0085) | 23.5 | 9.6% | 0.1032 | hit | Absolute bias exceeds the bound. Sign: positive (observation). |
+| 24 | (d) | A2 | *Biased:* "Some bias expected in every arm." "Directions for A1–A6 are less certain." | 0.0148 (0.0109) | 1.4 | 0.7% | 0.1032 | miss | Absolute bias is within the bound. It is 1.4 MC SE from zero. |
+| 25 | (d) | A3 | *Biased:* "Some bias expected in every arm." "Directions for A1–A6 are less certain." | 0.0603 (0.0109) | 5.6 | 2.9% | 0.1032 | miss | Absolute bias is within the bound, although it is 5.6 MC SE from zero. |
+| 26 | (d) | A4 | *Biased:* "Some bias expected in every arm." "Directions for A1–A6 are less certain." | 0.0734 (0.0107) | 6.9 | 3.6% | 0.1032 | miss | Absolute bias is within the bound, although it is 6.9 MC SE from zero. |
+| 27 | (d) | A5 | *Biased:* "Some bias expected in every arm." "Directions for A1–A6 are less certain." | not run | | | | not scored | A5 did not run on (d) (spec §8.1). |
+| 28 | (d) | A6 | *Biased:* "Some bias expected in every arm." "Directions for A1–A6 are less certain." | 0.1264 (0.0106) | 11.9 | 6.1% | 0.1032 | hit | Absolute bias exceeds the bound, 0.1264 against 0.1032. Sign: positive (observation). |
+| 29 | (e) | A1 | *Biased:* "A1–A6: expected positive." | 1.5289 (0.0091) | 167.3 | 75.8% | 0.1008 | hit | Absolute bias exceeds the bound, with the predicted sign. |
+| 30 | (e) | A2 | *Biased:* "A1–A6: expected positive." | 1.7901 (0.0105) | 169.7 | 88.8% | 0.1008 | hit | Absolute bias exceeds the bound, with the predicted sign. |
+| 31 | (e) | A3 | *Biased:* "A1–A6: expected positive." | 1.7595 (0.0104) | 169.7 | 87.3% | 0.1008 | hit | Absolute bias exceeds the bound, with the predicted sign. |
+| 32 | (e) | A4 | *Biased:* "A1–A6: expected positive." | 1.7634 (0.0104) | 169.3 | 87.5% | 0.1008 | hit | Absolute bias exceeds the bound, with the predicted sign. |
+| 33 | (e) | A5 | *Biased:* "A1–A6: expected positive." | not run | | | | not scored | A5 did not run on (e) (spec §8.1). |
+| 34 | (e) | A6 | *Biased:* "A1–A6: expected positive." | 2.0734 (0.0105) | 198.2 | 102.8% | 0.1008 | hit | Absolute bias exceeds the bound, with the predicted sign. |
+| 35 | (e) | A0 | *Biased:* "A0: expected to remain negative overall, with an opposing positive contribution from $U$." | -10.7821 (0.0091) | -1184.2 | -534.8% | 0.1008 | hit | Total bias is negative, beyond the bound. (e) has its own membership law, so no paired comparison with (a) isolates the contribution from $U$. |
+| 36 | (f) | A2 | *Biased:* "A2, A3, A4 and A6: expected positive." | -0.0021 (0.0105) | -0.2 | -0.1% | 0.1030 | miss | Total bias is within the bound. The paired shift from (a) is +0.0034, above zero in all 1,000 replications. |
+| 37 | (f) | A3 | *Biased:* "A2, A3, A4 and A6: expected positive." | -0.0002 (0.0104) | 0.0 | 0.0% | 0.1030 | miss | Total bias is within the bound. The paired shift from (a) is +0.0034, above zero in all 1,000 replications. |
+| 38 | (f) | A4 | *Biased:* "A2, A3, A4 and A6: expected positive." | -0.0000 (0.0104) | 0.0 | 0.0% | 0.1030 | miss | Total bias is within the bound. The paired shift from (a) is +0.0036, below zero in 213 of 1,000 replications. |
+| 39 | (f) | A6 | *Biased:* "A2, A3, A4 and A6: expected positive." | 0.3150 (0.0104) | 30.2 | 15.3% | 0.1030 | hit | Absolute bias exceeds the bound, with the predicted sign. |
+| 40 | (f) | A1 | *Biased:* "A1 and A5: direction uncertain." | -0.1693 (0.0083) | -20.4 | -8.2% | 0.1030 | hit | Absolute bias exceeds the bound. Sign: negative (observation). The paired shift from (a) is -0.1663, below zero in all 1,000 replications. |
+| 41 | (f) | A5 | *Biased:* "A1 and A5: direction uncertain." | not run | | | | not scored | A5 did not run on (f) (spec §8.1). |
+| 42 | (f) | A0 | *Biased:* "A0: expected to remain negative overall, with an opposing positive ceiling contribution." | -11.4121 (0.0083) | -1373.3 | -553.7% | 0.1030 | hit | Absolute bias exceeds the bound, with the predicted sign. |
+| 43 | (g) | A1 | *Biased:* "A1–A6: expected positive." | 0.3534 (0.0082) | 43.1 | 17.8% | 0.0994 | hit | Absolute bias exceeds the bound, with the predicted sign. |
+| 44 | (g) | A2 | *Biased:* "A1–A6: expected positive." | 0.2907 (0.0093) | 31.3 | 14.6% | 0.0994 | hit | Absolute bias exceeds the bound, with the predicted sign. |
+| 45 | (g) | A3 | *Biased:* "A1–A6: expected positive." | 0.3274 (0.0093) | 35.0 | 16.5% | 0.0994 | hit | Absolute bias exceeds the bound, with the predicted sign. |
+| 46 | (g) | A4 | *Biased:* "A1–A6: expected positive." | 0.3280 (0.0093) | 35.2 | 16.5% | 0.0994 | hit | Absolute bias exceeds the bound, with the predicted sign. |
+| 47 | (g) | A5 | *Biased:* "A1–A6: expected positive." | not run | | | | not scored | A5 did not run on (g) (spec §8.1). |
+| 48 | (g) | A6 | *Biased:* "A1–A6: expected positive." | 0.7199 (0.0097) | 74.3 | 36.2% | 0.0994 | hit | Absolute bias exceeds the bound, with the predicted sign. |
+| 49 | (g) | A0 | *Biased:* "A0: expected to remain negative overall, despite the dip's positive contribution." | -11.1757 (0.0092) | -1216.3 | -562.1% | 0.0994 | hit | Total bias is negative, beyond the bound. (g) has its own membership law, so no paired comparison with (a) isolates the contribution of the dip. |
+
+**Totals.** 49 rows: 37 hits, 7 misses and 5 not scored (A5 on (c) to (g)). The misses are rows 20, 24, 25, 26, 36, 37 and 38. No row is partial, because each row holds one arm. Two bundles mix hits and misses, so each is partial as a whole: "Some bias expected in every arm." in (d) (rows 22 to 28) and "A2, A3, A4 and A6: expected positive." in (f) (rows 36 to 39).
+
+### Claims that the rule does not score
+
+These claims in the scenario subsections of section 5 compare arms, or compare (f) with (a). Their figures are *estimate*s in \$1,000s from TABLE.md.
+
+| # | Scenario | Arms | Prediction (section 5, verbatim) | Figures | Score | Facts |
+|---|---|---|---|---|---|---|
+| C1 | (d) | A3, A4 | "I expect A3 and A4 to limit some of the bias, without assuming that either will be unbiased or necessarily outperform every single-model arm." | Bias (MC SE): A1 0.1990 (0.0085), A2 0.0148 (0.0109), A3 0.0603 (0.0109), A4 0.0734 (0.0107), A6 0.1264 (0.0106) | not scored by the rule | A comparison between arms. The biases of A3 and A4 are below those of A1 and A6 and above that of A2. |
+| C2 | (f) | A6 | "I expect positive total bias for A6, with the ceiling adding a nonnegative contribution to its baseline bias." | Paired shift from (a): +0.0062 (MC SE 0.0001), smallest +0.0008, 0 of 1,000 below zero | not scored by the rule | A comparison with (a). Row 39 scores the total bias. The shift is above zero in every replication. |
+| C3 | (f) | A0 | "The ceiling shifts A0 upward relative to (a), but I expect its total bias to remain negative." | Paired shift from (a): +0.8919 (MC SE 0.0005), smallest +0.8462, 0 of 1,000 below zero | not scored by the rule | A comparison with (a). Row 42 scores the total bias. The shift is above zero in every replication. |
+| C4 | (g) | A6 | "I expect A6 to be particularly vulnerable, but do not predict a fixed numerical relationship between its bias and the levels arms' biases." | Bias (MC SE): A6 0.7199 (0.0097), A1 0.3534 (0.0082), A2 0.2907 (0.0093), A3 0.3274 (0.0093), A4 0.3280 (0.0093) | not scored by the rule | A comparison between arms. The bias of A6 is 2.0 to 2.5 times that of each of A1 to A4. A5 did not run on (g). |
+
+### Results to note
+
+Facts only, for the review at L4. Figures are *estimate*s in \$1,000s.
+
+- **(f), A2 to A4.** Section 5 forecasts positive total bias for these arms. Their total biases are −0.0021, −0.0002 and −0.0000, each within 0.3 MC SE of zero. The cap does raise each estimate. The paired shifts from (a) are +0.0034, +0.0034 and +0.0036 (MC SE 0.0001), under 0.2% of the ATT. The shifts of A2 and A3 are above zero in every replication. The shift of A4 is below zero in 213 of 1,000.
+- **(d).** Section 5 expects some bias in every arm. The bias of A2 is 0.0148, 1.4 MC SE from zero. The biases of A3 (0.0603) and A4 (0.0734) are 5.6 and 6.9 MC SE from zero, and under 4% of the ATT. A1 has 0.1990 and A6 has 0.1264. Of the adjusted arms that ran, A2 has the smallest absolute bias and A1 the largest.
+- **(c), A2.** The bias is 0.0386, 3.7 MC SE from zero and 1.9% of the ATT. The proposed rule puts it within the bound. A bound of 3 MC SE alone would not.
+- **(f), A1.** The total bias is −0.1693. The cap lowers the A1 estimate in every replication (paired shift −0.1663).
+- **A5B.** It is not scored. In (b), its bias is 0.0521 (MC SE 0.0214), against 2.0092 (MC SE 0.0283) for A5. TABLE.md, "Observations that need Lowell", lists this with the A5 R-hat counts and the other notes for L4.
+
+### Real data
+
+The three real-data predictions in section 5 ("Real data", items 1 to 3) are not scorable at G2. G2 produces simulated results only.
+
+- Items 1 and 3 concern the real-data estimates and the benchmark. These come at G4 and G5 (spec §8.3).
+- Item 2 concerns the A2 placebo contrast on $R_P$. $R_P$ is built at G3 (plan Task 21), and the placebo runs at G4. The text of item 2 says that G2 scores its sign. No G2 output holds that contrast. When to score it needs Lowell's ruling.
+
+Lowell reviews the table and approves or disputes each score at Checkpoint L4.

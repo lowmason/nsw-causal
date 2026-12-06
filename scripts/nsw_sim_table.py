@@ -1,0 +1,318 @@
+"""Assemble the G2 simulation table, `reports/nsw/sim/TABLE.md` (plan Task 20, Step 1).
+
+  uv run python scripts/nsw_sim_table.py
+
+It reads the committed run outputs in `reports/nsw/sim/`: the replication rows in each run's
+`.parquet` and the provenance lines of each run's `.md` header. It runs no simulation and reads
+no data file. Every value it writes is simulated.
+"""
+
+import argparse
+import sys
+from pathlib import Path
+
+import polars as pl
+
+from nsw_causal.simrun import (
+  IN_LOOP_RULE,
+  LABELS,
+  markdown_table,
+  summarize,
+  summarize_interval_check,
+)
+
+SIM_DIR = Path(__file__).resolve().parents[1] / 'reports' / 'nsw' / 'sim'
+# The scenario runs, named explicitly: `interval_check` repeats (a) A2 and A3 and is read apart.
+RUNS = ('core', 'a5_core', 'a5_two_part_b', 'a6_g', 'g_levels', 'd_f')
+INTERVAL_RUN = 'interval_check'
+SCENARIOS = ('a', 'b', 'c', 'd', 'e', 'f', 'g')
+ARMS = ('A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'A5B', 'A6')
+A5_ARMS = ('A5', 'A5B')
+A5_NOT_RUN = 'not run (spec §8.1: A5 on (a) and (b) only)'
+A5B_NOT_RUN = f'{A5_NOT_RUN[:-1]}; plan Task 18 Step 5: A5B on (b) only)'
+HEADER_KEYS = ('Command', 'Seed', 'Git SHA', 'Packages', 'A5 sampler', 'Replications', 'Wall time')
+RHAT_LIMIT = 1.01
+
+COLUMNS = {
+  'scenario': 'scenario',
+  'arm': 'arm',
+  'n_reps': 'n_reps',
+  'n_failed': 'n_failed',
+  'bias': 'bias (*estimate*)',
+  'mc_se_bias': 'mc_se_bias (*estimate*)',
+  'sd': 'sd (*estimate*)',
+  'mean_se': 'mean_se (*estimate*)',
+  'coverage': 'coverage (*estimate*)',
+  'mc_se_coverage': 'mc_se_coverage (*estimate*)',
+  'mean_truth_att': 'mean_truth_att (*simulated truth*)',
+  'n_dropped': 'A3 n_dropped',
+  'run': 'source',
+}
+FLOATS = ('bias', 'mc_se_bias', 'sd', 'mean_se', 'coverage', 'mc_se_coverage', 'mean_truth_att')
+
+
+def read_header(md: str) -> dict[str, str]:
+  """The `- **Key:** value` lines above a run file's first `##` section."""
+  header = {}
+  for line in md.splitlines():
+    if line.startswith('## '):
+      break
+    if line.startswith('- **') and ':** ' in line:
+      key, value = line.removeprefix('- **').split(':** ', 1)
+      header[key] = value
+  return header
+
+
+def run_summaries(frames: dict[str, pl.DataFrame]) -> pl.DataFrame:
+  """`simrun.summarize` of each run, with the run's name in `run`. One row per (scenario, arm)."""
+  summary = pl.concat(
+    [summarize(df).with_columns(pl.lit(run).alias('run')) for run, df in frames.items()]
+  ).sort('scenario', 'arm')
+  repeated = summary.filter(pl.struct('scenario', 'arm').is_duplicated())
+  if not repeated.is_empty():
+    raise ValueError(f'(scenario, arm) in more than one run: {repeated.select("scenario", "arm")}')
+  return summary
+
+
+def _fmt(value: float | None) -> str:
+  return '' if value is None else f'{value:.4f}'
+
+
+def not_run_reason(arm: str) -> str:
+  return A5B_NOT_RUN if arm == 'A5B' else A5_NOT_RUN
+
+
+def summary_grid(summary: pl.DataFrame) -> pl.DataFrame:
+  """Every (scenario, arm) cell as text, sorted by scenario and arm, with headers labeled.
+
+  A cell no run covers names its reason in `n_reps`. `A3 n_dropped` is `n/a` for other arms.
+  """
+  rows = {(row['scenario'], row['arm']): row for row in summary.iter_rows(named=True)}
+  out = []
+  for scenario in SCENARIOS:
+    for arm in ARMS:
+      row = rows.get((scenario, arm))
+      if row is None:
+        blank = dict.fromkeys(COLUMNS, '')
+        out.append(blank | {'scenario': scenario, 'arm': arm, 'n_reps': not_run_reason(arm)})
+        continue
+      cells = {key: _fmt(row[key]) for key in FLOATS}
+      out.append(
+        cells
+        | {
+          'scenario': scenario,
+          'arm': arm,
+          'n_reps': str(row['n_reps']),
+          'n_failed': str(row['n_failed']),
+          'n_dropped': str(row['n_dropped']) if arm == 'A3' else 'n/a',
+          'run': f'`{row["run"]}`',
+        }
+      )
+  grid = pl.DataFrame(out, schema=dict.fromkeys(COLUMNS, pl.String))
+  return grid.sort('scenario', 'arm').rename(COLUMNS)
+
+
+def paired_shift(base: pl.DataFrame, capped: pl.DataFrame) -> pl.DataFrame:
+  """By arm: estimate in the capped scenario minus estimate in the base one, replication by
+  replication. Raises if the two do not share their members and truth in every replication."""
+  keep = pl.col('error').is_null()
+  joined = base.filter(keep).join(capped.filter(keep), on=['arm', 'rep'], suffix='_f')
+  if joined.height != base.filter(keep).height or joined.height != capped.filter(keep).height:
+    raise ValueError('the two scenarios do not have the same (arm, rep) rows')
+  same = (
+    pl.col('truth_att').eq(pl.col('truth_att_f'))
+    & pl.col('truth_control_mean').eq(pl.col('truth_control_mean_f'))
+    & pl.col('n_members').eq(pl.col('n_members_f'))
+  )
+  if not joined.select(same.all()).item():
+    raise ValueError('the two scenarios do not share members and truth in every replication')
+  shift = pl.col('estimate_f').sub(pl.col('estimate'))
+  n = pl.len().cast(pl.Float64)
+  return (
+    joined.group_by('arm')
+    .agg(
+      pl.len().alias('n_pairs'),
+      shift.mean().alias('mean_shift'),
+      shift.std().truediv(n.sqrt()).alias('mc_se_shift'),
+      shift.min().alias('min_shift'),
+      shift.max().alias('max_shift'),
+      shift.lt(0).sum().alias('n_below_zero'),
+    )
+    .sort('arm')
+  )
+
+
+def a5_diagnostics(df: pl.DataFrame) -> pl.DataFrame:
+  """By (scenario, arm) for A5 and A5B: the sampler diagnostics, with the R-hat share."""
+  a5 = df.filter(pl.col('arm').is_in(A5_ARMS) & pl.col('error').is_null())
+  over = pl.col('max_rhat').gt(RHAT_LIMIT)
+  return (
+    a5.group_by('scenario', 'arm')
+    .agg(
+      pl.len().alias('reps'),
+      over.sum().alias('reps_rhat_over_1.01'),
+      over.mean().alias('share_rhat_over_1.01'),
+      pl.col('max_rhat').max().alias('worst_rhat'),
+      pl.col('min_bulk_ess').min().alias('lowest_bulk_ess'),
+      pl.col('n_divergences').sum().alias('divergences'),
+    )
+    .sort('scenario', 'arm')
+  )
+
+
+def _value(frame: pl.DataFrame, column: str, **keys: str) -> float:
+  match = frame.filter(*(pl.col(key).eq(value) for key, value in keys.items()))
+  if match.height != 1:
+    raise ValueError(f'expected one row for {keys}, found {match.height}')
+  return match.get_column(column).item()
+
+
+def _bias(summary: pl.DataFrame, scenario: str, arm: str) -> str:
+  bias = _value(summary, 'bias', scenario=scenario, arm=arm)
+  mc_se = _value(summary, 'mc_se_bias', scenario=scenario, arm=arm)
+  return f'{bias:.4f} (MC SE {mc_se:.4f})'
+
+
+def observations(summary: pl.DataFrame, diagnostics: pl.DataFrame) -> list[str]:
+  """Factual notes for Checkpoint L4. Numbers come from the frames, not typed in."""
+
+  def get(column: str, scenario: str, arm: str) -> float:
+    return _value(summary, column, scenario=scenario, arm=arm)
+
+  def z(scenario: str, arm: str) -> float:
+    return get('bias', scenario, arm) / get('mc_se_bias', scenario, arm)
+
+  c_share = get('bias', 'c', 'A2') / get('mean_truth_att', 'c', 'A2')
+  rhat_lines = [
+    f'   - ({row["scenario"]}) {row["arm"]}: {row["reps_rhat_over_1.01"]} of {row["reps"]} '
+    f'replications (share {row["share_rhat_over_1.01"]:.3f}), worst R-hat '
+    f'{row["worst_rhat"]:.4f}, lowest bulk ESS {row["lowest_bulk_ess"]:.1f}, '
+    f'{row["divergences"]} divergences.'
+    for row in diagnostics.iter_rows(named=True)
+  ]
+  a6 = ', '.join(f'({scenario}) {_bias(summary, scenario, "A6")}' for scenario in SCENARIOS)
+  return [
+    '## Observations that need Lowell',
+    '',
+    'Facts only. Each figure is a Monte Carlo *estimate* in $1,000s from the tables above, except '
+    'the mean truth ATT (*simulated truth*).',
+    '',
+    f'1. **Scenario (c), A2.** Bias {_bias(summary, "c", "A2")}: {z("c", "A2"):.1f} MC SE from '
+    f'zero and {100 * c_share:.1f}% of the mean truth ATT {get("mean_truth_att", "c", "A2"):.4f}. '
+    f'Coverage {get("coverage", "c", "A2"):.4f}. A3 and A4 in (c): bias '
+    f'{_bias(summary, "c", "A3")} and {_bias(summary, "c", "A4")}.',
+    f'2. **A5 R-hat.** Replications whose worst split R-hat exceeds {RHAT_LIMIT}:',
+    *rhat_lines,
+    '   The sampler settings are fixed (plan Task 16, Step 5).',
+    f'3. **A6 bias in (a) and (g).** (a): {_bias(summary, "a", "A6")}, coverage '
+    f'{get("coverage", "a", "A6"):.4f}. (g): {_bias(summary, "g", "A6")}, coverage '
+    f'{get("coverage", "g", "A6"):.4f}. A6 in every scenario: {a6}.',
+    f'4. **A5B against A5 in (b).** A5 (linear): {_bias(summary, "b", "A5")}, coverage '
+    f'{get("coverage", "b", "A5"):.4f}. A5B (two-part): {_bias(summary, "b", "A5B")}, '
+    f'{z("b", "A5B"):.1f} MC SE from zero, coverage {get("coverage", "b", "A5B"):.4f}. '
+    f"A5B's mean_se {get('mean_se', 'b', 'A5B'):.4f} is below its SD "
+    f'{get("sd", "b", "A5B"):.4f}. The two runs share the scenario (b) draws, replication by '
+    "replication. The two-part priors are the implementer's choice and wait for Lowell's "
+    'sign-off (`a5_core.md`).',
+    '',
+  ]
+
+
+def _provenance(sim_dir: Path, run: str) -> list[str]:
+  header = read_header((sim_dir / f'{run}.md').read_text())
+  lines = [f'### `{run}` (`{run}.md`, `{run}.parquet`)', '']
+  lines += [f'- **{key}:** {header[key]}' for key in HEADER_KEYS if key in header]
+  return [*lines, '']
+
+
+def shared_draws(every_row: pl.DataFrame) -> None:
+  """Raise unless rows with the same (scenario, rep) share truth and members, whatever the run."""
+  per_draw = every_row.group_by('scenario', 'rep').agg(
+    pl.col('truth_att').n_unique().alias('truths'), pl.col('n_members').n_unique().alias('sizes')
+  )
+  if not per_draw.filter(pl.col('truths').gt(1) | pl.col('sizes').gt(1)).is_empty():
+    raise ValueError('runs of one scenario disagree on a replication: they do not share draws')
+
+
+def build(sim_dir: Path) -> str:
+  frames = {run: pl.read_parquet(sim_dir / f'{run}.parquet') for run in RUNS}
+  headers = {run: read_header((sim_dir / f'{run}.md').read_text()) for run in RUNS}
+  summary = run_summaries(frames)
+  every_row = pl.concat(list(frames.values()))
+  shared_draws(every_row)
+  diagnostics = a5_diagnostics(every_row)
+  interval = pl.read_parquet(sim_dir / f'{INTERVAL_RUN}.parquet')
+  interval_header = read_header((sim_dir / f'{INTERVAL_RUN}.md').read_text())
+  base = every_row.filter(pl.col('scenario').eq('a') & ~pl.col('arm').is_in(A5_ARMS))
+  capped = every_row.filter(pl.col('scenario').eq('f'))
+  seeds = sorted({header['Seed'].split()[0] for header in (*headers.values(), interval_header)})
+
+  lines = [
+    '# Simulation table (G2)',
+    '',
+    '- **Built by:** `uv run python scripts/nsw_sim_table.py`, from the run files named under '
+    '"Sources". It runs no simulation and reads no data file.',
+    f'- **Labels:** {LABELS} Counts (n_reps, n_failed, A3 n_dropped, reps, n_pairs) are counts '
+    'from the runs. Each column header of the main table carries its label.',
+    f'- **Seeds:** root seed {", ".join(seeds)} in every run. Runs that share a scenario share '
+    'its draws, replication by replication: the script checks that their truth_att and '
+    'n_members agree.',
+    '',
+    '## Sources',
+    '',
+  ]
+  for run in (*RUNS, INTERVAL_RUN):
+    lines += _provenance(sim_dir, run)
+  lines += ['## In-loop interval (plan F4)', '', IN_LOOP_RULE, '']
+  lines += [
+    '## Interval check (plan F4)',
+    '',
+    'Scenario (a), A2 and A3, the same replications as the in-loop rows. Bootstrap interval: '
+    f'{interval_header["Bootstrap interval"]}. Coverages and SDs are *estimate*s.',
+    '',
+    markdown_table(summarize_interval_check(interval)),
+    '',
+    '## A5 sampler and diagnostics',
+    '',
+    f'Sampler: {headers["a5_core"]["A5 sampler"]}, the same for A5 and A5B. The table counts the '
+    f'replications whose worst split R-hat exceeds {RHAT_LIMIT}. Diagnostics are *estimate*s.',
+    '',
+    markdown_table(diagnostics),
+    '',
+    '## Cut scenarios and arms',
+    '',
+    'Cut (spec §4 order): none. Every scenario (a) to (g) ran, and every arm ran in every '
+    'scenario that spec §8.1 and the plan give it.',
+    '',
+    '## Summary by scenario and arm',
+    '',
+    markdown_table(summary_grid(summary)),
+    '',
+    "A5B is A5's two-part model (plan Task 18). Plan Task 18 Step 5 runs it on scenario (b) only.",
+    '',
+    '## Paired shift from scenario (a) to scenario (f)',
+    '',
+    "Scenario (f) draws exactly as (a), with the same seed, then caps the comparison men's "
+    'recorded outcome at 26.2 (`simulate._draw_f`). Each (f) replication therefore has the '
+    "members, potential outcomes and truth of (a)'s replication with the same index. The script "
+    'checks that truth_att, truth_control_mean and n_members agree in every pair. The shift is '
+    "the (f) estimate minus the (a) estimate: the cap's effect on each arm, replication by "
+    'replication. Shifts are *estimate*s in $1,000s. A5 did not run on (f).',
+    '',
+    markdown_table(paired_shift(base, capped)),
+    '',
+    *observations(summary, diagnostics),
+  ]
+  return '\n'.join(lines)
+
+
+def main(argv: list[str]) -> int:
+  parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+  parser.add_argument('--sim-dir', type=Path, default=SIM_DIR)
+  args = parser.parse_args(argv[1:])
+  (args.sim_dir / 'TABLE.md').write_text(build(args.sim_dir))
+  return 0
+
+
+if __name__ == '__main__':
+  sys.exit(main(sys.argv))
