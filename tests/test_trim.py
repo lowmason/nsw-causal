@@ -7,11 +7,22 @@ import jax
 import numpy as np
 import polars as pl
 import pytest
+from scipy.special import expit
 from scipy.stats import norm, spearmanr
 
 from nsw_causal import trim
 from nsw_causal.nsw import SAMPLE_DTYPE
-from nsw_causal.trim import BART_COVARIATES, fit_membership_bart
+from nsw_causal.trim import (
+  BART_COVARIATES,
+  MembershipFit,
+  OverlapError,
+  Region,
+  fit_membership_bart,
+  fit_membership_logistic,
+  logistic_region,
+  region_stability,
+  retained_region,
+)
 
 # The placebo set of spec §7.2: re75 and u75 removed. It starts with age, as the fake needs.
 PLACEBO_COVARIATES = ('age', 'educ', 'black', 'hisp', 'married', 'nodegree', 're74', 'u74')
@@ -188,3 +199,121 @@ def test_fit_needs_nsw_and_comparison_rows(fake_bart, kept):
 
 def test_fit_leaves_x64_off(real_fit):
   assert not jax.config.jax_enable_x64
+
+
+def hand_fit(draws: np.ndarray, samples: list[str], seed: int = 5) -> MembershipFit:
+  """A MembershipFit built by hand: column j of `draws` belongs to man j."""
+  draws = np.asarray(draws, dtype=float)
+  rows = pl.DataFrame({'sample': samples, 'row': list(range(len(samples)))}).with_columns(
+    pl.col('sample').cast(SAMPLE_DTYPE)
+  )
+  return MembershipFit(draws=draws, mean=draws.mean(axis=0), rows=rows, settings={'seed': seed})
+
+
+def kept_flags(region: Region) -> list[bool]:
+  return region.keep.sort('sample', 'row').get_column('kept').to_list()
+
+
+def share_fit() -> MembershipFit:
+  """Man 0 (NSW) has 60% of 10 draws at or above 0.9. Man 1 (NSW) has none. Men 2-3 are cps."""
+  high = np.array([0.95] * 6 + [0.3] * 4)
+  low = np.full(10, 0.4)
+  cps_hi = np.full(10, 0.5)
+  cps_lo = np.full(10, 0.1)
+  draws = np.column_stack([high, low, cps_hi, cps_lo])
+  return hand_fit(draws, ['treated', 'control', 'cps', 'cps'])
+
+
+def test_trim_drops_by_posterior_share():
+  fit = share_fit()
+  # 60% of man 0's draws are >= c = 0.9.
+  assert kept_flags(retained_region(fit, c=0.9, q=0.5))[0] is False
+  assert kept_flags(retained_region(fit, c=0.9, q=0.7))[0] is True
+
+
+def test_trim_drops_comparison_below_min_retained():
+  region = retained_region(share_fit(), c=0.9, q=0.5)
+  # Man 0 is dropped, so the smallest retained NSW mean is 0.4: man 3 (0.1) goes, man 2 stays.
+  assert kept_flags(region) == [False, True, True, False]
+  reasons = region.keep.sort('sample', 'row').get_column('reason').to_list()
+  assert reasons[0] != reasons[3]
+  assert reasons[1] == reasons[2]
+  assert (region.c, region.q, region.seed) == (0.9, 0.5, 5)
+  assert region.keep.columns == ['sample', 'row', 'kept', 'reason']
+  assert region.keep.schema['kept'] == pl.Boolean
+
+
+def test_trim_raises_on_empty_region():
+  fit = share_fit()
+  with pytest.raises(OverlapError):
+    retained_region(fit, c=0.0, q=0.5)  # every NSW man has all draws >= 0
+  all_nsw_only = hand_fit(np.full((4, 2), 0.5), ['treated', 'control'])
+  with pytest.raises(OverlapError):
+    retained_region(all_nsw_only, c=0.9, q=0.5)  # no comparison man to retain
+  below = hand_fit(np.column_stack([np.full(4, 0.8), np.full(4, 0.1)]), ['treated', 'cps'])
+  with pytest.raises(OverlapError):
+    retained_region(below, c=0.9, q=0.5)  # the only comparison man sits below the NSW minimum
+
+
+def test_trim_blind_to_arm_labels():
+  rng = np.random.default_rng(3)
+  n = 60
+  samples = ['treated'] * 10 + ['control'] * 10 + ['cps'] * 40
+  fit = hand_fit(rng.uniform(0, 1, (30, n)), samples)
+  base = retained_region(fit, c=0.8, q=0.5)
+  # Permuting the arm among NSW rows changes `sample` labels only within the NSW men.
+  perm = rng.permutation(20)
+  relabeled = np.array(samples[:20])[perm].tolist() + samples[20:]
+  other = retained_region(hand_fit(fit.draws, relabeled), c=0.8, q=0.5)
+  assert kept_flags(other) == kept_flags(base)
+  assert other.keep.get_column('reason').to_list() == base.keep.get_column('reason').to_list()
+
+
+def test_region_stability_counts():
+  fit = share_fit()
+  a = retained_region(fit, c=0.9, q=0.5)
+  b = retained_region(fit, c=0.9, q=0.7)
+  assert region_stability(a, a) == 0
+  assert region_stability(a, b) == 1
+  assert region_stability(b, a) == 1
+
+
+def test_region_stability_rejects_different_men():
+  a = retained_region(share_fit(), c=0.9, q=0.5)
+  other = hand_fit(np.full((3, 3), 0.5), ['treated', 'cps', 'cps'])
+  with pytest.raises(ValueError, match='same men'):
+    region_stability(a, retained_region(other, c=0.9, q=0.5))
+
+
+def test_logistic_fit_matches_known_coefficients():
+  rng = np.random.default_rng(11)
+  n = 10_000
+  # Binary terms keep the standard errors near 0.05, so a 0.1 tolerance is not a coin flip.
+  frame = pl.DataFrame(
+    {
+      'black': rng.binomial(1, 0.5, n),
+      'married': rng.binomial(1, 0.4, n),
+      'nodegree': rng.binomial(1, 0.5, n),
+    }
+  )
+  truth = np.array([-0.5, 0.8, -0.6, 0.4])
+  x = np.column_stack([np.ones(n), frame.to_numpy()])
+  frame = frame.with_columns(pl.Series('s', rng.binomial(1, expit(x @ truth)), dtype=pl.Int8))
+  p = fit_membership_logistic(frame, ['black', 'married', 'nodegree'])
+  assert p.shape == (n,)
+  # The fitted logit is linear in the basis, so least squares on it returns the MLE coefficients.
+  coef, *_ = np.linalg.lstsq(x, np.log(p / (1 - p)), rcond=None)
+  np.testing.assert_allclose(coef, truth, atol=0.1)
+  assert not jax.config.jax_enable_x64
+
+
+def test_logistic_region_applies_the_same_rules():
+  frame = pl.DataFrame(
+    {'sample': ['treated', 'control', 'cps', 'cps'], 'row': [0, 0, 0, 1], 's': [1, 1, 0, 0]}
+  ).with_columns(pl.col('sample').cast(SAMPLE_DTYPE), pl.col('s').cast(pl.Int8))
+  p = np.array([0.95, 0.4, 0.5, 0.1])
+  region = logistic_region(p, frame, c=0.9)
+  assert kept_flags(region) == [False, True, True, False]  # sorted: treated, control, cps0, cps1
+  assert region.c == 0.9
+  with pytest.raises(OverlapError):
+    logistic_region(np.array([0.95, 0.95, 0.5, 0.1]), frame, c=0.9)
