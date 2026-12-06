@@ -481,3 +481,15 @@ def test_write_run_nests_note_headings_under_notes(frame3000, tmp_path):
   assert '## Notes' in lines
   assert '### Simulation timing (Step 5a)' in lines and '#### One replication' in lines
   assert '- a line' in lines
+
+
+def test_provenance_flags_uncommitted_source(fake_root, monkeypatch):
+  monkeypatch.setattr(simrun, 'REPO_ROOT', fake_root)
+  clean = simrun.provenance(['scripts/nsw_sim.py'], seed=1, workers=1)['Git SHA']
+  assert len(clean) == 40 and 'uncommitted' not in clean
+  (fake_root / 'notes.txt').write_text('outside src and scripts\n')
+  assert simrun.provenance(['x'], seed=1, workers=1)['Git SHA'] == clean
+  (fake_root / 'src').mkdir()
+  (fake_root / 'src' / 'module.py').write_text('x = 1\n')
+  dirty = simrun.provenance(['x'], seed=1, workers=1)['Git SHA']
+  assert dirty.startswith(clean) and 'uncommitted' in dirty
