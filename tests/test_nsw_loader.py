@@ -292,3 +292,15 @@ def test_log_access_rejects_unknown_status(fake_root):
 def test_repo_root_holds_pyproject():
   assert REPO_ROOT == Path(__file__).resolve().parents[1]
   assert (REPO_ROOT / 'pyproject.toml').is_file()
+
+
+def test_bare_string_samples_get_a_clear_error(fake_root):
+  with pytest.raises(ValueError, match='not the string'):
+    load_covariates('cps', root=fake_root)
+
+
+@pytest.mark.parametrize('samples', [['bogus'], []])
+def test_invalid_outcome_requests_raise_before_any_lock_or_log(fake_root, samples):
+  with pytest.raises(ValueError):
+    load_outcomes(samples, purpose='t', root=fake_root)
+  assert not (fake_root / 'reports/nsw/ACCESS_LOG.md').exists()
