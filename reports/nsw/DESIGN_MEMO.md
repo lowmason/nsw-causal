@@ -165,13 +165,13 @@ because RE75 comes out of each conditional mean (linearity of conditional expect
 - `re75_2` must leave. Earnings are never negative (*estimate*, audit Q1), so `re75_2` determines RE75. Conditioning on it would make (EP) of D6 hold trivially, and the placebo would test nothing (*closed form*).
 - `u75` is a choice. It does not determine RE75, but it is a function of the placebo outcome, so keeping it conditions the placebo on part of its own outcome. Dropping it matches $R_P$'s BART covariates, which leave out `u75` (§7.2).
 
-This draft uses $\phi$ without all three terms, the same terms as $\phi_D$. Section 4 asks Lowell to confirm the `u75` choice.
+This draft uses $\phi$ without all three terms, the same terms as $\phi_D$. Lowell confirmed the `u75` choice at L2 (section 4).
 
 ### 1.5 The `re74_post` case
 
 Task 8's `config_for` has a third case, `re74_post`, for RE74 found to include months after a man's assignment. In that case `phi_terms` keeps RE74, because the spec's checkpoint rule (§6.4) drops only the placebo then. But RE74 would then be partly a descendant of A, which makes it a bad control. Conditioning on it would block part of the effect and open paths such as A → RE74 ← U → Y (Cinelli, Forney and Pearl 2024). RE74 would also enter the BART trimming model, so R would depend on a post-treatment variable.
 
-Under the `default` decision this case is not in force. The audit found that every man's RE74 window ends before his own assignment (*confirmed*, audit Q2). The question stays flagged for Lowell to rule on at Checkpoint L2.
+Under the `default` decision this case is not in force. The audit found that every man's RE74 window ends before his own assignment (*confirmed*, audit Q2). Lowell ruled at Checkpoint L2 that the case is not in force (section 4).
 
 ## 2. Threat table
 
@@ -180,7 +180,7 @@ The direction column uses the sign of $b$ (D3). $b > 0$ means the arm's ATT esti
 | # | Mechanism | Bias direction | Design element or check |
 |---|---|---|---|
 | 1 | **Unmeasured selection into NSW.** U (target group, motivation, health) raises the odds of applying and passing the screen. It also moves 1978 earnings. | Unsigned. If U is mostly disadvantage, comparison men with the same X earn more, so $b < 0$. If U is mostly motivation, $b > 0$ (*assumption* for each). | Not testable in the files. The sensitivity model (after D6) gives Λ\* and, after unblinding, Λ_b. Scenario (e). A6 removes the part of U that acts as a stable level gap. The benchmark scores the rest through $\hat b$ |
-| 2 | **Transitory low earnings before entry.** NSW screened on recent unemployment (§5.1). The pages read state the screen for AFDC women and for youth only (audit Q5), so for men it is *confirm*. A man's RE75 can then sit below his usual level and recover by 1978 without the program. | A6: $b > 0$ if the dip is real (*assumption*, the spec's own expectation, §5.1). Levels arms: unsigned. Their sign depends on how 1978 earnings relate to recorded RE75. Spec §5.1 expects the levels arms to be biased downward (*assumption*, the spec's own expectation). This draft leaves the cell unsigned on purpose, and the sign is Lowell's to rule on at L2. | Scenario (g). A6's pre-trend check, RE75 − RE74 on $R_P$ (§8.2). The placebo (D6). The primary arm's $\hat b$ set beside A6's (§10, "Done means" item 3a) |
+| 2 | **Transitory low earnings before entry.** NSW screened on recent unemployment (§5.1). The pages read state the screen for AFDC women and for youth only (audit Q5), so for men it is *confirm*. A man's RE75 can then sit below his usual level and recover by 1978 without the program. | A6: $b > 0$ if the dip is real (*assumption*, the spec's own expectation, §5.1). Levels arms: $b > 0$ from this mechanism alone (*assumption*, Lowell's ruling at L2, 2026-12-06). A man with a low recorded RE75 recovers by 1978, so the levels arms understate his control mean. Spec §5.1 expects the levels arms to be biased downward (*assumption*, the spec's own expectation). That expectation rests on unmeasured disadvantage (row 1), not on the dip. | Scenario (g). A6's pre-trend check, RE75 − RE74 on $R_P$ (§8.2). The placebo (D6). The primary arm's $\hat b$ set beside A6's (§10, "Done means" item 3a) |
 | 3 | **Local labor markets.** NSW ran at ten sites (*confirmed*, audit Q5). The comparison samples are national. | Unsigned. If NSW sites' 1978 markets were weaker than the comparison men's at the same X, $b < 0$ (*assumption*). A gap that is stable from 1975 to 1978 cancels in A6. A gap that changes does not. | The files hold no site or region. A6 for stable gaps. Sensitivity model. D6, story 1 |
 | 4 | **Earnings recorded differently by source, in the outcome.** NSW earnings come from MDRC interviews that LaLonde converted to calendar years (*confirmed*, audit Q2). CPS-SSA-1 uses Social Security records and PSID-1 a household survey (*confirmed*, audit Q1 and Q3). | Unsigned. A gap $\delta_S$ in mean recorded earnings, given true earnings, enters $b$ one for one (D1, *closed form*). | A6 cancels a gap that is the same in 1975 and 1978 within each source. Even NSW's two years use different instruments: RE75 comes from the baseline interview and 1978 earnings from follow-ups (*confirmed*, audit Q2 and Q5). No other check |
 | 5 | **Pre-program earnings on different clocks.** For NSW men, RE74 covers months 13 to 24 before assignment. For comparison men, it is calendar 1974 (*confirmed*, audit Q2). RE75 is calendar 1975 in every source (*confirmed* for NSW, *confirm* for CPS and PSID). Late-1977 assignees have part of 1975 outside their two-year look-back, filled by a rule stated only for women (audit Q2, *assumption* for men). | Unsigned for the levels arms. One recorded value can stand for different calendar months, and for different recency of zero earnings, in the two samples. A6 carries the RE74 mismatch in $\phi_D$. | D1 states the condition. Balance on $\phi$ cannot detect it, because the mismatch sits inside the balanced variables. Sensitivity model |
@@ -741,24 +741,32 @@ $m_a = 13.65$ is CPS-1 men's mean RE75 in \$1,000s (*estimate*, audit Q1). The o
 2. Its shortfall sits in the intercept $a$. With hundreds of comparison men or more in $R$, the data govern $a$. Its posterior standard deviation is near $\sigma/\sqrt{n}$, a few hundred dollars (*assumption*: $n$ of several hundred or more, $\sigma$ of \$5,000 to \$10,000).
 3. The fix is simple if Lowell wants the band to reach \$1,267. Here the q50 band's half-width is 11.5, close to $1.645 \times 7 = 11.5$, so $s_a$ drives most of it (*estimate*). Raising $s_a$ from 7 to about 9 should cover the range (*assumption*, not run). The check takes seconds: `prior_predictive` with the new `A5Priors`, 1,000 draws and seed 20261206.
 
+**Run for L2.** Lowell asked for the check at intercept scale 9. P1b is P1 with $s_a = 9$. It was run 2026-12-06 with the same script, seed and 1,000 draws, over head `eca7891` (*estimate*s, covariates only, no outcome read). A run at $s_a = 10$ was made at the same time and is not a candidate.
+
+| Set | $m_a$ | $s_a$ | $s_\beta$ | $s_\sigma$ | Share below 0 | q50 | q99 | Share above \$60,000 | Too wide | Too narrow |
+|---|---|---|---|---|---|---|---|---|---|---|
+| P1b | 13.65 | 9 | 2.5 | 10 | 0.001 / 0.129 / 0.515 | −0.6 / 13.4 / 29.0 | 22.5 / 42.5 / 69.4 | 0.000 / 0.000 / 0.031 | No | No |
+
+P1b passes both rules. Its q50 band covers \$1,267 to \$13,651, and the 95th percentile of the share above \$60,000 is 0.031.
+
 The share below zero is 13% in P1's median draw. A normal likelihood gives such a share under any prior that fits these earnings.
 
 ## 4. Pre-specified choices (Lowell)
 
-*Lowell writes this section at Checkpoint L2. Claude has left it empty. Each line names a choice and where it is discussed.*
+*Lowell made each choice at Checkpoint L2, 2026-12-06, by answering Claude's questions. Claude recorded the answers. Each line gives the choice, then Lowell's reason.*
 
-- Primary arm, A2 or A3 (§5.1, §7.4, §9):
-- $c$ for CPS-SSA-1, with reasons (§7.2):
-- $c$ for PSID-1, with reasons (§7.2, §8.4):
-- $q$, with reasons (§7.2):
-- Margin δ, and the decision it is anchored to (§8.2, audit Q6):
-- A5 priors, with the prior predictive check (§7.1 item 4, plan Task 10):
-- Any change to the defaults of §7.2:
-- Ruling on `re74_post` (§1.5 of this memo):
-- The placebo's basis: keep or drop `u75` (§1.4 and D6 of this memo):
-- Sign of threat row 2 for the levels arms, left unsigned in this draft (§5.1, threat row 2):
-- Role of the regression-adjusted benchmark, given the `nodegree` gap (threat row 14, audit Q4):
-- Approval or edits of scenario forms (b) to (g) (plan Task 10):
+- **Primary arm:** A2, odds weights (§5.1, §7.4, §9). The §9 sensitivity model is written for odds weights, so the primary estimate and its bounds share one estimator. A2 does not balance $\phi$ exactly. That is accepted.
+- **$c$ for CPS-SSA-1:** 0.9 (§7.2). It is the default, taken from Imbens and Xu as a starting point. Lowell may revise it at the design stage, with the revision logged, until G3 freezes it. The diagnostics use no outcomes.
+- **$c$ for PSID-1:** 0.8 (§7.2, §8.4). It is the default, with the same terms. PSID-1 runs through the frozen pipeline with only $c$ changed.
+- **$q$:** 0.5 (§7.2). It is the default, so the rule is a cut on the posterior median.
+- **Margin δ:** \$3,400 in 1982 dollars, half of LaLonde's cost of \$6,800 per non-AFDC trainee (*confirmed*, audit Q6; §8.2). The decision it is anchored to is a benefit-cost call. A bias of half the cost per trainee could flip that call. The 90% interval fits inside $\pm$\$3,400 if the bootstrap standard error is below about \$2,000, so "agrees within δ" can be reached (*assumption*). The experimental estimate alone has a standard error above \$600 (§8.2).
+- **A5 priors:** P1b, with $m_a = 13.65$, $s_a = 9$, $s_\beta = 2.5$ and $s_\sigma = 10$, all in \$1,000s (§7.1 item 4, plan Task 10). It is the only set that passes both rules of the prior predictive check (section "A5 prior candidates"). P1 missed the "too narrow" rule at the low end.
+- **Change to the defaults of §7.2:** none. The basis, the 445-man BART fit, the dropping rules and the two-seed refit stay as written. Revisions stay allowed until G3, each logged.
+- **Ruling on `re74_post`:** not in force (§1.5 of this memo). The audit confirmed that every man's RE74 window ends before his own assignment (*confirmed*, audit Q2). The `default` decision stands. The case stays in `config_for` as an unused switch.
+- **The placebo's basis:** drop `u75` (§1.4 and D6). The placebo's $\phi$ lacks `re75`, `re75_2` and `u75`, the same terms as $\phi_D$. This matches the BART covariates of $R_P$, which leave out `u75`.
+- **Sign of threat row 2 for the levels arms:** $b > 0$ from the dip alone (§5.1, threat row 2; *assumption*). A man with a low recorded RE75 recovers by 1978, so the levels arms understate his control mean. Spec §5.1 expects the levels arms to be biased downward. That expectation rests on unmeasured disadvantage (row 1). The table row now carries this ruling.
+- **Role of the regression-adjusted benchmark** (threat row 14, audit Q4): check only, as spec §8.2 says. Verdicts use the unadjusted benchmark. The report sets the adjusted benchmark beside it. If the two differ by more than the unadjusted benchmark's standard error, the report says so. A chance gap on `nodegree` adds variance, not bias.
+- **Scenario forms (b) to (g)** (plan Task 10): approved as drafted, with no edits. Scenario (d) keeps its AE coefficient of 0.01. Scenario (f) keeps $c_{78} = 26.2$. Its two memory-sourced inputs, the 1978 Social Security maximum of \$17,700 and the 1978 CPI-U of 65.2, are *confirm* and get checked before G2 runs (f).
 
 ## 5. Predictions (Lowell)
 
