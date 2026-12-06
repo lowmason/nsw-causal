@@ -30,6 +30,8 @@
 - Do not state in any tracked file why the project exists, which other projects were considered, or who it is for (`CLAUDE.md`). Do not edit `CLAUDE.md` without Lowell's go-ahead.
 - Never draft Lowell's predictions or his blinded statement (spec §4).
 - Each gate ends with a Lowell checkpoint, then a PR to `main`. The PR opens only after his sign-off is committed, because auto-merge starts when the PR opens. Each gate's work starts on a fresh branch from the updated `main`.
+- Every commit step stages by explicit path: the task's **Files** block, its outputs, and `reports/nsw/ACCESS_LOG.md` whenever the loader or the reproduce script ran on real data. Never `git add -A` or `git add .`.
+- The freeze lock opens when `reports/nsw/DESIGN_FREEZE.md` exists. Claude drafts it as `reports/nsw/DESIGN_FREEZE.draft.md`. Only Lowell's sign-off commit at Checkpoint L6 renames it (Task 22).
 - Region R for PSID-1 is built in the G4–G5 plan (spec §8.4), with the same pipeline and Lowell's PSID $c$.
 
 ## Review Focus
@@ -55,6 +57,7 @@ These settle the brief's flagged default and the choices the spec leaves to the 
 - **F5. Simulation region.** The simulation does not trim. Real covariate rows are pooled, membership is simulated, and truth is the ATT over simulated members. BART stays out of the loop.
 - **F6. Tag name.** `nsw-design-freeze-v1`, an annotated tag on the squash commit on `main`.
 - **F7. RE78 zero counts and ceiling check.** Spec §6.4 places them "in G3, after the freeze". They run outside this plan, as the first task of the G4–G5 plan. This plan ends at the tag.
+- **F8. Plan on `main` before execution.** Once Lowell approves this plan, it goes to `main` through a PR, before the execution session starts, because a fresh worktree branches from `main`.
 
 ---
 
@@ -154,8 +157,8 @@ git commit -m "build: pin G0 dependencies and add bartz smoke test"
 - [ ] **Step 1: Write `.gitattributes` first**
 
 ```
-data/raw/nsw/*.txt -diff -merge
-data/processed/nsw/** -diff -merge
+data/raw/nsw/*.txt -diff -merge linguist-generated=true
+data/processed/nsw/** -diff -merge linguist-generated=true
 ```
 
 Commit it alone, before any data file exists: `git commit -m "build: mark NSW data files as binary for diffs"`.
@@ -302,7 +305,7 @@ It reads `re78` with its own `np.loadtxt(..., usecols=(9,))`. It does not use `l
 Run: `uv run python scripts/nsw_g0_reproduce.py`
 Expected: 9 lines, each `PASS` or `FAIL`. Copy the lines verbatim into the Task 7 notes. Do not rerun with prints added. A `FAIL` is an audit finding, not a bug to chase by looking at values.
 
-- [ ] **Step 6: Commit** — `git commit -m "feat: add G0 pass/fail reproduction of published re78 figures"`
+- [ ] **Step 6: Commit** — `git add scripts/nsw_g0_reproduce.py tests/test_reproduce.py reports/nsw/ACCESS_LOG.md && git commit -m "feat: add G0 pass/fail reproduction of published re78 figures"`. The access log carries the one real grant that Task 22 cites.
 
 ### Task 5: Covariate audit functions
 
@@ -372,7 +375,7 @@ Take DW Table 1's values from the paper (JASA 1999 or NBER w6586). Write them in
 
 > **Checkpoint L1 (Lowell): G0 sign-off and the §6.4 Q2 decision.**
 > Lowell reviews `DATA_AUDIT.md` and the loader, then records his Q2 decision as a line at the end of `DATA_AUDIT.md`: `Q2 decision (Lowell, <date>): <default | re75_post | re74_post>`. He also records any change to the defaults.
-> Gate: that line is committed. Then open the G0 PR to `main` (pr-lifecycle rules apply).
+> Gate: that line is committed. Before opening the G0 PR, push the branch and check one data file's diff on GitHub through `gh api repos/<owner>/<repo>/compare/main...<branch> --jq '.files[] | select(.filename | startswith("data/raw")) | {filename, patch: (.patch != null)}'`. Expected: `patch: false` for all four files. If any file has a patch, do not open the PR. Report it to Lowell, because the Files tab would show `re78`. Then open the G0 PR to `main` (pr-lifecycle rules apply).
 
 ---
 
@@ -529,12 +532,12 @@ def test_kish_ess_uniform_equals_n(): ...
 
 **Interfaces:**
 - Produces:
-  - `entropy_balance(phi_c: np.ndarray, target: np.ndarray, tol: float = 1e-8) -> np.ndarray | None`. It solves the dual $\min_\lambda \log\sum_i \exp(\phi_i^\top\lambda) - \bar\phi_t^\top\lambda$ by `scipy.optimize.minimize(method='trust-ncg')` with the analytic gradient and Hessian. It returns $w \propto \exp(\Phi_c\lambda)$, or `None` if $\max|w^\top\Phi_c - \bar\phi_t| > 10^{-6}$ after convergence.
+  - `entropy_balance(phi_c: np.ndarray, target: np.ndarray, tol: float = 1e-8) -> np.ndarray | None`. The inputs exclude the intercept column: the normalization already makes the weights sum to one, and with the intercept the Hessian is singular. Center the columns at `target` before solving. It solves the dual $\min_\lambda \log\sum_i \exp(\phi_i^\top\lambda) - \bar\phi_t^\top\lambda$ by `scipy.optimize.minimize(method='trust-ncg')` with the analytic gradient and Hessian. It returns $w \propto \exp(\Phi_c\lambda)$, or `None` if $\max|w^\top\Phi_c - \bar\phi_t| > 10^{-6}$ after convergence.
   - `FALLBACK_ORDER = ('re75_2', 're74_2', 'educ2', 'age2')` (spec §7.4).
   - `a3_calibration(frame_t: pl.DataFrame, frame_c: pl.DataFrame, y_c: np.ndarray, terms: Sequence[str]) -> ArmFit`. It takes frames, not basis arrays, because the fallback rebuilds $\phi$ with fewer terms. It retries with terms dropped in `FALLBACK_ORDER`, skipping terms not present, and records `info['dropped']: list[str]`. It raises `CalibrationError` if all four drops fail.
   - `a4_augmented(phi_t, phi_c, y_c) -> ArmFit`: A1's averaged prediction plus the A2-weighted mean of the A1 residuals. `se_if` comes from the A2 weights times the residuals.
 
-- [ ] **Step 1: Write the failing tests** — `test_a3_balances_exactly` (atol 1e-6 on all basis means); `test_a3_fallback_drops_in_order` (a target outside the convex hull in `re75_2` only gives `info['dropped'] == ['re75_2']`); `test_a3_raises_when_all_drops_fail`; `test_a4_doubly_robust` (outcome model right with membership model wrong, and the reverse: both within 3 SE of truth).
+- [ ] **Step 1: Write the failing tests** — `test_a3_balances_exactly` (atol 1e-6 on all basis means); `test_a3_feasible_needs_no_drops` (on scenario-(a)-like data, `info['dropped'] == []`); `test_a3_fallback_drops_in_order` (a target outside the convex hull in `re75_2` only gives `info['dropped'] == ['re75_2']`); `test_a3_raises_when_all_drops_fail`; `test_a4_doubly_robust` (outcome model right with membership model wrong, and the reverse: both within 3 SE of truth).
 - [ ] **Step 2: Fail** → **Step 3: Implement** → **Step 4: Pass**.
 - [ ] **Step 5: Commit** — `git commit -m "feat(arms): add A3 entropy-balancing calibration with fallback, and A4"`
 
@@ -577,7 +580,7 @@ This task may start after Checkpoint L2 (F3). Its tests use a stand-in estimator
 **Interfaces:**
 - Consumes: the scenario forms approved at L2 (memo), `phi` and `CONFIG` (Task 8), arms (Tasks 12–14).
 - Produces:
-  - `SCENARIOS: dict[str, Scenario]`, where `Scenario(name: str, draw: Callable[[pl.DataFrame, np.random.Generator], SimData])`. `SimData(s: np.ndarray, y0: np.ndarray, y1: np.ndarray, y_obs_c: np.ndarray, re75_obs: np.ndarray | None, truth: dict)`. `truth` holds `att`, `ate_pooled` and `control_mean` (the mean of y0 among members, *simulated truth*).
+  - `SCENARIOS: dict[str, Scenario]`, where `Scenario(name: str, draw: Callable[[pl.DataFrame, np.random.Generator], SimData])`. `SimData(s: np.ndarray, y0: np.ndarray, y1: np.ndarray, y_obs_c: np.ndarray, re75_obs: np.ndarray | None, truth: dict)`. `truth` holds `att`, `ate_pooled` and `control_mean` (the mean of y0 among members, *simulated truth*). When `re75_obs` is not None (scenario g), the harness rebuilds $\phi$ and $\phi_D$ from it: RE75 floored at 0, `u75` recomputed. The arms then see the shock.
   - `run_scenario(name: str, covariates: pl.DataFrame, n_rep: int, seed: int, arms: Sequence[str]) -> pl.DataFrame`. One row per (rep, arm): `estimate`, `se`, `truth_att`, `covered` (normal 95% interval, F4). Sorted by (`arm`, `rep`). It uses `SeedSequence(seed).spawn(n_rep)`.
   - `summarize(df) -> pl.DataFrame`. By arm: bias, SD, coverage, and the Monte Carlo SEs of bias and coverage. Sorted by arm.
   - CLI: `uv run python scripts/nsw_sim.py --scenarios a,b,c,e --arms A0,A1,A2,A3,A4 --reps 1000 --seed 20261206 --out reports/nsw/sim/core`. It writes `.parquet` and a `.md` table that records the command, the seed, the package versions and the git SHA.
@@ -586,10 +589,11 @@ This task may start after Checkpoint L2 (F3). Its tests use a stand-in estimator
 
 - [ ] **Step 1: Write the failing tests** — `test_member_count_near_445` (mean over 50 draws within ±30); `test_att_differs_from_pooled_ate` (scenario a); `test_scenario_a_arms_unbiased` (200 reps on 3,000 synthetic rows: |bias| < 3 MC SE for A1–A4); `test_scenario_e_biases_all_arms` (bias > 3 MC SE for A2); `test_run_scenario_deterministic` (same seed, same frame); `test_summary_sorted_by_arm`.
 - [ ] **Step 2: Fail** → **Step 3: Implement** (scenarios a, b, c, e only) → **Step 4: Pass**.
-- [ ] **Step 5: Run the core simulation** (background; budget about 1 h): the CLI above. Then run A5 alone on (a) and (b): `--arms A5 --reps 200 --scenarios a,b --out reports/nsw/sim/a5_core`, with fixed sampler settings `num_warmup=500, num_samples=500, num_chains=2`, recorded in the table.
+- [ ] **Step 5a: Time it first.** Time one replicate of each arm on the full 16,437-row frame, one A5 NUTS fit, and one bootstrap replicate that refits A2 and A3. From these, set the replication counts for Steps 5 and 6 so that each job fits about one hour. Keep 1,000 replications for A0–A4 in Step 5 if the timing allows. Record the chosen numbers and the timing in `reports/nsw/sim/core.md`. A count below spec §8.1's floors (1,000, and 200 for A5) is a deviation for Lowell at L4. Run these jobs in the background next to Tasks 17–19.
+- [ ] **Step 5: Run the core simulation**: the CLI above. Then run A5 alone on (a) and (b): `--arms A5 --reps 200 --scenarios a,b --out reports/nsw/sim/a5_core`, with fixed sampler settings `num_warmup=500, num_samples=500, num_chains=2`, recorded in the table.
 Expected: A0–A4 unbiased in (a) within 3 MC SE. An arm that fails (a) is fixed before continuing (spec §8.1).
-- [ ] **Step 6: Interval validation (F4).** Run scenario (a), 200 replications, through `stratified_bootstrap` with `n_boot=500`, refitting A2 and A3 in each replicate. Write the coverage beside the in-loop coverage in `reports/nsw/sim/interval_check.md`.
-- [ ] **Step 7: Commit** — `git commit -m "feat(sim): add simulator, harness and core scenario results"`
+- [ ] **Step 6: Interval validation (F4).** Run scenario (a), with the replication and `n_boot` counts set in Step 5a (target 200 and 500), through `stratified_bootstrap`, refitting A2 and A3 in each replicate. Write the coverage beside the in-loop coverage in `reports/nsw/sim/interval_check.md`.
+- [ ] **Step 7: Commit** — `git add src/nsw_causal/simulate.py src/nsw_causal/simrun.py scripts/nsw_sim.py tests/test_simulate.py reports/nsw/sim/ && git commit -m "feat(sim): add simulator, harness and core scenario results"`
 
 ### Task 17: A6 and scenario (g) — skip if `CONFIG.a6_enabled` is False
 
@@ -673,7 +677,7 @@ No cell loads outcomes. Every quantity comes from covariates and $S$.
   - the logistic region beside the BART region, with who differs and why;
   - for A1, A2 and A3 weights on R: Kish ESS, largest weight share, A1's negative share and mass, and A3's fallback drops;
   - standardized differences on $\phi$ and off it (interactions; earnings terciles).
-- [ ] **Step 4: Save the regions** as parquet (`sample, row, kept, reason`, sorted). Commit with the figures: `git commit -m "feat(design): add design notebook, regions and outcome-free diagnostics"`
+- [ ] **Step 4: Save the regions** as parquet (`sample, row, kept, reason`, sorted). Commit with the figures: `git add notebooks/nsw_02_design.py reports/nsw/figures/ data/processed/nsw/ && git commit -m "feat(design): add design notebook, regions and outcome-free diagnostics"`
 
 > **Checkpoint L5 (Lowell): design-stage review.**
 > Lowell reviews the diagnostics. He either confirms the basis, $c$, $q$ and the membership model, or revises them (spec §7.2, last paragraph). Each revision is logged in the memo's "Design-stage revisions" section, and Task 21 is rerun.
@@ -682,9 +686,9 @@ No cell loads outcomes. Every quantity comes from covariates and $S$.
 ### Task 22: `DESIGN_FREEZE.md`, merge and tag
 
 **Files:**
-- Create: `reports/nsw/DESIGN_FREEZE.md`
+- Create: `reports/nsw/DESIGN_FREEZE.draft.md` (renamed to `DESIGN_FREEZE.md` at Checkpoint L6)
 
-- [ ] **Step 1: Write `DESIGN_FREEZE.md`.** It records:
+- [ ] **Step 1: Write `DESIGN_FREEZE.draft.md`.** Do not create `DESIGN_FREEZE.md`: its existence opens the `re78` lock. The draft records:
   - the Q2 case and the full `DesignConfig`;
   - the primary arm, $c$ (CPS and PSID), $q$, δ and the A5 priors with the switch rule;
   - the BART settings and seeds, and the region counts (kept and dropped, by sample) for R and R_P;
@@ -699,8 +703,8 @@ No cell loads outcomes. Every quantity comes from covariates and $S$.
 - [ ] **Step 2: Verify that no outcome was loaded.** Run `grep granted reports/nsw/ACCESS_LOG.md`. Every line must have the purpose `G0 reproduce` (Task 4). If any other grant appears, stop and report it to Lowell.
 
 > **Checkpoint L6 (Lowell): G3 sign-off.**
-> Lowell reads `DESIGN_FREEZE.md` and adds `G3 signed off (Lowell, <date>)`.
-> Gate: committed. The file's existence opens the `re78` lock, so nothing loads outcomes in this plan after this point.
+> Lowell reads `DESIGN_FREEZE.draft.md`, adds `G3 signed off (Lowell, <date>)`, and in the same commit runs `git mv reports/nsw/DESIGN_FREEZE.draft.md reports/nsw/DESIGN_FREEZE.md`. If he asks for changes, they are made in the draft first, and the lock stays closed.
+> Gate: that commit exists. The rename opens the `re78` lock, so nothing loads outcomes in this plan after this point.
 
 - [ ] **Step 3: Open the G3 PR and merge it** (pr-lifecycle rules). Then `git fetch origin && git switch main && git pull --ff-only`.
 
