@@ -922,3 +922,5 @@ For A0, I expect negative total bias to remain because it still compares differe
    It makes no adjustment for the documented differences between the NSW and comparison populations.
    Among the adjusted arms, I trust A6 least. Its conditional parallel-trends assumption is directly threatened by selection on a transitory earnings dip, the DW subsample rule and differences in earnings measurement and timing. Removing stable level differences is useful, but those mechanisms can create different untreated earnings changes.
    (Memo §2, rows 2–5 and 11; D3, A6 note.)
+
+G1 signed off (Lowell, 2026-12-6)
