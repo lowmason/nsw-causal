@@ -301,7 +301,7 @@ Note N3 gives an exact result for A1 and A3.
 
 1. Judge agreement on $\hat b$ with its own interval, from the same bootstrap replicates as the estimate and the benchmark (§7.4). Overlap of the two separate intervals says little, since each carries treated-outcome noise that cancels in $\hat b$ (*closed form*).
 2. "Agrees" is an equivalence claim: the 90% interval of $\hat b$ inside $[-\delta, \delta]$ (§8.2). A 95% interval that covers zero only fails to show disagreement.
-3. Only the experimental controls' outcomes settle $\hat b$. That is why they stay locked until the blinded statement is committed (§8.3).
+3. Among the NSW outcomes, only the experimental controls' outcomes enter $\hat b$. That is why they stay locked until the blinded statement is committed (§8.3).
 4. $\hat b$ scores (C), (E0), (P) and the arm's model together. A small $\hat b$ can hide failures that offset each other.
 
 ### A6 and D3
