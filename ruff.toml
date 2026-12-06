@@ -1,0 +1,9 @@
+extend-exclude = ['*.md']
+indent-width = 2
+line-length = 100
+
+[format]
+quote-style = 'single'
+
+[lint]
+select = ['E', 'F', 'I', 'B', 'UP']

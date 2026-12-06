@@ -1,2 +1,2 @@
 def main() -> None:
-    print("Hello from nsw-causal!")
+  print('Hello from nsw-causal!')
