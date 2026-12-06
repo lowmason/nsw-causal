@@ -40,4 +40,4 @@ The full table, header and diagnostics are in `a5_two_part_b.md` (arm `A5B`, 200
 | b | A5 (linear) | 200 | 2.0092 | 0.0283 | 0.4042 | 0.5127 | 0.0100 | 0.0070 | 1.0196 | 58 | 328.3 | 0 |
 | b | A5B (two-part) | 200 | 0.0521 | 0.0214 | 0.3035 | 0.2462 | 0.9700 | 0.0121 | 1.0347 | 103 | 249.6 | 0 |
 
-*Estimate*s in $1,000s. A5B's bias is within 2.5 MC SE of zero. Its mean SE (0.246) is below its SD (0.304), so its intervals are narrow on average, while the coverage (0.970) is above nominal. A5B's R-hat exceeds 1.01 in 103 of 200 replications (worst 1.035), more than A5's 58.
+*Estimate*s in $1,000s. A5B's bias is within 2.5 MC SE of zero. Its coverage is 0.970 (MC SE 0.012). A5B's R-hat exceeds 1.01 in 103 of 200 replications (worst 1.035), more than A5's 58.
