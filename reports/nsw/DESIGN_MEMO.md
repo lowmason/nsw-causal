@@ -537,6 +537,212 @@ The coverage argument: let $h^*$ be the true $h$, which lies in the box under th
 3. That the percentile-bootstrap theorem's conditions hold for a logistic odds model refit on retained men (A2), and for the calibration tilt (A3).
 4. That the threshold solution matches the paper's linear-fractional-programming algorithm.
 
+## Simulation scenarios (draft for Lowell's approval)
+
+**Status.** Claude's draft of the forms for spec §8.1, 2026-12-06. Spec §8.1 fixes (a) in outline only, so this draft gives its coefficients too. Lowell approves or edits forms (b) to (g) at Checkpoint L2 (section 4). Every coefficient, law and constant below is an *assumption*: a design choice for the simulation, not a claim about the data. The section gives forms only. It says nothing about how any arm will do in them. That is Lowell's (section 5).
+
+### Common setup
+
+- **Rows.** The 16,437 real covariate rows of the design frame: 185 treated men, 260 controls and 15,992 CPS-1 men (*estimate*s, audit Q1). Each replication keeps the rows and draws membership $S$ and the potential outcomes anew. A drawn member plays an NSW man, whichever file his row comes from.
+- **Units.** Earnings in \$1,000s, as in $\phi$ (§7.2). $\phi(X)$ is the intercept and `CONFIG.phi_terms` (§1.4 above).
+- **What is recorded.** A member's recorded outcome is $Y(1)$. A comparison man's is $Y(0)$, except in (f).
+- **Truth.** The ATT is the mean of $Y(1) - Y(0)$ over the replication's members (*simulated truth*, computed at G2).
+
+**Intercept rule (every scenario).** With $\eta_i$ the scenario's membership index without its intercept, $\alpha$ solves
+
+$$
+\sum_{i=1}^{16{,}437} \operatorname{expit}(\alpha + \eta_i) = 445 .
+$$
+
+The sum rises with $\alpha$, so the root is unique and bisection finds it (*closed form*). In (e) and (g) the index holds a latent draw, so $\alpha$ is solved in each replication after that draw. In the other scenarios it is solved once.
+
+**Effect (every scenario).**
+
+$$
+Y(1) - Y(0) = \tau(X) = 1.0 + 1.0\,\text{nodegree} + 0.5\,\text{black} - 0.03\,\text{RE74}.
+$$
+
+- $\tau$ uses RE74, not RE75, so the shock in (g) leaves it alone.
+- On the 16,437 rows, $\tau(X)$ runs from 0.22 to 2.5 (*estimate*s). So $Y(1) > Y(0)$ for every man.
+- Under (a)'s membership law, the expected ATT is 2.06 and the mean of $\tau$ over all rows is 0.95 (*estimate*s, from the covariates under these coefficients). So the ATT and the pooled ATE differ, as §8.1 requires.
+
+### (a) Linear outcome mean, linear log-odds
+
+$$
+Y(0) = \beta^\top\phi(X) + \varepsilon, \quad \varepsilon \sim N(0, 5^2), \qquad \operatorname{logit} P(S = 1 \mid X) = \alpha + \gamma^\top\phi(X).
+$$
+
+| Term | $\beta$ (\$1,000s) | $\gamma$ (log-odds) |
+|---|---|---|
+| intercept | 1.0 | $\alpha$, by the intercept rule |
+| `age` | 0.15 | −0.05 |
+| `age2` | −0.002 | 0 |
+| `educ` | 0.25 | −0.15 |
+| `educ2` | 0 | 0 |
+| `black` | −1.0 | 2.5 |
+| `hisp` | −0.5 | 1.0 |
+| `married` | 1.0 | −1.0 |
+| `nodegree` | −0.5 | 0.5 |
+| `re74` | 0.30 | −0.10 |
+| `re75` | 0.50 | −0.10 |
+| `re74_2`, `re75_2` | 0 | 0 |
+| `u74`, `u75` | 0 | 0.5 |
+
+Reasons for the values (*assumption*s):
+
+- $\beta$: untreated 1978 earnings follow recent earnings, with weight 0.5 on RE75 and 0.3 on RE74. The age profile peaks at 37.5 years. Each year of schooling adds \$250.
+- $\varepsilon$: a residual spread of \$5,000. A normal error lets $Y(0)$ fall below zero. (a) asks only for a mean linear in $\phi$ (§8.1).
+- $\gamma$: membership falls with age, schooling, marriage and earnings. It rises for Black and Hispanic men, men without a degree and men with zero earnings. These follow the gaps between the NSW and CPS-1 means (audit Q1). The Hispanic gap is small: 0.088 for the 445 NSW men against 0.072 for CPS-1 (*estimate*s).
+
+**Check on the real rows** (*estimate*s, covariates only). The intercept rule on $\phi$ of `load_covariates(['treated', 'control', 'cps'])` gives $\alpha = -0.768$. The table weights each row by its membership probability and sets the result beside the 445 real NSW men. Earnings are in \$1,000s.
+
+| | age | educ | black | hisp | married | nodegree | RE74 | RE75 | `u74` | `u75` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Expected members | 23.0 | 9.9 | 0.61 | 0.10 | 0.13 | 0.79 | 1.08 | 1.19 | 0.70 | 0.60 |
+| Real NSW men | 25.4 | 10.2 | 0.83 | 0.09 | 0.17 | 0.78 | 2.10 | 1.38 | 0.73 | 0.65 |
+
+- About 170 of the 445 expected members come from real NSW rows, and the largest membership probability is 0.81.
+- A row's expected odds weight as a comparison man is $(1 - p_i)\,p_i/(1 - p_i) = p_i$, its membership probability (*closed form*). The Kish effective sample size of these weights, $(\sum_i p_i)^2/\sum_i p_i^2$, is about 1,300 of 16,437 rows.
+
+### (b) Mass at zero and curvature in prior earnings
+
+Let $\psi(X) = (1, \text{age}, \text{educ}, \text{black}, \text{hisp}, \text{married}, \text{nodegree}, \sqrt{\text{RE74}}, \sqrt{\text{RE75}}, \text{u74}, \text{u75})$, earnings in \$1,000s. $Y(0)$ is a hurdle:
+
+$$
+Y(0) = W e^{V}, \quad W \sim \text{Bernoulli}\{\Phi(\theta^\top\psi)\}, \quad V \sim N(\omega^\top\psi, 0.8^2), \quad W \perp V \mid X.
+$$
+
+So $E[Y(0) \mid X] = \Phi(\theta^\top\psi)\exp(\omega^\top\psi + 0.32)$, which is not linear in $\phi$ (*closed form*). Membership is as in (a).
+
+| Term | $\theta$ (probit for $Y(0) > 0$) | $\omega$ (log amount) |
+|---|---|---|
+| intercept | −0.3 | 0.5 |
+| age | 0.01 | 0.01 |
+| educ | 0.05 | 0.04 |
+| black | −0.2 | −0.1 |
+| hisp | 0 | −0.05 |
+| married | 0.2 | 0.1 |
+| nodegree | −0.1 | −0.05 |
+| $\sqrt{\text{RE74}}$ | 0.10 | 0.10 |
+| $\sqrt{\text{RE75}}$ | 0.20 | 0.20 |
+| `u74` | −0.2 | 0 |
+| `u75` | −0.3 | 0 |
+
+- **Check on the real rows** (*estimate*s, covariates only). The implied share of zero $Y(0)$ is 0.095 among CPS-1 rows and 0.47 among real NSW rows. The shares with zero RE75 are 0.109 and 0.649. Among the expected members of (a)'s law, the implied share of zeros is 0.47.
+- $Y(1) = Y(0) + \tau(X)$ has no mass at zero. Members' $Y(1)$ enters both an arm's ATT estimate and the true ATT, so it cancels from the arm's error (*closed form*).
+
+### (c) An interaction outside $\phi$ in membership
+
+The outcome is as in (a). Membership is
+
+$$
+\operatorname{logit} P(S = 1 \mid X) = \alpha + \gamma^\top\phi(X) + 0.10\,\text{black}\cdot\text{RE74} - 0.05\,(\text{age} - 25)\,\text{u75}.
+$$
+
+- `black` × RE74 is not in $\phi$. Its coefficient cancels RE74's own −0.10 for Black men, so their membership odds do not move with RE74.
+- $(\text{age} - 25)\,\text{u75}$ differs from $\text{age}\cdot\text{u75}$ by $-25\,\text{u75}$, a term of $\phi$. So the only part outside $\phi$ is `age` × `u75`. Among men with zero 1975 earnings, each year of age lowers the log-odds by a further 0.05.
+- Neither term enters $Y(0)$.
+
+### (d) Both models mildly wrong
+
+In the style of Kang and Schafer (2007), each true model is linear in terms that $\phi$ approximates but does not hold: $\log(1 + \text{RE74})$, $\log(1 + \text{RE75})$ and the product $\text{AE} = (\text{age} - 30)(\text{educ} - 11)$. Let $D(X)$ be the (a) terms for the intercept, age, `age2`, educ, black, hisp, married and nodegree, with (a)'s coefficients $\beta_D$ and $\gamma_D$.
+
+$$
+\begin{aligned}
+Y(0) &= \beta_D^\top D(X) + 1.5\log(1 + \text{RE74}) + 2.5\log(1 + \text{RE75}) + 0.01\,\text{AE} + \varepsilon, \quad \varepsilon \sim N(0, 5^2)\\
+\operatorname{logit} P(S = 1 \mid X) &= \alpha + \gamma_D^\top D(X) + 0.5\,\text{u74} + 0.5\,\text{u75} - 0.4\log(1 + \text{RE74}) - 0.4\log(1 + \text{RE75}) + 0.02\,\text{AE}
+\end{aligned}
+$$
+
+- The log terms replace (a)'s linear earnings terms with concave ones of similar size over the observed range. $\phi$'s linear, squared and zero-indicator terms follow them closely.
+- **Check on the real rows** (*estimate*s, covariates only). A least-squares projection on $\phi$ over the 16,437 rows reproduces the outcome index with $R^2 = 0.991$ and the membership index with $R^2 = 0.929$. Without the $\text{AE}$ term, the membership index gives $R^2 = 0.999$. So the product carries the membership misfit. Lowell may judge whether it is mild enough, and scale its coefficient if not.
+
+### (e) An unmeasured cause of membership and earnings
+
+$U \sim N(0, 1)$, independent of $X$, drawn for each man in each replication.
+
+$$
+Y(0) = \beta^\top\phi(X) + 2.0\,U + \varepsilon, \qquad \operatorname{logit} P(S = 1 \mid X, U) = \alpha + \gamma^\top\phi(X) + 1.0\,U,
+$$
+
+with $\beta$, $\gamma$ and $\varepsilon$ as in (a). Strengths: one standard deviation of $U$ moves $Y(0)$ by \$2,000 and the log-odds of membership by 1.0. $\alpha$ is solved in each replication after $U$ is drawn.
+
+### (f), optional: comparison outcomes recorded with a ceiling
+
+$Y(0)$, $Y(1)$ and membership are as in (a). A comparison man's recorded outcome is $\min\{Y(0), c_{78}\}$. Members' outcomes are not capped.
+
+- $c_{78} = 26.2$ (\$1,000s): the 1978 Social Security taxable maximum of \$17,700 (*confirm*) in 1982 dollars, $17.7 \times 96.5/65.2 = 26.20$. The CPI-U annual averages are 65.2 for 1978 (*confirm*) and 96.5 for 1982 (audit Q3).
+- This follows the audit's finding that the CPS-1 RE74 and RE75 caps are the nominal maxima carried to 1982 dollars by CPI-U (*estimate*, audit Q3).
+
+### (g), only if `CONFIG.scenario_g_enabled`: a transitory shock to RE75
+
+`CONFIG.scenario_g_enabled` is True under the `default` decision. Spec §8.1 states what (g) is for.
+
+- **Usual level.** $\text{RE75}^\circ$ is the row's recorded RE75, taken as the man's usual 1975 earnings. $X^\circ$ is the row's covariates.
+- **Shock.** $\xi \sim \text{Exponential}$ with mean 2.0 (\$2,000), independent of $X$, drawn for each man in each replication.
+- **Shocked record.** $\text{RE75}^s = \max(0, \text{RE75}^\circ - \xi)$, with drop $d = \text{RE75}^\circ - \text{RE75}^s = \min(\xi, \text{RE75}^\circ)$. `u75` is recomputed from $\text{RE75}^s$.
+- **Outcome.** $Y(0) = \beta^\top\phi(X^\circ) + \varepsilon$, as in (a) on the unshocked covariates. The shock is absent from 1978.
+- **Membership.** $\operatorname{logit} P(S = 1 \mid X^\circ, d) = \alpha + \gamma^\top\phi(X^\circ) + 0.5\,d$. Each \$1,000 of drop raises the log-odds by 0.5. A man with zero usual RE75 has $d = 0$. $\alpha$ is solved in each replication after $\xi$ is drawn.
+- **What the analyst sees.** Only the shocked record. $\phi$ is rebuilt from $\text{RE75}^s$, and A6's outcome is $\Delta Y = Y - \text{RE75}^s$. A6's weights use $\phi_D$, which holds no RE75 term.
+
+## A5 prior candidates (for Lowell's choice)
+
+**Status.** Claude's prior predictive check for arm A5's baseline model (§7.1 item 4, §7.4), 2026-12-06. Lowell chooses the priors in section 4. This section recommends one set and gives the reason.
+
+**Model** (`a5_linear_model` in `src/nsw_causal/a5.py`). For comparison man $j$:
+
+$$
+Y_j \sim N(a + z_j^\top\beta, \sigma^2), \quad a \sim N(m_a, s_a^2), \quad \beta_k \sim N(0, s_\beta^2), \quad \sigma \sim \text{HalfNormal}(s_\sigma).
+$$
+
+- $z_j$ is $\phi(x_j)$ without its intercept, each term centered and scaled by the comparison men's mean and standard deviation. So one scale fits every coefficient, and $\beta_k$ is the change in mean earnings per standard deviation of term $k$. A term with no spread is set to zero.
+- $a$ is mean earnings at the comparison men's mean of $\phi$. All four settings are in \$1,000s.
+- The model also records `coef`, the same coefficients on the raw basis. The mean at any covariates, treated men's included, is $\phi \cdot$ `coef`.
+
+**Check.** For each candidate set, draw 1,000 samples of the 15,992 CPS-1 men's outcomes from the prior. $\phi$ is `CONFIG.phi_terms` on `load_covariates(['cps'])`. No outcome was read. Each sample gives four statistics: its share below zero, its median (q50), its 99th percentile (q99) and its share above \$60,000. The table gives each statistic's 5th, 50th and 95th percentiles over the 1,000 samples. Every set uses seed 20261206, so the sets share random numbers.
+
+**Reference facts** (covariates and public rules only):
+
+- CPS-1 RE75 has mean \$13,651 and is top-coded at \$25,244, with 19% of men at the cap. Earnings are never negative (*estimate*s, audit Q1 and Q3).
+- NSW controls' mean RE75 is \$1,267 (*estimate*, audit Q1).
+- CPS-SSA 1978 earnings are capped at the Social Security maximum (*confirmed*, LaLonde 1984, audit Q3), about \$26,200 in 1982 dollars (*confirm*, scenario (f)).
+
+**Judging rule**, fixed before the run (*assumption*s):
+
+- *Too wide*: more than 5% of draws give a clearly impossible sample. That is, the 95th percentile of the share above \$60,000 exceeds 0.05, or the 5–95% band of q50 reaches below −\$10,000 or above \$40,000.
+- *Too narrow*: the 5–95% band of q50 does not cover \$1,267 to \$13,651, the range of mean 1975 earnings from NSW controls to CPS-1 men. Comparison men in $R$ may sit anywhere in it.
+- The share below zero and q99 are reported, not judged. A normal likelihood puts mass below zero and above the cap under any prior. The predictive check after the fit and the two-part alternative deal with that (§7.4).
+
+| Set | $m_a$ | $s_a$ | $s_\beta$ | $s_\sigma$ |
+|---|---|---|---|---|
+| P1, weakly informative | 13.65 | 7 | 2.5 | 10 |
+| P2, wider | 13.65 | 15 | 5 | 20 |
+| P3, wide | 0 | 100 | 50 | 100 |
+
+$m_a = 13.65$ is CPS-1 men's mean RE75 in \$1,000s (*estimate*, audit Q1). The other settings are *assumption*s.
+
+**Results** (*estimate*s: draws from each prior on the CPS-1 covariates). Each cell gives the 5th / 50th / 95th percentile over 1,000 draws. q50 and q99 are in \$1,000s. Run 2026-12-06 on a working tree over head `6bb5d26`, with `src/nsw_causal/a5.py` as committed with this section, jax 0.12.1, numpyro 0.22.0, numpy 2.5.5 and `jax_enable_x64` off.
+
+| Set | Share below 0 | q50 | q99 | Share above \$60,000 | Too wide | Too narrow |
+|---|---|---|---|---|---|---|
+| P1 | 0.003 / 0.129 / 0.429 | 2.6 / 13.5 / 25.6 | 24.1 / 42.2 / 67.6 | 0.000 / 0.000 / 0.027 | No | Yes, at the low end only |
+| P2 | 0.025 / 0.283 / 0.660 | −9.9 / 13.3 / 39.3 | 34.0 / 70.8 / 122.0 | 0.000 / 0.031 / 0.241 | Yes | No |
+| P3 | 0.180 / 0.507 / 0.803 | −166.2 / −3.3 / 175.9 | 206.8 / 464.6 / 771.6 | 0.101 / 0.373 / 0.727 | Yes | No |
+
+**Reading.** No set passes both rules.
+
+- P2 and P3 are too wide. In 5% of P2's draws, 24% or more of the men earn above \$60,000, more than twice the ceiling. For P3 the figure is 73%, and its q50 band runs from −\$166,000 to \$176,000.
+- P1 passes the too-wide test. In 95% of its draws, at most 2.7% of the men earn above \$60,000.
+- P1 fails the too-narrow test at the low end only. Its q50 band starts at \$2,600, not at \$1,267 or below.
+
+**Recommendation: P1**, for three reasons.
+
+1. It is the only set that puts no clear mass on impossible samples.
+2. Its shortfall sits in the intercept $a$. With hundreds of comparison men or more in $R$, the data govern $a$. Its posterior standard deviation is near $\sigma/\sqrt{n}$, a few hundred dollars (*assumption*: $n$ of several hundred or more, $\sigma$ of \$5,000 to \$10,000).
+3. The fix is simple if Lowell wants the band to reach \$1,267. Here the q50 band's half-width is 11.5, close to $1.645 \times 7 = 11.5$, so $s_a$ drives most of it (*estimate*). Raising $s_a$ from 7 to about 9 should cover the range (*assumption*, not run). The check takes seconds: `prior_predictive` with the new `A5Priors`, 1,000 draws and seed 20261206.
+
+The share below zero is 13% in P1's median draw. A normal likelihood gives such a share under any prior that fits these earnings.
+
 ## 4. Pre-specified choices (Lowell)
 
 *Lowell writes this section at Checkpoint L2. Claude has left it empty. Each line names a choice and where it is discussed.*
