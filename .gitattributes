@@ -1,0 +1,2 @@
+data/raw/nsw/*.txt -diff -merge linguist-generated=true
+data/processed/nsw/** -diff -merge linguist-generated=true
