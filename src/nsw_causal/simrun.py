@@ -20,6 +20,7 @@ import subprocess
 import time
 from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass
 from functools import partial
 from importlib.metadata import version
@@ -281,13 +282,24 @@ def _replicate_rows(
   return _arm_rows(name, rep, data, replicate, arms, settings)
 
 
-def _map(fn: Callable, jobs: list, workers: int) -> list[dict]:
-  """Apply `fn` to every job and flatten the rows. Workers are spawned processes (JAX-safe)."""
+def _pool(workers: int) -> AbstractContextManager[ProcessPoolExecutor | None]:
+  """A pool of spawned processes (JAX is not fork-safe), or no pool for one worker."""
+  if workers <= 1:
+    return nullcontext(None)
+  return ProcessPoolExecutor(max_workers=workers, mp_context=get_context('spawn'))
+
+
+def _map(
+  fn: Callable, jobs: list, workers: int, pool: ProcessPoolExecutor | None = None
+) -> list[dict]:
+  """Apply `fn` to every job and flatten the rows, in `pool` or in a new pool of `workers`."""
   if workers <= 1:
     return [row for job in jobs for row in fn(job)]
   chunksize = max(1, len(jobs) // (4 * workers))
-  with ProcessPoolExecutor(max_workers=workers, mp_context=get_context('spawn')) as pool:
+  if pool is not None:
     return [row for rows in pool.map(fn, jobs, chunksize=chunksize) for row in rows]
+  with _pool(workers) as own:
+    return [row for rows in own.map(fn, jobs, chunksize=chunksize) for row in rows]
 
 
 def _to_frame(rows: Iterable[dict], schema: dict[str, pl.DataType]) -> pl.DataFrame:
@@ -491,16 +503,6 @@ def _no_rows(job) -> list[dict]:
   return []
 
 
-@dataclass(frozen=True)
-class Pilot:
-  """A short batch of one job type, scaled to the planned size of that job."""
-
-  job: str
-  run: Callable[[], object]
-  units: int  # work units in the pilot: replications, or replications x bootstrap draws
-  target_units: int  # work units in the planned job
-
-
 def pilot_throughput(
   covariates: pl.DataFrame,
   seed: int,
@@ -512,44 +514,47 @@ def pilot_throughput(
   check_reps: int = 200,
   check_boot: int = 500,
 ) -> pl.DataFrame:
-  """Time short batches with `workers` processes and project the planned jobs from them.
+  """Time short batches in one pool of `workers` processes and project the planned jobs.
 
-  The pool's start-up (spawning workers that import JAX) is timed once with empty jobs and
-  added back once per projected job, not scaled. Core assumes scenarios cost as much as (a).
+  The pool starts first, with empty jobs, and that start-up time is recorded. The pilots then
+  run in the warm pool, so their time per unit excludes start-up. A projection is one start-up
+  plus the time per unit times the planned units. Core assumes scenarios cost as much as (a).
   """
-  start = time.perf_counter()
-  _map(_no_rows, list(range(workers)), workers)
-  startup = time.perf_counter() - start if workers > 1 else 0.0
-  core_pilot, a5_pilot, check_pilot, check_pilot_boot = 25 * workers, workers, workers, 50
-  core_arms = ['A0', 'A1', 'A2', 'A3', 'A4']
+  frame = covariates.select(COVARIATES)
+  core_arms = ('A0', 'A1', 'A2', 'A3', 'A4')
+  check_pilot_boot = 50
+  # (job, function, replications, pilot units, planned units)
   pilots = [
-    Pilot(
+    (
       'core: A0-A4, 4 scenarios',
-      lambda: run_scenario('a', covariates, core_pilot, seed, core_arms, workers=workers),
-      core_pilot,
+      partial(_replicate_rows, 'a', frame, core_arms, a5_settings),
+      25 * workers,
+      25 * workers,
       4 * core_reps,
     ),
-    Pilot(
+    (
       'A5: scenarios a and b',
-      lambda: run_scenario(
-        'a', covariates, a5_pilot, seed, ['A5'], a5_settings=a5_settings, workers=workers
-      ),
-      a5_pilot,
+      partial(_replicate_rows, 'a', frame, ('A5',), a5_settings),
+      workers,
+      workers,
       2 * a5_reps,
     ),
-    Pilot(
+    (
       f'interval check: {check_reps} reps x {check_boot} draws, A2 and A3',
-      lambda: interval_check(covariates, check_pilot, check_pilot_boot, seed, workers=workers),
-      check_pilot * check_pilot_boot,
+      partial(_interval_rows, frame, BOOTSTRAP_ARMS, check_pilot_boot),
+      workers,
+      workers * check_pilot_boot,
       check_reps * check_boot,
     ),
   ]
   rows = []
-  for pilot in pilots:
-    wall = _seconds(pilot.run)
-    per_unit = max(wall - startup, 0.0) / pilot.units
-    projected = startup + per_unit * pilot.target_units
-    rows.append((pilot.job, pilot.units, wall, per_unit, pilot.target_units, projected / 3600))
+  with _pool(workers) as pool:
+    startup = _seconds(lambda: _map(_no_rows, list(range(workers)), workers, pool))
+    for job, fn, n_rep, units, planned in pilots:
+      jobs = list(enumerate(np.random.SeedSequence(seed).spawn(n_rep)))
+      wall = _seconds(lambda fn=fn, jobs=jobs: _map(fn, jobs, workers, pool))
+      projected = startup + wall / units * planned
+      rows.append((job, units, wall, wall / units, planned, projected / 3600))
   schema = {
     'job': pl.String,
     'pilot_units': pl.Int64,

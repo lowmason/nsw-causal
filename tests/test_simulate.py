@@ -493,3 +493,16 @@ def test_provenance_flags_uncommitted_source(fake_root, monkeypatch):
   (fake_root / 'src' / 'module.py').write_text('x = 1\n')
   dirty = simrun.provenance(['x'], seed=1, workers=1)['Git SHA']
   assert dirty.startswith(clean) and 'uncommitted' in dirty
+
+
+def test_pilot_projection_scales_time_per_unit(frame3000):
+  settings = A5Settings(num_warmup=50, num_samples=50, num_chains=1)
+  table = simrun.pilot_throughput(frame3000, SEED, 1, a5_settings=settings, check_boot=100)
+  assert table.height == 3
+  assert table.get_column('startup_s').max() < 0.01  # one process: no pool to start
+  assert (table.get_column('seconds_per_unit') > 0).all()
+  for row in table.iter_rows(named=True):
+    assert row['seconds_per_unit'] == pytest.approx(row['pilot_wall_seconds'] / row['pilot_units'])
+    expected = (row['startup_s'] + row['seconds_per_unit'] * row['planned_units']) / 3600
+    assert row['projected_hours'] == pytest.approx(expected)
+  assert table.get_column('planned_units').to_list() == [4000, 400, 200 * 100]
