@@ -5,12 +5,22 @@ from pathlib import Path
 import jax
 import numpy as np
 import polars as pl
+import pytest
 from numpyro.infer import Predictive
 
 import nsw_causal.a5 as a5
-from nsw_causal.a5 import A5Priors, a5_linear_model, basis_scaling, prior_predictive
+from nsw_causal.a5 import (
+  A5Fit,
+  A5Priors,
+  a5_control_mean,
+  a5_linear_model,
+  basis_scaling,
+  fit_a5,
+  predictive_check,
+  prior_predictive,
+)
 from nsw_causal.basis import phi
-from nsw_causal.design import CONFIG
+from nsw_causal.design import A5_PRIORS, CONFIG
 
 PRIORS = A5Priors(beta_scale=2.5, intercept_loc=10.0, intercept_scale=5.0, sigma_scale=10.0)
 
@@ -136,3 +146,112 @@ def test_a5_uses_jax_random_key():
   source = Path(a5.__file__).read_text()
   assert 'PRNGKey' not in source
   assert 'jax.random.key(' in source
+
+
+def test_a5_priors_match_memo_p1b():
+  # DESIGN_MEMO.md section 4 (Lowell, L2): m_a = 13.65, s_a = 9, s_beta = 2.5, s_sigma = 10.
+  assert A5_PRIORS.intercept_loc == 13.65
+  assert A5_PRIORS.intercept_scale == 9.0
+  assert A5_PRIORS.beta_scale == 2.5
+  assert A5_PRIORS.sigma_scale == 10.0
+
+
+def _linear_data(n_c: int, n_t: int, seed: int = 7):
+  """Comparison rows with a linear mean, plus treated rows with a different spread."""
+  rng = np.random.default_rng(seed)
+  phi_c = synthetic_phi(n_c, seed=seed)
+  phi_t = synthetic_phi(n_t, seed=seed + 1)
+  phi_t[:, 1] = phi_t[:, 1] * 3.0 + 40.0  # age: wider and shifted, so its spread differs
+  truth = np.zeros(phi_c.shape[1])
+  truth[0] = 6.0
+  truth[1] = 0.05  # per year of age
+  truth[3] = 0.3  # per year of educ
+  y_c = phi_c @ truth + rng.normal(0.0, 3.0, n_c)
+  return phi_c, phi_t, y_c, float((phi_t @ truth).mean())
+
+
+def _quick_fit(phi_c, phi_t, y_c, **kwargs) -> A5Fit:
+  options = {'num_warmup': 150, 'num_samples': 100, 'num_chains': 2} | kwargs
+  return fit_a5(phi_t, phi_c, y_c, A5_PRIORS, seed=11, **options)
+
+
+def test_fit_a5_recovers_linear_truth_fast_smoke():
+  phi_c, phi_t, y_c, _ = _linear_data(200, 40)
+  fit = _quick_fit(phi_c, phi_t, y_c)
+  assert fit.control_mean_draws.shape == (200,)
+  assert set(fit.diagnostics) == {'max_rhat', 'min_bulk_ess', 'n_divergences'}
+  assert np.isfinite(fit.diagnostics['max_rhat'])
+  assert fit.diagnostics['n_divergences'] >= 0
+  assert 'posterior' in fit.idata.children
+
+
+@pytest.mark.slow
+def test_fit_a5_recovers_linear_truth():
+  phi_c, phi_t, y_c, true_mean = _linear_data(2000, 100)
+  fit = fit_a5(phi_t, phi_c, y_c, A5_PRIORS, seed=5, num_chains=2)
+  low, high = np.percentile(fit.control_mean_draws, [2.5, 97.5])
+  assert low < true_mean < high
+  assert fit.diagnostics['max_rhat'] < 1.01
+  assert fit.diagnostics['min_bulk_ess'] > 400
+  assert fit.diagnostics['n_divergences'] == 0
+
+
+def test_a5_control_mean_shape():
+  phi_c, phi_t, y_c, _ = _linear_data(200, 40)
+  fit = _quick_fit(phi_c, phi_t, y_c)
+  draws = a5_control_mean(fit, n_t=40, seed=3)
+  assert draws.shape == fit.control_mean_draws.shape
+  assert np.all(np.isfinite(draws))
+  np.testing.assert_array_equal(draws, a5_control_mean(fit, n_t=40, seed=3))
+  assert not np.array_equal(draws, a5_control_mean(fit, n_t=40, seed=4))
+  with pytest.raises(ValueError, match='n_t'):
+    a5_control_mean(fit, n_t=41, seed=3)
+
+
+def test_a5_control_mean_uses_fit_time_scaling():
+  """Treated men's basis has a different spread: the mean must still be phi_t.mean(0) @ coef."""
+  phi_c, phi_t, y_c, _ = _linear_data(200, 40)
+  fit = _quick_fit(phi_c, phi_t, y_c)
+  posterior = fit.idata['posterior']
+  coef = np.asarray(posterior['coef'].values, dtype=np.float64).reshape(-1, phi_c.shape[1])
+  expected = coef @ phi_t.mean(axis=0)
+  np.testing.assert_allclose(fit.control_mean_draws, expected, rtol=1e-3, atol=1e-3)
+  # The scaling-free path (the basis's own spread) gives different, wrong draws.
+  wrong = Predictive(a5_linear_model, posterior_samples=_flat_samples(posterior))(
+    jax.random.key(0), phi_t, None, A5_PRIORS
+  )['y'].mean(axis=1)
+  assert np.abs(np.asarray(wrong) - expected).max() > 1.0
+  right = Predictive(a5_linear_model, posterior_samples=_flat_samples(posterior))(
+    jax.random.key(0), phi_t, None, A5_PRIORS, scaling=basis_scaling(phi_c)
+  )
+  assert right['coef'].shape == coef.shape
+  # Dirichlet weights average to the equal-weight mean, and each draw stays inside the men's range.
+  boot = a5_control_mean(fit, n_t=40, seed=9)
+  mu_t = coef @ phi_t.T
+  assert np.all(boot >= mu_t.min(axis=1) - 1e-6)
+  assert np.all(boot <= mu_t.max(axis=1) + 1e-6)
+  assert abs(float((boot - expected).mean())) < 0.5
+
+
+def _flat_samples(posterior) -> dict:
+  keys = ('intercept', 'beta', 'sigma')
+  return {k: np.asarray(posterior[k].values).reshape(-1, *posterior[k].shape[2:]) for k in keys}
+
+
+def _hurdle_data(n: int, seed: int = 21):
+  rng = np.random.default_rng(seed)
+  x = synthetic_phi(n, seed=seed)
+  employed = rng.binomial(1, 0.4, n)
+  return x, employed * rng.gamma(2.0, 4.0, n)  # 60% exact zeros, $1,000s
+
+
+def test_predictive_check_flags_zero_mass():
+  x, y = _hurdle_data(400)
+  fit = _quick_fit(x, synthetic_phi(40, seed=22), y)
+  check = predictive_check(fit, x, y)
+  assert check['observed_share_zero'] == pytest.approx(float((y == 0).mean()))
+  assert check['observed_share_zero'] > 0.5
+  assert check['predicted_share_zero'] < check['observed_share_zero'] - 0.15
+  assert check['observed_q90'] == pytest.approx(float(np.quantile(y, 0.9)))
+  assert check['observed_q99'] == pytest.approx(float(np.quantile(y, 0.99)))
+  assert np.isfinite(check['predicted_q90']) and np.isfinite(check['predicted_q99'])
