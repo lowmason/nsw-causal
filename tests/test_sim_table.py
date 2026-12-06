@@ -66,13 +66,43 @@ def test_summary_grid_fills_every_cell_in_order():
   assert a0['bias (*estimate*)'] == '0.5000'  # mean of estimate - truth: 2.5 - 2.0
   assert a0['coverage (*estimate*)'] == '0.7500'
   assert a0['mean_truth_att (*simulated truth*)'] == '2.0000'
-  assert a0['A3 n_dropped'] == 'n/a'
+  assert a0['A3 n_dropped (count)'] == 'n/a'
   assert a0['source'] == '`core`'
-  assert cell('a', 'A3')['A3 n_dropped'] == '1'
-  assert cell('b', 'A5')['n_reps'] == '4'
-  assert cell('c', 'A5')['n_reps'] == 'not run (spec §8.1: A5 on (a) and (b) only)'
+  assert cell('a', 'A3')['A3 n_dropped (count)'] == '1'
+  assert cell('b', 'A5')['n_reps (count)'] == '4'
+  assert cell('c', 'A5')['n_reps (count)'] == 'not run (spec §8.1: A5 on (a) and (b) only)'
   assert cell('c', 'A5')['bias (*estimate*)'] == ''
-  assert cell('a', 'A5B')['n_reps'].startswith('not run (spec §8.1: A5 on (a) and (b) only;')
+  assert cell('a', 'A5B')['n_reps (count)'].startswith(
+    'not run (spec §8.1: A5 on (a) and (b) only;'
+  )
+  # In scope but absent from the runs: cut, not "not run".
+  assert cell('a', 'A5')['n_reps (count)'] == 'cut (spec §4 order)'
+  assert cell('d', 'A1')['n_reps (count)'] == 'cut (spec §4 order)'
+  assert cell('b', 'A5B')['n_reps (count)'] == 'cut (spec §4 order)'
+
+
+def _cells(cells) -> pl.DataFrame:
+  return pl.DataFrame(
+    {'scenario': [s for s, _ in cells], 'arm': [a for _, a in cells]},
+    schema={'scenario': pl.String, 'arm': pl.String},
+  )
+
+
+def test_cut_cells_follow_the_runs_present():
+  scope = [(s, arm) for arm, scenarios in table.SCOPE.items() for s in scenarios]
+  assert len(scope) == 7 * 6 + 2 + 1
+  assert table.cut_cells(_cells(scope)) == []
+  assert table.cut_lines(_cells(scope))[0].startswith('Cut (spec §4 order): none.')
+
+  without = [cell for cell in scope if cell not in {('d', 'A2'), ('f', 'A6'), ('b', 'A5B')}]
+  assert table.cut_cells(_cells(without)) == [('b', 'A5B'), ('d', 'A2'), ('f', 'A6')]
+  assert table.cut_lines(_cells(without)) == [
+    'Cut (spec §4 order): (b) A5B, (d) A2, (f) A6. These cells are in scope but have no rows.'
+  ]
+  # Out-of-scope cells present in the runs do not hide a cut, and are never called cut.
+  assert table.cut_cells(_cells([*without, ('c', 'A5')])) == table.cut_cells(_cells(without))
+  assert table.missing_reason('e', 'A5') == 'not run (spec §8.1: A5 on (a) and (b) only)'
+  assert table.missing_reason('f', 'A0') == 'cut (spec §4 order)'
 
 
 def test_run_summaries_rejects_a_cell_in_two_runs():
