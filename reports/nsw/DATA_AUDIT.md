@@ -30,6 +30,7 @@ Page citations: NBER w6586 and w6829 print no page number on their table pages, 
 | Dehejia and Wahba (2002), NBER w6829 (the post-*ReStat* version) | `nber.org/system/files/working_papers/w6829/w6829.pdf` | Read: note 5 (p. 11), text p. 15, Tables 1–3 (PDF pp. 25, 27, 28) |
 | Dehejia (2005), reply, *J. Econometrics* 125, 355–364 | `users.nber.org/~rdehejia/papers/practical_pscore.pdf` | Read pp. 355–361. Searched pp. 362–364 for earnings timing |
 | *National Supported Work Evaluation Study, 1975–1979: User Guide*, Mathematica Policy Research and Social and Scientific Systems, MDRC 1981 original, ICPSR 7865 PDF of October 2004 | `specs/pdfs/07865-User_guide.pdf` (an 82-page scan with noisy OCR) | Read (printed p. = PDF p. − 10 for the main text) |
+| Heckman, LaLonde and Smith (1999), "The Economics and Econometrics of Active Labor Market Programs", *Handbook of Labor Economics* 3A, ch. 31, pp. 1865–2097 | `specs/pdfs/HLE Chapter 31.pdf` (printed p. = PDF p. + 1864) | A survey, not a data description. Cited where used below |
 | LaLonde (1984), Princeton IRS Working Paper 183, "Evaluating the Econometric Evaluations of Training Programs with Experimental Data" | PDF in `specs/pdfs/` (a scan) | Read pp. 10, 38–43, 73–75 and Tables 2.3, 2.6, A-1 (cited as printed p. / PDF p.) |
 | Calonico and Smith (2017), *J. Labor Economics* 35(S1), S65–S97 | PDF in `specs/pdfs/` | Read. It covers the women's AFDC sample, not the male sample. Only the cost figure is cited from it |
 | Smith and Todd (2005), *J. Econometrics* 125, 305–353 | DOI `10.1016/j.jeconom.2004.04.011` | Read: S321–S325 (PDF pp. 17–21). Printed page = PDF page + 304 |
@@ -277,6 +278,9 @@ Could the missing men differ by arm?
 - **Response.** Treated men in the program may have been easier to find than controls. If so, complete 1978 earnings would be more common among the treated (*assumption*). The 72% against 68% completion figures above fit this direction.
 - **The January 1978 rule.** Only treated men can be "in Supported Work". If LaLonde dropped those men with no matching rule for controls, the arms differ by a selection after assignment (*assumption*). The dropped men would be late assignees with long program stays. This is the first thing to check in LaLonde's text.
 
+- **Attrition level.** Heckman, LaLonde and Smith (1999, p. 1912 / PDF 48) say attrition by the 18-month follow-up was 10% for adult women and over 30% for male participants (*confirmed* that the chapter says so).
+- **Design.** The chapter (pp. 1905–06 / PDF 41–42) describes 9 to 18 months of guaranteed work, 10 sites, four target groups, and a third party who randomly assigns half of the qualified applicants. It quotes Hollister et al. (1984) for the eligibility rules (p. 1932 note / PDF 68): adult women on AFDC for 30 of the last 36 months with a youngest child aged 6 or older, and youth aged 17 to 20 without a high school diploma and out of school for 6 months. One baseline and up to four follow-up surveys were used (p. 1993 / PDF 129) (*confirmed*).
+
 Any of these could also explain part of the Q4 imbalance.
 
 ## Q6. Cost per trainee for the non-AFDC groups
@@ -285,7 +289,9 @@ Any of these could also explain part of the Q4 imbalance.
 
 - LaLonde (p. 605, PDF p. 3, and note 6) says the program cost "$9,100 per AFDC participant and approximately $6,800 for the other target group trainees", in 1982 dollars (*confirmed*). The $6,800 and its dollar year are both *confirmed*. Spec §6.4 uses the same figure, so the spec is consistent with LaLonde.
 - Calonico and Smith (2017), S68 (PDF p. 5), Section II, give about $14,000 per participant in direct operating costs, in 1997 dollars (*confirmed*). Their sample is women. The figure counts only direct operating costs and uses another dollar year. It is **not** a substitute for LaLonde's figure.
-- The User Guide gives no program cost. It points to Kemper, Long and Thornton (1980) for benefit-cost (its Appendix A). That report is the candidate primary source for the cost. The $6,800 stays sourced to LaLonde (1986) p. 605 alone.
+- The User Guide gives no program cost. It points to Kemper, Long and Thornton (1980) for benefit-cost (its Appendix A).
+- Heckman, LaLonde and Smith (1999), Table 18 (p. 2046 / PDF 182), give NSW operating costs of $13,850 per treatment for female welfare applicants and recipients, in 1997 dollars (*confirmed*). The table covers women only. It agrees with Calonico and Smith's roughly $14,000 in 1997 dollars, since the population and dollar year are the same (*estimate*). It gives no male or non-AFDC cost, and neither the $6,800 nor the $9,100 is in the chapter. Table 19 (pp. 2049–50) uses 1978 dollars. The footnote on p. 2047 (PDF 183) names Kemper et al. (1981), Tables IV.1 (p. 100), IV.2 (p. 106) and IV.6 (p. 121). The reference list also has Kemper, Long and Thornton (1984), "A benefit-cost analysis of the supported work experiment".
+- The $6,800 rests on LaLonde (1986) p. 605 alone. An independent check needs Kemper et al. (1981) or Kemper, Long and Thornton (1984).
 
 The margin δ (spec §8.2) can use $6,800 in 1982 dollars. The choice of δ stays with Lowell at G1.
 
@@ -307,10 +313,12 @@ The margin δ (spec §8.2) can use $6,800 in 1982 dollars. The choice of δ stay
 
 - The nominal Social Security taxable maxima for 1974 and 1975 (*confirm*). Check `ssa.gov/oact/cola/cbb.html`.
 - The men's fill rule for partial calendar years of 1975 earnings (*assumption*). The 1984 paper states it for women only (fn 11), and the User Guide does not state it.
-- The cost report, Kemper, Long and Thornton (1980), as a primary source for the $6,800. Low priority, since the 1986 paper is the source.
+- A PDF of Kemper et al. (1981) or Kemper, Long and Thornton (1984), for an independent check of the $6,800. Low priority, since the 1986 paper is the source.
 - The CPI-W index values. The audit checked only CPI-U ratios.
 - The three enrollment-end dates (June or July 1977, and the March or April 1975 start). Low priority.
 - DW (1999), *JASA* Table 1 matches w6586 in all 36 cells, and Table 2 prints 633, 712 and 1,155 in column (1) of Panels B and C (p. 1056, PDF p. 5), matching w6586. Table 3 of the *JASA* version was not compared.
+
+The Heckman, LaLonde and Smith (1999) chapter does not hold enrollment dates, baseline history length, interview timing, calendar versus experimental time, DW or its sample rule, the Social Security maximum, the PSID-1 and CPS-SSA-1 definitions, or the deflator (searched). It closes none of the open items on those, so nobody needs to search it again.
 
 PDFs of all papers are in `specs/pdfs/` (untracked).
 
