@@ -30,3 +30,14 @@ A3 did not run.
 |---|---|---|---|---|---|
 | a | 200 | 1.0233 | 59 | 303.2864 | 0 |
 | b | 200 | 1.0196 | 58 | 328.3427 | 0 |
+
+## A5 two-part model on scenario (b) (plan Task 18, Step 5)
+
+The full table, header and diagnostics are in `a5_two_part_b.md` (arm `A5B`, 200 replications, the same seed, so A5B replication r pairs with A5's replication r above). Both models use sampler settings 500 warmup, 500 samples, 2 chains. The two-part priors are the implementer's choice and wait for Lowell's sign-off (Checkpoint L4).
+
+| scenario | arm | n_reps | bias | mc_se_bias | sd | mean_se | coverage | mc_se_coverage | worst_rhat | reps_rhat_over_1.01 | lowest_bulk_ess | divergences |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| b | A5 (linear) | 200 | 2.0092 | 0.0283 | 0.4042 | 0.5127 | 0.0100 | 0.0070 | 1.0196 | 58 | 328.3 | 0 |
+| b | A5B (two-part) | 200 | 0.0521 | 0.0214 | 0.3035 | 0.2462 | 0.9700 | 0.0121 | 1.0347 | 103 | 249.6 | 0 |
+
+*Estimate*s in $1,000s. A5B's bias is within 2.5 MC SE of zero. Its mean SE (0.246) is below its SD (0.304), so its intervals are narrow on average, while the coverage (0.970) is above nominal. A5B's R-hat exceeds 1.01 in 103 of 200 replications (worst 1.035), more than A5's 58.
