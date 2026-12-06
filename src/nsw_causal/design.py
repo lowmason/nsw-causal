@@ -6,6 +6,8 @@
 from dataclasses import dataclass
 from typing import Literal
 
+from nsw_causal.a5 import A5Priors
+
 Q2Case = Literal['default', 're75_post', 're74_post']
 
 # Q2 decision (Lowell, 2026-12-6): default
@@ -95,3 +97,6 @@ def config_for(case: Q2Case) -> DesignConfig:
 
 
 CONFIG = config_for(Q2_DECISION)
+
+# A5 priors (Lowell, Checkpoint L2, 2026-12-06): memo section 4, set P1b, in $1,000s.
+A5_PRIORS = A5Priors(beta_scale=2.5, intercept_loc=13.65, intercept_scale=9.0, sigma_scale=10.0)
