@@ -169,22 +169,51 @@ def region_stability(a: Region, b: Region) -> int:
   return int(joined.filter(pl.col('kept').ne(pl.col('kept_b'))).height)
 
 
+LOGIT_ATOL = 1e-8  # converged: one more Newton step moves no fitted log-odds by more than this
+NEWTON_STEPS = 10  # cap on the steps that finish the BFGS solve
+
+
+class LogisticConvergenceError(RuntimeError):
+  """The logistic fit found no maximum-likelihood estimate, for example under separation."""
+
+
+def _newton_step(x: np.ndarray, y: np.ndarray, beta: np.ndarray) -> np.ndarray:
+  p = expit(x @ beta)
+  hessian = (x * (p * (1.0 - p))[:, None]).T @ x
+  return np.linalg.solve(hessian, x.T @ (p - y))
+
+
 def fit_logistic(x: np.ndarray, y: np.ndarray) -> np.ndarray:
   """Maximum-likelihood logistic coefficients for a design matrix `x` and 0/1 response `y`.
 
   BFGS on the negative log-likelihood with its analytic gradient, in SciPy float64 (JAX stays
-  at float32). `x` carries its own intercept column.
+  at float32), then up to NEWTON_STEPS Newton steps. With squared earnings terms in the
+  thousands, BFGS can stop on precision loss at the optimum, short of its gradient tolerance, so
+  its own flag is not the test. The fit has converged when one more Newton step would move no
+  fitted log-odds by more than LOGIT_ATOL. Otherwise it raises LogisticConvergenceError.
+  `x` carries its own intercept column.
   """
+  x = np.asarray(x, dtype=np.float64)
   y = np.asarray(y, dtype=np.float64)
 
   def objective(beta: np.ndarray) -> tuple[float, np.ndarray]:
     eta = x @ beta
     return float(np.sum(np.logaddexp(0.0, eta) - y * eta)), x.T @ (expit(eta) - y)
 
-  result = minimize(objective, np.zeros(x.shape[1]), jac=True, method='BFGS')
-  if not result.success:
-    raise RuntimeError(f'logistic fit did not converge: {result.message}')
-  return result.x
+  beta = minimize(objective, np.zeros(x.shape[1]), jac=True, method='BFGS').x
+  for _ in range(NEWTON_STEPS + 1):
+    try:
+      step = _newton_step(x, y, beta)
+    except np.linalg.LinAlgError as error:
+      raise LogisticConvergenceError(f'logistic fit has a singular Hessian: {error}') from error
+    if not np.all(np.isfinite(step)):
+      break
+    if np.max(np.abs(x @ step)) <= LOGIT_ATOL:
+      return beta
+    beta = beta - step
+  raise LogisticConvergenceError(
+    f'logistic fit did not converge: log-odds still move after {NEWTON_STEPS} Newton steps'
+  )
 
 
 def fit_membership_logistic(frame: pl.DataFrame, terms: Sequence[str]) -> np.ndarray:
