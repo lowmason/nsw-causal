@@ -11,6 +11,8 @@ from scipy.special import expit
 from scipy.stats import norm, spearmanr
 
 from nsw_causal import trim
+from nsw_causal.basis import phi
+from nsw_causal.design import PHI_TERMS
 from nsw_causal.nsw import SAMPLE_DTYPE
 from nsw_causal.trim import (
   BART_COVARIATES,
@@ -305,6 +307,62 @@ def test_logistic_fit_matches_known_coefficients():
   coef, *_ = np.linalg.lstsq(x, np.log(p / (1 - p)), rcond=None)
   np.testing.assert_allclose(coef, truth, atol=0.1)
   assert not jax.config.jax_enable_x64
+
+
+def _dollar_scale_frame(rng, n):
+  """CPS-like covariates in dollars: phi's squared terms reach the thousands."""
+  age = rng.integers(16, 56, n).astype(float)
+  educ = rng.integers(0, 19, n).astype(float)
+  zero74 = rng.uniform(size=n) < 0.15
+  zero75 = rng.uniform(size=n) < 0.15
+  re74 = np.where(zero74, 0.0, np.minimum(rng.lognormal(np.log(12_000), 0.7, n), 35_000))
+  re75 = np.where(zero75, 0.0, np.minimum(rng.lognormal(np.log(12_000), 0.7, n), 25_000))
+  return pl.DataFrame(
+    {
+      'age': age,
+      'educ': educ,
+      'black': rng.binomial(1, 0.15, n),
+      'hisp': rng.binomial(1, 0.07, n),
+      'married': rng.binomial(1, 0.65, n),
+      'nodegree': (educ < 12).astype(np.int64),
+      're74': re74,
+      're75': re75,
+      'u74': zero74.astype(np.int64),
+      'u75': zero75.astype(np.int64),
+    }
+  )
+
+
+# Intercept, then PHI_TERMS order: membership falls with age, schooling and earnings.
+DOLLAR_SCALE_GAMMA = np.array(
+  [-1.0, -0.05, 0, -0.15, 0, 2.5, 1.0, -1.0, 0.5, -0.10, -0.10, 0, 0, 0.5, 0.5]
+)
+
+
+@pytest.mark.parametrize('seed', [1, 3, 4, 5, 6, 7])
+def test_logistic_fit_converges_with_squared_dollar_terms(seed):
+  # BFGS alone stops on "precision loss" here, short of its gradient tolerance, though it sits
+  # at the optimum. The fit must finish the solve and return the MLE, not raise.
+  rng = np.random.default_rng(seed)
+  x = phi(_dollar_scale_frame(rng, 16_000), PHI_TERMS)
+  s = rng.binomial(1, expit(x @ DOLLAR_SCALE_GAMMA))
+  beta = trim.fit_logistic(x, s)
+  p = expit(x @ beta)
+  # The MLE's score is zero. Scaled by each column's total size, it is at rounding level.
+  score = x.T @ (s - p)
+  assert np.max(np.abs(score) / np.abs(x).sum(axis=0)) < 1e-10
+  # One more Newton step moves no fitted log-odds by more than 1e-8.
+  hessian = (x * (p * (1 - p))[:, None]).T @ x
+  assert np.max(np.abs(x @ np.linalg.solve(hessian, score))) < 1e-8
+
+
+def test_logistic_fit_raises_a_named_error_without_an_mle():
+  # Perfect separation: the likelihood rises forever, so no finite MLE exists.
+  x = np.column_stack([np.ones(200), np.linspace(-1.0, 1.0, 200)])
+  s = (x[:, 1] > 0).astype(float)
+  with pytest.raises(trim.LogisticConvergenceError):
+    trim.fit_logistic(x, s)
+  assert issubclass(trim.LogisticConvergenceError, RuntimeError)
 
 
 def test_logistic_region_applies_the_same_rules():
