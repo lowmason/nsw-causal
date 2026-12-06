@@ -13,10 +13,10 @@ from scipy.special import expit
 from scipy.stats import norm
 
 import nsw_causal.simrun as simrun
-from nsw_causal.arms import ArmFit
+from nsw_causal.arms import ArmFit, a2_odds, a6_cdid, att, att_a6
 from nsw_causal.basis import phi
 from nsw_causal.calibrate import CalibrationError
-from nsw_causal.design import PHI_TERMS
+from nsw_causal.design import CONFIG, PHI_TERMS
 from nsw_causal.nsw import SAMPLE_DTYPE
 from nsw_causal.simrun import (
   A5Settings,
@@ -521,3 +521,113 @@ def test_pilot_projection_scales_time_per_unit(frame3000):
     expected = (row['startup_s'] + row['seconds_per_unit'] * row['planned_units']) / 3600
     assert row['projected_hours'] == pytest.approx(expected)
   assert table.get_column('planned_units').to_list() == [4000, 400, 200 * 100]
+
+
+# --- A6 and scenario (g) ------------------------------------------------------------------
+
+
+def _phi_d(frame: pl.DataFrame) -> np.ndarray:
+  return phi(frame, CONFIG.phi_d_terms)
+
+
+def test_a6_cdid_shapes_and_se_match_att(frame3000):
+  s = SCENARIOS['a'].draw(frame3000, _rng(1)).s
+  basis = _phi_d(frame3000)
+  dy = _rng(2).normal(size=frame3000.height)
+  fit = a6_cdid(basis[s], basis[~s], dy[~s])
+  odds = a2_odds(basis[s], basis[~s], dy[~s])
+  assert fit.arm == 'A6'
+  assert fit.weights.shape == (int((~s).sum()),)
+  assert fit.weights.sum() == pytest.approx(1.0)
+  np.testing.assert_allclose(fit.weights, odds.weights)
+  assert fit.control_mean == pytest.approx(fit.weights @ dy[~s])
+  estimate, se = att_a6(dy[s], fit)
+  assert (estimate, se) == att(dy[s], fit)
+  assert estimate == pytest.approx(dy[s].mean() - fit.control_mean)
+  assert se > 0
+
+
+def test_a6_unbiased_under_parallel_trends(frame3000):
+  # Members sit 4 ($1,000s) above comparison men in both years: a stable level gap that no
+  # covariate explains. DeltaY(0) does not depend on S, so A6 differences it out. A2 weights on
+  # the same phi_D and keeps the gap.
+  basis = _phi_d(frame3000)
+  effect = tau(frame3000)
+  a6_errors, a2_errors = [], []
+  for k in range(100):
+    rng = _rng(k)
+    s = SCENARIOS['a'].draw(frame3000, rng).s
+    re75 = basis @ np.r_[1.0, np.zeros(basis.shape[1] - 1)] + 4.0 * s + rng.normal(0, 2, s.size)
+    y0 = re75 + 0.5 * basis[:, 1] / 10 + rng.normal(0, 3, s.size)
+    y = y0 + effect * s
+    truth = effect[s].mean()
+    fit = a6_cdid(basis[s], basis[~s], (y - re75)[~s])
+    a6_errors.append(att_a6((y - re75)[s], fit)[0] - truth)
+    a2_errors.append(att(y[s], a2_odds(basis[s], basis[~s], y[~s]))[0] - truth)
+  a6_errors, a2_errors = np.array(a6_errors), np.array(a2_errors)
+  assert abs(a6_errors.mean()) < 3 * a6_errors.std(ddof=1) / np.sqrt(a6_errors.size)
+  assert a2_errors.mean() > 3.0
+
+
+def test_scenario_g_biases_a6_upward(frame3000):
+  df = run_scenario('g', frame3000, 200, SEED, ['A6'])
+  row = summarize(df).row(0, named=True)
+  assert row['n_failed'] == 0
+  assert row['bias'] > 0
+  assert row['bias'] > 3 * row['mc_se_bias']
+
+
+def test_scenario_g_form_matches_memo(frame3000):
+  re75 = frame3000.get_column('re75').to_numpy()
+  data = SCENARIOS['g'].draw(frame3000, _rng(11))
+  assert data.re75_obs is not None
+  drop = (re75 - data.re75_obs) / 1000
+  assert (data.re75_obs >= 0).all()
+  assert (drop >= -1e-9).all()
+  assert (drop <= re75 / 1000 + 1e-9).all()
+  assert (drop[re75 == 0] == 0).all()
+  # d = min(xi, RE75), xi ~ Exponential(mean 2.0): E[d] = 2 (1 - exp(-RE75 / 2)) per row
+  # before membership. Membership tilts only a small share of rows, so the pooled mean matches.
+  expected = 2.0 * (1.0 - np.exp(-re75 / 1000 / 2.0))
+  drops = np.mean(
+    [(re75 - SCENARIOS['g'].draw(frame3000, _rng(k)).re75_obs) / 1000 for k in range(40)], axis=0
+  )
+  assert drops.mean() == pytest.approx(expected.mean(), rel=0.03)
+  # Membership: log-odds rise 0.5 per $1,000 of drop, given phi on the unshocked covariates.
+  x, ds, members = [], [], []
+  for k in range(30):
+    draw = SCENARIOS['g'].draw(frame3000, _rng(100 + k))
+    x.append(_phi(frame3000))
+    ds.append((re75 - draw.re75_obs) / 1000)
+    members.append(draw.s)
+  design = np.column_stack([np.vstack(x), np.concatenate(ds)])
+  beta = fit_logistic(design, np.concatenate(members).astype(float))
+  assert beta[-1] == pytest.approx(0.5, abs=0.1)
+  # The shock is absent from 1978: Y(0) is (a)'s linear form on the unshocked covariates.
+  s_pool, y0_pool = _pooled_draws(frame3000, 'g', 20)
+  residual = y0_pool - np.tile(_phi(frame3000), (20, 1)) @ MEMO_BETA
+  assert abs(residual.mean()) < 0.1
+  assert residual.std() == pytest.approx(5.0, abs=0.1)
+  counts = [int(SCENARIOS['g'].draw(frame3000, _rng(k)).s.sum()) for k in range(30)]
+  assert abs(np.mean(counts) - 445) < 15
+
+
+def test_scenario_g_analyst_sees_the_shocked_record(frame3000):
+  data = SCENARIOS['g'].draw(frame3000, _rng(3))
+  seen = analyst_frame(frame3000, data)
+  np.testing.assert_allclose(seen.get_column('re75').to_numpy(), data.re75_obs)
+  # The truth is the ATT, tau on the unshocked rows; other scenarios carry no shock.
+  assert data.truth['att'] == pytest.approx(tau(frame3000)[data.s].mean())
+  assert SCENARIOS['a'].draw(frame3000, _rng(3)).re75_obs is None
+
+
+def test_a6_runner_uses_dy_from_the_analysts_re75(frame3000):
+  seed = np.random.SeedSequence(5)
+  data, rep = simrun.draw_replicate('g', frame3000, seed)
+  result = simrun.ARMS['A6'](rep, A5Settings())
+  re75_t = rep.frame_t.get_column('re75').to_numpy() / 1000
+  re75_c = rep.frame_c.get_column('re75').to_numpy() / 1000
+  basis = _phi_d(rep.frame_t), _phi_d(rep.frame_c)
+  fit = a6_cdid(basis[0], basis[1], rep.y_c - re75_c)
+  assert (result.estimate, result.se) == att_a6(rep.y_t - re75_t, fit)
+  assert data.truth['att'] > 0

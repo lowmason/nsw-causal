@@ -39,14 +39,16 @@ from nsw_causal.arms import (
   a2_odds,
   a3_calibration,
   a4_augmented,
+  a6_cdid,
   att,
+  att_a6,
 )
 from nsw_causal.basis import phi
 from nsw_causal.bootstrap import percentile_ci, stratified_bootstrap
 from nsw_causal.calibrate import CalibrationError
 from nsw_causal.design import A5_PRIORS, CONFIG
 from nsw_causal.nsw import REPO_ROOT
-from nsw_causal.simulate import SCENARIOS, SimData
+from nsw_causal.simulate import EARNINGS_SCALE, SCENARIOS, SimData
 from nsw_causal.trim import LogisticConvergenceError
 
 Z95 = float(norm.ppf(0.975))
@@ -172,8 +174,22 @@ def _run_a5(rep: Replicate, settings: A5Settings) -> ArmResult:
   return ArmResult(estimate, float(att_draws.std(ddof=1)), dict(fit.diagnostics))
 
 
+def _run_a6(rep: Replicate, settings: A5Settings) -> ArmResult:
+  """A6: DeltaY = outcome - the analyst's RE75 ($1,000s), weights from A2 on phi_D.
+
+  Under scenario (g) the frames hold the shocked RE75, so DeltaY = Y - RE75^s.
+  """
+  if CONFIG.phi_d_terms is None:
+    raise RuntimeError('A6 needs CONFIG.phi_d_terms; the Q2 decision dropped it')
+  dy_t = rep.y_t - rep.frame_t.get_column('re75').to_numpy() / EARNINGS_SCALE
+  dy_c = rep.y_c - rep.frame_c.get_column('re75').to_numpy() / EARNINGS_SCALE
+  fit = a6_cdid(phi(rep.frame_t, CONFIG.phi_d_terms), phi(rep.frame_c, CONFIG.phi_d_terms), dy_c)
+  estimate, se = att_a6(dy_t, fit)
+  return ArmResult(estimate, se, {})
+
+
 ArmRunner = Callable[[Replicate, A5Settings], ArmResult]
-# Task 17 adds 'A6'. A runner reads what it needs from the Replicate.
+# A runner reads what it needs from the Replicate.
 ARMS: dict[str, ArmRunner] = {
   'A0': _run_a0,
   'A1': _run_a1,
@@ -181,6 +197,7 @@ ARMS: dict[str, ArmRunner] = {
   'A3': _run_a3,
   'A4': _run_a4,
   'A5': _run_a5,
+  'A6': _run_a6,
 }
 
 SCHEMA: dict[str, pl.DataType] = {

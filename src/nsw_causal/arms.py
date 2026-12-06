@@ -1,4 +1,4 @@
-"""Estimator arms A0-A4 for E[Y(0) | S = 1] from comparison units (spec §7.4).
+"""Estimator arms A0-A4 and A6 for E[Y(0) | S = 1] from comparison units (spec §7.4).
 
 Each arm takes NumPy arrays: `phi_t` and `phi_c` from `nsw_causal.basis.phi` (intercept first,
 earnings in $1,000s) and the comparison outcomes `y_c`. `att` subtracts the control mean from
@@ -127,6 +127,25 @@ def att(y_t: np.ndarray, fit: ArmFit) -> tuple[float, float]:
   estimate = float(y_t.mean() - fit.control_mean)
   se = float(np.sqrt(y_t.var(ddof=1) / y_t.size + fit.se_if**2))
   return estimate, se
+
+
+def a6_cdid(phi_d_t: np.ndarray, phi_d_c: np.ndarray, dy_c: np.ndarray) -> ArmFit:
+  """A6: conditional difference-in-differences (spec §7.4).
+
+  The outcome is the change score DeltaY = outcome - RE75, in $1,000s. The weights are A2's odds
+  weights on phi_D, the basis without RE75 terms (`CONFIG.phi_d_terms`), and `control_mean` is
+  their weighted mean of DeltaY over comparison units. The SE treats the weights as known.
+  """
+  fit = a2_odds(phi_d_t, phi_d_c, dy_c)
+  return ArmFit('A6', fit.control_mean, fit.weights, fit.se_if, fit.info)
+
+
+def att_a6(dy_t: np.ndarray, fit: ArmFit) -> tuple[float, float]:
+  """(estimate, SE) for A6: treated mean DeltaY minus the weighted comparison mean of DeltaY.
+
+  The SE is that of `att`: the treated DeltaY sampling variance plus the influence-function SE.
+  """
+  return att(dy_t, fit)
 
 
 def kish_ess(w: np.ndarray) -> float:
