@@ -343,3 +343,5 @@ Carried into G1 (the audit's findings, not decisions):
 
 1. The `nodegree` imbalance (z = −3.11, p = 0.033, flagged by DW) goes into the G1 threat table. No extra analysis is run now.
 2. RE75 and arm A6 stay. The DW sample rule goes into the G1 threat table row and into D1 and D6. Late-assigned men enter only with RE74 = 0, which pulls their RE75 down and may push A6 up.
+
+Q2 decision (Lowell, 2026-12-6): default
