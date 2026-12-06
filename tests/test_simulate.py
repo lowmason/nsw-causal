@@ -13,6 +13,7 @@ from scipy.special import expit
 from scipy.stats import norm
 
 import nsw_causal.simrun as simrun
+import nsw_causal.simulate as simulate
 from nsw_causal.arms import ArmFit, a2_odds, a6_cdid, att, att_a6
 from nsw_causal.basis import phi
 from nsw_causal.calibrate import CalibrationError
@@ -660,3 +661,69 @@ def test_a6_runner_uses_dy_from_the_analysts_re75(frame3000):
   fit = a6_cdid(basis[0], basis[1], rep.y_c - re75_c)
   assert (result.estimate, result.se) == att_a6(rep.y_t - re75_t, fit)
   assert data.truth['att'] > 0
+
+
+# --- Scenarios (d) and (f) ------------------------------------------------------------------
+
+D_TERMS = ('age', 'age2', 'educ', 'black', 'hisp', 'married', 'nodegree')
+
+
+def _d_extras(frame: pl.DataFrame) -> np.ndarray:
+  """log(1 + RE74), log(1 + RE75) in $1,000s, and AE = (age - 30)(educ - 11)."""
+  f = frame.select(pl.col('age', 'educ', 're74', 're75').cast(pl.Float64)).to_numpy()
+  return np.column_stack(
+    [np.log1p(f[:, 2] / 1000.0), np.log1p(f[:, 3] / 1000.0), (f[:, 0] - 30.0) * (f[:, 1] - 11.0)]
+  )
+
+
+def test_scenario_d_form_matches_memo(frame3000):
+  d = phi(frame3000, D_TERMS)
+  extras = _d_extras(frame3000)
+  u = frame3000.select(pl.col('u74', 'u75').cast(pl.Float64)).to_numpy()
+  s, y0 = _pooled_draws(frame3000, 'd', 20)
+  # Y(0): beta_D' D + 1.5 log(1 + RE74) + 2.5 log(1 + RE75) + 0.01 AE + N(0, 5^2)
+  beta_d = np.array([1.0, 0.15, -0.002, 0.25, -1.0, -0.5, 1.0, -0.5])
+  residual = y0 - np.tile(d @ beta_d + extras @ np.array([1.5, 2.5, 0.01]), 20)
+  assert abs(residual.mean()) < 0.05
+  assert residual.std() == pytest.approx(5.0, abs=0.05)
+  # Membership: gamma_D, 0.5 u74, 0.5 u75, -0.4 log(1 + RE74), -0.4 log(1 + RE75), 0.02 AE.
+  design = np.tile(np.column_stack([d, u, extras]), (20, 1))
+  coef = fit_logistic(design, s)
+  for index, value in [(4, 2.5), (5, 1.0), (6, -1.0), (7, 0.5)]:  # black, hisp, married, nodegree
+    assert coef[index] == pytest.approx(value, abs=0.3)
+  assert coef[8] == pytest.approx(0.5, abs=0.3)  # u74
+  assert coef[9] == pytest.approx(0.5, abs=0.3)  # u75
+  assert coef[10] == pytest.approx(-0.4, abs=0.15)  # log(1 + RE74)
+  assert coef[11] == pytest.approx(-0.4, abs=0.15)  # log(1 + RE75)
+  assert coef[12] == pytest.approx(0.02, abs=0.01)  # AE
+  counts = [int(SCENARIOS['d'].draw(frame3000, _rng(k)).s.sum()) for k in range(30)]
+  assert abs(np.mean(counts) - 445) < 15
+
+
+def test_scenario_d_both_models_misspecified(frame3000):
+  df = run_scenario('d', frame3000, 150, SEED, ['A1', 'A2', 'A4'])
+  rows = {r['arm']: r for r in summarize(df).iter_rows(named=True)}
+  for arm in ('A1', 'A2'):  # each nuisance model alone is biased
+    assert abs(rows[arm]['bias']) > 3 * rows[arm]['mc_se_bias'], arm
+  # As Kang and Schafer show, A4 (both models wrong) does no better than either one alone.
+  assert abs(rows['A4']['bias']) >= min(abs(rows['A1']['bias']), abs(rows['A2']['bias']))
+
+
+def test_scenario_f_ceiling_applied_to_comparison_only(frame3000, monkeypatch):
+  assert simulate.CEILING_C78 == 26.2
+  monkeypatch.setattr(simulate, 'CEILING_C78', 5.0)  # low, so that the cap binds in the fixture
+  data = SCENARIOS['f'].draw(frame3000, _rng(21))
+  same = SCENARIOS['a'].draw(frame3000, _rng(21))  # (f) is (a) with a ceiling on the record
+  np.testing.assert_array_equal(data.s, same.s)
+  np.testing.assert_allclose(data.y0, same.y0)
+  np.testing.assert_allclose(data.y1, same.y1)
+  assert (data.y0[~data.s] > 5.0).any()
+  np.testing.assert_allclose(data.y_obs_c, np.minimum(data.y0[~data.s], 5.0))
+  assert data.y_obs_c.max() <= 5.0
+  # Members are not capped: the recorded treated outcomes are y1, and some exceed the ceiling.
+  _, replicate = simrun.draw_replicate('f', frame3000, np.random.SeedSequence(3))
+  assert replicate.y_c.max() <= 5.0
+  assert replicate.y_t.max() > 5.0
+  # The truth is still the ATT of the uncapped effect over members.
+  assert data.truth['att'] == pytest.approx(tau(frame3000)[data.s].mean())
+  assert data.truth == same.truth
