@@ -8,10 +8,15 @@ from scipy.special import logsumexp, softmax
 
 FALLBACK_ORDER = ('re75_2', 're74_2', 'educ2', 'age2')
 BALANCE_ATOL = 1e-6
+NEWTON_STEPS = 5  # cap: an infeasible target still ends in None, never a non-balancing answer
 
 
 class CalibrationError(RuntimeError):
   """No calibration weights exist for the terms left after every fallback drop."""
+
+
+def _balance_error(w: np.ndarray, phi_c: np.ndarray, target: np.ndarray) -> float:
+  return float(np.max(np.abs(w @ phi_c - target)))
 
 
 def _dual(lam: np.ndarray, x: np.ndarray) -> float:
@@ -55,7 +60,17 @@ def entropy_balance(phi_c: np.ndarray, target: np.ndarray, tol: float = 1e-8) ->
       tol=tol,
       options={'maxiter': 500},
     )
-  w = softmax(xs @ result.x)
-  if not np.all(np.isfinite(w)) or np.max(np.abs(w @ phi_c - target)) > BALANCE_ATOL:
+  lam = result.x
+  w = softmax(xs @ lam)
+  for _ in range(NEWTON_STEPS):  # finish the solve: the solver's tol bounds the scaled gradient
+    if _balance_error(w, phi_c, target) <= BALANCE_ATOL:
+      break
+    try:
+      step = np.linalg.solve(_hess(lam, xs), _grad(lam, xs))
+    except np.linalg.LinAlgError:
+      return None
+    lam = lam - step
+    w = softmax(xs @ lam)
+  if not np.all(np.isfinite(w)) or _balance_error(w, phi_c, target) > BALANCE_ATOL:
     return None
   return w
