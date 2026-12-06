@@ -1,0 +1,74 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this repository is
+
+Lowell's causal-inference project: the NSW benchmark. The question: without the experiment, would covariate adjustment on non-experimental comparison samples (CPS-SSA-1 primary, PSID-1 replication) have recovered the National Supported Work program's effect on 1978 earnings, and would the analyst have known whether to trust it? The randomized arm supplies a benchmark, so the project scores its own non-experimental answer.
+
+`specs/nsw-benchmark-spec.md` (version 1, approved by Lowell 2026-12-05) is the source of truth for the design, estimands, estimator arms (A0–A6), simulation scenarios (a)–(g), verdict rules and gates. Cite its sections (§) instead of restating them. Where this file and the spec disagree, the spec wins. Other files:
+
+- `specs/nsw-refrences.md`: the project's reference list. Keep the spelling.
+- `reports/nsw/causal-design.md`: the causal design review (identification status, draft DAG, candidate designs). It seeds the G1 diagram and threat table.
+
+## Roles (spec §4, "Division of labor")
+
+- **Claude builds:** all code and tests, the simulation runs, the diagnostics, and first drafts of `DATA_AUDIT.md`, `DESIGN_MEMO.md` (including D1–D6), `REPORT.md`, the one-page brief and the README.
+- **Lowell directs:** every design decision, review and sign-off at the end of each gate before the next starts, the predictions in the memo (written before the simulation runs), and the blinded statement (written before the benchmark is opened).
+- Never draft the predictions or the blinded statement. They record what Lowell expected and believed, and are worthless if anyone else writes them.
+- Comment before editing any file Lowell has written, and keep the original.
+- The README carries the credit line from spec §4 near the top, and the report repeats it.
+- Do not add the project's origin, alternative projects or intended audience to any tracked file.
+- Do not volunteer, fetch or quote Imbens and Xu's LDW results or their tutorial chapter 2 numbers before gate G5.
+
+## Blinding rules (hard constraints)
+
+The outcome lock is an honor system (spec §6.4, §8.3). The raw files stay readable, so these rules bind Claude as the builder, not only the code:
+
+- Never `cat`, `head`, profile or summarize `data/raw/nsw/*.txt`. The files have no header and column 10 is `re78`, the outcome, so any row dump exposes it. Inspect covariates only through the loader. SHA-256 digests and line counts are fine; they print no values.
+- No output of any kind that contains `re78` before `reports/nsw/DESIGN_FREEZE.md` exists (gate G3). This covers tables in `data/processed/nsw/` and any dataframe printed by a script or notebook, not only the raw files.
+- The Imbens–Xu repository (`github.com/xuyiqing/lalonde`) and tutorial hold the same outcomes and their results. Before G5, use the repository only to compare digests or row counts, and only when Lowell asks.
+- No `re78` for the experimental controls (`nswre74_control.txt`) before `reports/nsw/BLINDED_STATEMENT.md` exists and is committed.
+- `scripts/nsw_g0_reproduce.py` checks the published `re78` figures and prints only pass or fail for each. RE78 zero counts and ceiling checks wait until G3.
+- Every loader call that returns outcomes appends a line to `reports/nsw/ACCESS_LOG.md`.
+- After G3, every design change is logged in `reports/nsw/DEVIATIONS.md` with its timing relative to the unblinding steps, and its results are labeled exploratory.
+
+## Commands
+
+The project uses uv with the `uv_build` backend. Package `nsw_causal`, Python pinned to 3.13 (`.python-version`, `requires-python = ">=3.13,<3.14"`).
+
+- `uv sync`: create or update the environment.
+- `uv run nsw-causal`: run the stub entry point.
+
+No dependencies, dev tools, tests or ruff configuration are declared yet. G0 adds the dependencies in spec §4 and locks them in `uv.lock`. Once pytest and ruff are dev dependencies:
+
+- `uv run pytest`. One test: `uv run pytest tests/test_file.py::test_name`
+- `uv run ruff format --check .` and `uv run ruff check .`
+
+## Planned layout (spec §6.2, §10)
+
+- `data/raw/nsw/`: the four Dehejia files, unchanged, with SHA-256 digests recorded at download. Source `https://users.nber.org/~rdehejia/data/`; the pages show upper-case names, so check that lower-case URLs resolve. Whether code can reach that host is untested.
+- `data/processed/nsw/`: derived tables.
+- `src/nsw_causal/nsw.py`: the withholding loader. Estimators and simulator also live in `src/nsw_causal/`.
+- `scripts/nsw_g0_reproduce.py`: the pass/fail check above.
+- `notebooks/nsw_0N_*.py`: notebooks as percent-format `.py` scripts.
+- `reports/nsw/`: `DATA_AUDIT.md`, `DESIGN_MEMO.md`, `DESIGN_FREEZE.md`, `ACCESS_LOG.md`, `BLINDED_STATEMENT.md`, `REPORT.md`, `DEVIATIONS.md`.
+
+Gates: G0 data, audit, loader, tests → G1 design memo → G2 estimators and simulation, predictions scored → G3 design freeze and tagged commit → G4 placebo, estimates, sensitivity, blinded statement → G5 benchmark, PSID-1 run, report, brief, README. The unblinding order inside G3–G5 is spec §8.3. Commits that the loader's locks rely on must be on `main`.
+
+## Conventions
+
+- Label every number or fact *closed form*, *simulated truth*, *estimate* or *assumption*. Mark a fact taken from a secondary copy, a tool summary or memory as *confirm*; checking it is an audit task.
+- Same-population rule: within any contrast, the estimate, the benchmark and the bias use the same trimmed region (R, or R_P for the placebo). Never compare numbers with different target populations.
+- Style: ruff, two-space indentation, single quotes, Polars method-style expressions (`.eq()`, `.sub()`), lazy queries where natural. No tooling enforces this yet.
+- Polars 2.x runs lazy queries on the streaming engine. Row order after `group_by`, joins and `unpivot` is not guaranteed, so sort explicitly.
+- NumPyro code uses `jax.random.key`, not the legacy `PRNGKey`.
+- ArviZ 1.x has a different API from 0.x. Read its documentation before writing arm A5.
+- BART trimming uses `bartz` (`mc_gbart(type='pbart')`), with `stochtree` as the fallback. `bartz` refuses to run with `jax_enable_x64` on, so fit BART in a step that leaves x64 off (spec §4).
+- Seeds are explicit and recorded. Commands, package versions and data digests are recorded from actual runs.
+
+## Where the work stands
+
+The spec is version 1, approved 2026-12-05, with no open questions (§11). Nothing is built: no data downloaded, no code beyond the `uv init` stub. Deadline: Sunday 6 December 2026, with the cut order in spec §4 if time runs short.
+
+Next step: `writing-plans` in a fresh session, for gates G0–G3 only, ending at `DESIGN_FREEZE.md` and its tag. Plan G4–G5 after the freeze, because they depend on choices fixed at G3 (c and q, A2 or A3 as primary, whether audit Q2 drops RE75 and A6). Lowell's tasks are checkpoints in the plan, not agent tasks.
