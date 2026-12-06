@@ -7,7 +7,7 @@ phi (spec §7.2). The covariate frame keeps earnings in dollars, so every earnin
 
 Each replication keeps the real covariate rows and draws membership S and the potential outcomes
 anew. The draws read only the ten covariates: the loader's `s`, `a`, `sample` and `row` columns
-are never used. Scenarios (d), (f) and (g) belong to later tasks. Each adds one `Scenario` to
+are never used. Scenarios (d) and (f) belong to later tasks. Each adds one `Scenario` to
 `SCENARIOS`; a shocked RE75 travels in `SimData.re75_obs`.
 """
 
@@ -102,6 +102,10 @@ SIGMA_V = 0.8  # SD of the log amount
 BLACK_RE74 = 0.10  # x black x RE74 ($1,000s)
 AGE_U75 = -0.05  # x (age - AGE_CENTER) x u75
 AGE_CENTER = 25.0
+
+# Scenario (g): a transitory shock to RE75 ($1,000s) that raises the log-odds of membership.
+SHOCK_MEAN = 2.0  # xi ~ Exponential, mean $2,000
+SHOCK_LOGIT = 0.5  # log-odds of membership per $1,000 of drop
 
 # Scenario (e): U ~ N(0, 1), independent of X, for each man in each replication.
 U_OUTCOME = 2.0  # $1,000s of Y(0) per SD of U
@@ -255,11 +259,27 @@ def _draw_e(frame: pl.DataFrame, rng: np.random.Generator) -> SimData:
   return _sim_data(frame, s, _linear_y0(x, rng) + U_OUTCOME * u)
 
 
+def _draw_g(frame: pl.DataFrame, rng: np.random.Generator) -> SimData:
+  """(g): a transitory shock xi ~ Exponential(mean 2.0, $1,000s) to RE75, gone by 1978.
+
+  RE75 shocked = max(0, RE75 - xi), drop d = min(xi, RE75). Y(0) is (a)'s form on the unshocked
+  covariates. Log-odds are (a)'s plus 0.5 d. The analyst sees only the shocked RE75, which
+  travels in `re75_obs` (dollars). Draw order: xi, then S (alpha solved after xi), then noise.
+  """
+  x = _phi(frame)
+  re75 = _columns(frame, 're75')[:, 0]
+  xi = rng.exponential(SHOCK_MEAN, frame.height)
+  drop = np.minimum(xi, re75)
+  s = _members(_gamma_index(x) + SHOCK_LOGIT * drop, rng)
+  return _sim_data(frame, s, _linear_y0(x, rng), re75_obs=(re75 - drop) * EARNINGS_SCALE)
+
+
 SCENARIOS: dict[str, Scenario] = {
   'a': Scenario('a', _draw_a),
   'b': Scenario('b', _draw_b),
   'c': Scenario('c', _draw_c),
   'e': Scenario('e', _draw_e),
+  'g': Scenario('g', _draw_g),
 }
 
 # Figures the memo states for the 16,437 real rows (*estimate*s from covariates only).
