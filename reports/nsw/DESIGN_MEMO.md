@@ -1,0 +1,536 @@
+# NSW benchmark: design memo
+
+**Status.** Claude's first draft, 2026-12-06. It covers items 1 to 3 of spec §7.1: the causal diagram, the threat table and the derivations D1 to D6. It adds the A6 note under D3 and the sensitivity derivation. Items 4 and 5 belong to Lowell, and their sections hold prompts only. Task 10 of the plan adds the draft scenario forms and the A5 prior candidates. Lowell reviews the memo at Checkpoints L2 and L3, his review points in the plan.
+
+**Sources.** `specs/nsw-benchmark-spec.md` (version 1) is the source of truth. The memo cites its sections (§) instead of restating them. It builds on `reports/nsw/causal-design.md` and on `reports/nsw/DATA_AUDIT.md`, called "the audit" below. It uses covariate results only. No outcome column was read for it, and it quotes no published 1978-earnings figure.
+
+**Q2 decision.** Lowell chose `default` at Checkpoint L1 (the audit's last line). So `CONFIG` in `src/nsw_causal/design.py` is `config_for('default')`:
+
+- `phi_terms`: the 14 terms of spec §7.2 (§1.4 below).
+- `phi_d_terms`, A6's basis $\phi_D$: `phi_terms` without `re75`, `re75_2` and `u75`.
+- `bart_covariates`: `age, educ, black, hisp, married, nodegree, re74, re75, u74, u75`.
+- Placebo: outcome `re75`, on a region $R_P$ built from `bart_covariates` without `re75` and `u75`.
+- A6 and simulation scenario (g): enabled.
+- Sensitivity calibration terms: `re75, re75_2, u75`.
+
+**Labels.** The memo uses the audit's labels. A fact carried from the audit keeps the audit's label.
+
+- *closed form*: follows exactly from a definition, or from a derivation in this memo.
+- *estimate*: computed from the data files (covariates only), or printed in a paper.
+- *assumption*: a claim that no data or primary text settles. Every arrow of the diagram is one.
+- *confirmed*: read in a primary text during the audit. The audit gives the page.
+- *confirm*: from a secondary source, a tool summary or memory. Checking it is still open.
+- *simulated truth*: not used before gate G2.
+
+**Notation.**
+
+- $S = 1$ for a man in the NSW sample: the 445 men of the Dehejia–Wahba (DW) subsample, 185 treated and 260 controls (*estimate*s, audit Q1). $S = 0$ for a comparison man, from CPS-SSA-1 or, in the replication, PSID-1.
+- $A = 1$ for assignment to the NSW treatment arm. Comparison men have $A = 0$.
+- $X$ for the recorded pre-program covariates, and $\phi(X)$ for the basis (§7.2).
+- $Y$ for recorded 1978 earnings. $Y(1)$ and $Y(0)$ are its potential values with and without assignment.
+- $R$ for the retained region (§7.2). $\nu_R = E[Y(0) \mid S = 1, X \in R]$ is the NSW men's untreated mean on $R$.
+- $\mu_0(x) = E[Y \mid X = x, S = 0]$, the comparison men's regression of earnings on covariates.
+- $e(x) = P(S = 1 \mid X = x)$, the membership probability, and $o(x) = e(x)/\{1 - e(x)\}$, the membership odds.
+- $F_1$ and $F_0$ for the covariate laws of NSW men and of comparison men on $R$. $E_1$ and $E_0$ are expectations over these two groups.
+- Arms (§7.4): A0, unweighted comparison mean. A1, linear standardization. A2, odds weighting. A3, calibration weighting. A4, augmented weighting. A5, posterior standardization. A6, conditional difference-in-differences (DiD). A0 to A5 are the levels arms.
+- ATT: the average effect on the treated men.
+- $\hat b$: an arm's estimate minus the experimental benchmark (D3). **Sign convention:** $b > 0$ means the arm's ATT estimate sits above the benchmark. Equivalently, the arm's reconstructed control mean sits below the experimental control mean. A mechanism can move either side of that gap.
+
+## 1. Causal diagram
+
+### 1.1 Graph
+
+The graph extends the draft in `causal-design.md` §3. It adds M, the assignment month. It splits the comparison-sample rule into its CPS and PSID forms. It keeps DW's rule K and the observation node O on the NSW side. Solid arrows are claimed. Dashed arrows are disputed or unknown. Every arrow is an *assumption*. Time runs left to right: D, U, L and H before 1976, then S, M, K and the comparison-sample rules, then A, then 1978.
+
+```mermaid
+flowchart LR
+  D["D: demographics at baseline<br/>age, education, Black, Hispanic,<br/>married, nodegree"]
+  U["U: unmeasured eligibility traits<br/>target group, motivation, health"]
+  L["L: local labor market"]
+  H["H: true earnings history<br/>1974 and 1975"]
+  S["S: in the NSW sample<br/>applied, screened eligible,<br/>assigned Jan 1976 to Jul 1977"]
+  M["M: assignment month<br/>NSW men only, not in the files"]
+  Hm["H*: recorded RE74, RE75, u74, u75<br/>clock and source depend on S and M"]
+  K["K: DW subsample rule<br/>kept if assigned Jan to Apr 1976<br/>or if RE74 = 0"]
+  CC["C_CPS: CPS-SSA-1 rule<br/>in labor force in March 1976,<br/>1975 income caps, age 55 or under"]
+  CP["C_PSID: PSID-1 rule<br/>male head in panel 1975 to 1978,<br/>under 55, not retired in 1975"]
+  A["A: assigned to NSW<br/>lottery within S = 1"]
+  Y["Y: true 1978 earnings"]
+  Ym["Y*: recorded 1978 earnings<br/>NSW interviews, CPS Social Security<br/>records with a ceiling, PSID survey"]
+  Obs["O: 1978 earnings observed<br/>NSW men only"]
+
+  D --> H
+  U --> H
+  L --> H
+  D --> S
+  U --> S
+  L --> S
+  H --> S
+  D --> Y
+  U --> Y
+  L --> Y
+  H --> Y
+  U -.-> M
+  L -.-> M
+  M -.-> Y
+  S --> A
+  A --> Y
+  H --> Hm
+  S --> Hm
+  M --> Hm
+  S --> K
+  M --> K
+  Hm --> K
+  D --> CC
+  H --> CC
+  U -.-> CC
+  L -.-> CC
+  D --> CP
+  H -.-> CP
+  U -.-> CP
+  L -.-> CP
+  Y -.-> CP
+  Y --> Ym
+  S --> Ym
+  M --> Obs
+  A -.-> Obs
+  Y -.-> Obs
+  U -.-> Obs
+```
+
+How to read it:
+
+- The graph covers one comparison sample at a time. In the CPS-SSA-1 analysis, $S = 0$ means $C_{\text{CPS}} = 1$. In the PSID-1 analysis, it means $C_{\text{PSID}} = 1$.
+- NSW men enter the analysis only with $K = 1$ and $O = 1$. So the analysis conditions on both by sampling, and on the comparison rule too.
+- H is true earnings history. H\* is what the files record. The two differ by source and, for NSW men, by assignment month (audit Q2).
+- M can move 1978 earnings: time since a pre-program dip, and the calendar timing of the program, differ by assignment month. The arrow is dashed because its size is unknown.
+- Interference between men cannot be drawn on a graph of one man. Threat row 9 covers it.
+
+### 1.2 Missing arrows
+
+One rule covers most absent arrows: no arrow runs from a later node to an earlier one. $C_{\text{PSID}}$ is settled only in 1978, so $Y \to C_{\text{PSID}}$ keeps the rule. The table gives the substantive exclusions.
+
+| Missing arrow | Claim behind it | Status |
+|---|---|---|
+| D, U, L, H, H\*, M, K → A | Within the NSW sample, a lottery set A. Nothing about a man, his site or his assignment month moved his odds of the treatment arm. | *assumption* that the lottery ran as designed. Assignment month is balanced: means 18.49 and 17.86 months, z ≈ 1.25 (*estimate*s, audit Q4). Joint balance fails at p = 0.033 (*estimate*), mostly through `nodegree` (threat row 14) |
+| A → H, A → H\* | RE74 and RE75 end before each man's own assignment month, under every reading of their clock. So assignment cannot change them. | Windows *confirmed* (audit Q2). No anticipation of a lottery not yet held: *assumption* |
+| A → K | DW's rule uses only M and recorded RE74, both fixed before assignment. It applies the same way in both arms. | Rule *confirmed* (Smith and Todd 2005, S323, audit Q2). Arm-blind use: *assumption* (audit Q4) |
+| S → Y, except through A | Losing the NSW lottery does not by itself change 1978 earnings. Then the controls' "no NSW" and the comparison men's "no NSW" give the same 1978 earnings to men alike in D, H, U and L (§1.3). This is part of D1's exchangeability. The rest is that U and L act on Y mostly through H (§1.4). | *assumption*. Threat row 8 |
+| A, S → $C_{\text{CPS}}$, $C_{\text{PSID}}$ | The comparison samples are national surveys drawn without reference to NSW. Applying to NSW did not change a man's chance of being in them. | *assumption* |
+| $C_{\text{CPS}}$, $C_{\text{PSID}}$ → Y | Being in a survey sample does not change a man's earnings. | *assumption* |
+| U, L → H\* and U, L → Y\* | Recording error depends on true earnings, the source and the clock. It does not depend on the man's traits or his local market. | *assumption* |
+| H\* → Y | A record does not cause earnings. H\* matters for adjustment only as a proxy for H. | *assumption* |
+
+The graph draws only the arrows into M and O that bear on a threat. Others, such as D → M, are not claimed absent. M is not recorded and O is a sampling rule, so neither changes the adjustment set (*assumption*).
+
+### 1.3 What "no NSW" means
+
+Spec §6.1 asks the memo to say what "no NSW" means for each group.
+
+- **Experimental controls.** They applied, were screened eligible, and lost the lottery. "No NSW" means they were refused the offer. They could still look for other work or programs (*assumption*: the files record no other services).
+- **CPS-SSA-1 men.** They never applied. "No NSW" is the path they actually took from 1976 to 1978, starting in the labor force in March 1976, with whatever work, training or public programs they found (*assumption*, no service data).
+- **PSID-1 men.** They never applied. "No NSW" is their actual path as male household heads who stayed in the panel to 1978 (*assumption*, no service data).
+
+D1 treats these three conditions as one potential outcome $Y(0)$. That holds only if the three give the same mean 1978 earnings to men alike on the graph's other parents of Y (*assumption*, threat row 8). The benchmark scores NSW against the first condition. Each comparison arm scores it against the second or the third. So a gap $b$ can come from the versions of "no NSW" as well as from confounding.
+
+### 1.4 Adjustment set
+
+**The set.** Under `CONFIG.phi_terms`, $\phi(X)$ holds an intercept and 14 terms: `age, age2, educ, educ2, black, hisp, married, nodegree, re74, re75, re74_2, re75_2, u74, u75`. Earnings enter in \$1,000s (§7.2). In the graph, that is D and H\*. The squared terms add functional form, not new variables.
+
+**By structure.** The back-door paths from S to Y run through D, H, U and L.
+
+- Conditioning on D blocks S ← D → Y.
+- H is not recorded. Conditioning on H\* blocks S ← H → Y only as far as H\* pins down H. It also opens S → H\* ← H → Y, because H\* is a collider: its recording rule depends on S and M. These two effects together are D1's measurement condition.
+- The paths through U and L stay open, except where they run through H. So the adjustment works only if U and L act on 1978 earnings mostly through earnings history. That is the bet the benchmark scores (`causal-design.md` §3). No data in the files can test it (*assumption*).
+- The comparison-sample rules, K and O are fixed by sampling. No choice of covariates undoes them (threat rows 10 to 13).
+
+**By timing.** Every term is fixed before each man's own assignment. D is recorded at baseline. RE74 and RE75 end before each man's assignment month (*confirmed*, audit Q2). So no term is a descendant of A, and none is a mediator or a post-treatment collider. In the terms of Cinelli, Forney and Pearl (2024), they are good controls (*assumption*, resting on the graph). No recorded pre-program variable is left out. Site, target group and assignment month are not in the public files (*confirmed*, audit Q2).
+
+**A6's basis $\phi_D$.** `CONFIG.phi_d_terms` drops `re75`, `re75_2` and `u75`. If RE75 stayed in the conditioning set, A6 would not be a second design. With RE75 a function of X,
+
+$$
+E[\Delta Y(0) \mid X, S = 1] - E[\Delta Y(0) \mid X, S = 0] = E[Y(0) \mid X, S = 1] - E[Y(0) \mid X, S = 0],
+$$
+
+because RE75 comes out of each conditional mean (linearity of conditional expectation). A6's assumption would then be D1's (*closed form*).
+
+**The placebo's basis.** RE75 is the placebo outcome, and spec §7.2 names $R_P$ but not the placebo's basis. Two of the RE75 terms must leave it, and one is a choice.
+
+- `re75` must leave. A1 and A3 balance $\phi$ exactly (D4), so the placebo contrast would be zero by construction (*closed form*).
+- `re75_2` must leave. Earnings are never negative (*estimate*, audit Q1), so `re75_2` determines RE75. Conditioning on it would make (EP) of D6 hold trivially, and the placebo would test nothing (*closed form*).
+- `u75` is a choice. It does not determine RE75, but it is a function of the placebo outcome, so keeping it conditions the placebo on part of its own outcome. Dropping it matches $R_P$'s BART covariates, which leave out `u75` (§7.2).
+
+This draft uses $\phi$ without all three terms, the same terms as $\phi_D$. Section 4 asks Lowell to confirm the `u75` choice.
+
+### 1.5 The `re74_post` case
+
+Task 8's `config_for` has a third case, `re74_post`, for RE74 found to include months after a man's assignment. In that case `phi_terms` keeps RE74, because the spec's checkpoint rule (§6.4) drops only the placebo then. But RE74 would then be partly a descendant of A, which makes it a bad control. Conditioning on it would block part of the effect and open paths such as A → RE74 ← U → Y (Cinelli, Forney and Pearl 2024). RE74 would also enter the BART trimming model, so R would depend on a post-treatment variable.
+
+Under the `default` decision this case is not in force. The audit found that every man's RE74 window ends before his own assignment (*confirmed*, audit Q2). The question stays flagged for Lowell to rule on at Checkpoint L2.
+
+## 2. Threat table
+
+The direction column uses the sign of $b$ (D3). $b > 0$ means the arm's ATT estimate sits above the benchmark. "Unsigned" means the structure does not fix the sign. Each sign is the mechanism's own contribution, read from the graph and the audit. None is a prediction of what an estimate or a simulation will show. Those predictions are Lowell's (section 5).
+
+| # | Mechanism | Bias direction | Design element or check |
+|---|---|---|---|
+| 1 | **Unmeasured selection into NSW.** U (target group, motivation, health) raises the odds of applying and passing the screen. It also moves 1978 earnings. | Unsigned. If U is mostly disadvantage, comparison men with the same X earn more, so $b < 0$. If U is mostly motivation, $b > 0$ (*assumption* for each). | Not testable in the files. The sensitivity model (after D6) gives Λ\* and, after unblinding, Λ_b. Scenario (e). A6 removes the part of U that acts as a stable level gap. The benchmark scores the rest through $\hat b$ |
+| 2 | **Transitory low earnings before entry.** NSW screened on recent unemployment (§5.1). The pages read state the screen for AFDC women and for youth only (audit Q5), so for men it is *confirm*. A man's RE75 can then sit below his usual level and recover by 1978 without the program. | A6: $b > 0$ if the dip is real (*assumption*, the spec's own expectation, §5.1). Levels arms: unsigned. Their sign depends on how 1978 earnings relate to recorded RE75. | Scenario (g). A6's pre-trend check, RE75 − RE74 on $R_P$ (§8.2). The placebo (D6). The primary arm's $\hat b$ set beside A6's (§10, "Done means" item 3a) |
+| 3 | **Local labor markets.** NSW ran at ten sites (*confirmed*, audit Q5). The comparison samples are national. | Unsigned. If NSW sites' 1978 markets were weaker than the comparison men's at the same X, $b < 0$ (*assumption*). A gap that is stable from 1975 to 1978 cancels in A6. A gap that changes does not. | The files hold no site or region. A6 for stable gaps. Sensitivity model. D6, story 1 |
+| 4 | **Earnings recorded differently by source, in the outcome.** NSW earnings come from MDRC interviews that LaLonde converted to calendar years (*confirmed*, audit Q2). CPS-SSA-1 uses Social Security records and PSID-1 a household survey (*confirmed*, audit Q1 and Q3). | Unsigned. A gap $\delta_S$ in mean recorded earnings, given true earnings, enters $b$ one for one (D1, *closed form*). | A6 cancels a gap that is the same in 1975 and 1978 within each source. Even NSW's two years use different instruments: RE75 comes from the baseline interview and 1978 earnings from follow-ups (*confirmed*, audit Q2 and Q5). No other check |
+| 5 | **Pre-program earnings on different clocks.** For NSW men, RE74 covers months 13 to 24 before assignment. For comparison men, it is calendar 1974 (*confirmed*, audit Q2). RE75 is calendar 1975 in every source (*confirmed* for NSW, *confirm* for CPS and PSID). Late-1977 assignees have part of 1975 outside their two-year look-back, filled by a rule stated only for women (audit Q2, *assumption* for men). | Unsigned for the levels arms. One recorded value can stand for different calendar months, and for different recency of zero earnings, in the two samples. A6 carries the RE74 mismatch in $\phi_D$. | D1 states the condition. Balance on $\phi$ cannot detect it, because the mismatch sits inside the balanced variables. Sensitivity model |
+| 6 | **Social Security ceiling in CPS earnings.** CPS-1 RE74 and RE75 are top-coded at \$25,862.32 and \$25,243.55, with 3,052 and 3,007 men at the cap, about 19% (*estimate*s, audit Q3). CPS-SSA earnings are capped at the Social Security maximum (*confirmed*, LaLonde 1984, audit Q3), so the 1978 column is capped too. Whether the cap binds there is checked at G3 (§6.4). PSID-1 shows no ceiling mass (*estimate*, audit Q3). | Outcome: the cap lowers the recorded earnings of capped comparison men. The effect on a reconstructed control mean is their weight times the earnings cut off. Positive weights give $b > 0$. Negative weights, possible in A1 (D4), give $b < 0$ (*closed form*). Covariates: capped men sit far from NSW men and should carry little weight in R (*assumption*). | Count the capped CPS men in R and their weight share (design stage, §7.2). Scenario (f). The 1978 ceiling check at G3 |
+| 7 | **Overlap, structural against chance.** Structural: NSW men whose covariates no comparison man shares, even in the population. Chance: too few comparison men near an NSW man in this sample. | Unsigned. Trimming changes the target to $\tau_R$. That is not a bias while the estimate, the benchmark and $\hat b$ share R (§6.3). Inside R, thin overlap gives extreme weights (A2, A3) or extrapolation through negative weights (A1, D4). | BART posterior rule and second-seed refit (§7.2). Score calibration, the logistic region beside the BART region, and who is dropped. Kish effective sample size, largest weight share and A1's negative weights (§7.2) |
+| 8 | **What comparison men received instead.** Three versions of "no NSW" (§1.3). | Unsigned. If turned-away controls found other programs more often than comparison men at the same X, the controls' mean is higher and $b > 0$. If losing the lottery discouraged them, $b < 0$ (*assumption* for each). | None in the files. Stated as a limitation |
+| 9 | **Interference.** Treated men in work crews at ten sites may displace other workers, controls included. | If displacement lowers the controls' earnings, the benchmark's control mean is too low for the no-program $Y(0)$, so $\hat b < 0$. It biases $\tau_R$ itself, not only $b$. Likely small, since the crews were small against city labor markets (*assumption*, `causal-design.md` §2). | None. Stated as an assumption |
+| 10 | **Attrition from the experimental sample.** LaLonde kept men with at least three quarters of earnings observed in each of 1975 and 1978. He dropped men still in Supported Work in January 1978, a rule that can bind only treated men. Late-entering treated men were less likely to be kept than late-entering controls (*confirmed*, audit Q5). | Unsigned. It can break randomization within the 445, and it shifts the population that $\tau_R$ describes. | Joint balance test (audit Q4, row 14). Audit Q5, documentary only. The regression-adjusted benchmark beside the unadjusted one (§8.2) |
+| 11 | **DW's asymmetric sample rule.** Men assigned in January to April 1976 are all kept. Later assignees are kept only with zero RE74. For them, RE74's window overlaps calendar 1975 by 4 to 12 months. Rule *confirmed* (Smith and Todd 2005, S323), overlap *closed form* (audit Q2). | Benchmark: none in expectation, since the rule uses only pre-assignment facts in both arms (*assumption*, audit Q4). It narrows the population that $\tau_R$ describes. A6: $b > 0$, because the rule pulls late assignees' RE75 down and so raises their $\Delta Y$ (*assumption*, audit Q2). Placebo: if the rule binds, it pushes the placebo contrast negative (D6, *assumption*). Levels arms: unsigned. `u74` = 1 mixes cohort and zero earnings on the NSW side only. | D1 and D6 state the effect. A6's pre-trend check reduces to RE75 for late assignees (audit Q2). Among men with zero RE74, the shares with zero RE75 are 0.832 and 0.877 for treated men and controls, against 0.617 for CPS-1 and 0.753 for PSID-1 (*estimate*s, audit Q2). The data fit the rule's effect but do not prove it |
+| 12 | **Comparison-sample selection.** CPS-SSA-1 keeps men in the labor force in March 1976, with nominal 1975 own income under \$20,000 and household income under \$30,000. PSID-1 keeps male household heads present from 1975 to 1978 and not retired in 1975 (*confirmed*, audit Q1). | Unsigned. If attachment in March 1976, or staying in the PSID panel, tracks U or L, the kept men's $Y(0)$ given X differs from that of all men with that X. If attachment raises $Y(0)$, $b < 0$ (*assumption*). PSID continuity to 1978 selects on a fact from the outcome year. | Sensitivity model. The PSID-1 run (§8.4) applies the frozen design to a sample selected another way. Nothing tests it directly |
+| 13 | **Outcome observation.** NSW men without complete 1978 earnings were excluded (*confirmed*, audit Q5). At the 27-month interview, 72% of treated men and 68% of controls completed it (*confirmed*, audit Q5). | Unsigned. If low-earning controls were harder to find, the benchmark's control mean is too high for $\nu_R$, and $\hat b > 0$ (*assumption*). Treated outcomes cancel in $\hat b$ (D3). Selection among treated men still matters through the covariates it leaves. | Audit Q5. The User Guide's 18-month nonresponse study found no large systematic bias (*confirmed* that it says so, audit Q5). The regression-adjusted benchmark (§8.2) |
+| 14 | **Arm imbalance within the 445 on `nodegree`.** Treated men 0.708, controls 0.835, z = −3.11. Joint test: T² = 20.47, permutation p = 0.0327 (*estimate*s, audit Q4). DW flag the same gap (*confirmed*, audit Q4). LaLonde's full sample shows it too, 0.73 against 0.81 (*estimate*s, audit Q4). | By chance: no bias, more variance. By an exclusion after assignment (rows 10 and 13): an unsigned bias in the benchmark. In $\hat b$, a chance gap makes $\bar Y_C$ and the arm's estimate target slightly different covariate mixes. That term has mean zero over the lottery (D3). | The regression-adjusted benchmark beside the unadjusted one (§8.2). Whether it gets a larger role is Lowell's call (audit Q4, section 4). The stratified bootstrap carries a chance gap as variance (§7.4). Balance is checked again inside R at the design stage |
+| 15 | **Functional form of $\phi$.** The basis may miss the shape of $\mu_0$ or of the membership odds: mass at zero, curvature, interactions. | Unsigned, and specific to each arm. A1 needs $\mu_0$ linear in $\phi$. A2 needs log-odds linear in $\phi$. A3 and A4 need one of the two (D4, D5). | Balance outside $\phi$ (§7.2). Scenarios (b), (c) and (d). The spread among A1 to A5. Agreement among arms is not evidence for D1 (§7.4) |
+
+Notes on the rows:
+
+- Rows 1 to 13 follow spec §7.1 item 2, in order. Rows 12 and 13 are the two rows that `causal-design.md` §3 adds. The spec already lists them, so each appears once.
+- Row 14 is carried from the audit ("Carried into G1", item 1). Row 15 is added here.
+
+## 3. Derivations
+
+Each derivation names the assumption or rule behind every equality. All expectations are on $R$ unless stated, and the condition $X \in R$ is dropped from the notation.
+
+### D1. The untreated mean of NSW men from comparison data
+
+**Assumptions** (*assumption*s):
+
+- (C) Consistency: a man's recorded 1978 earnings equal $Y(a)$ for his assignment $a$, on one recording scale for all sources. Comparison men have $a = 0$.
+- (E0) $E[Y(0) \mid X, S = 1] = E[Y(0) \mid X, S = 0]$.
+- (P) $e(x) < 1$ wherever NSW men in $R$ have covariates $x$.
+
+**(a) Standardization.**
+
+$$
+\begin{aligned}
+\nu_R &= E\{E[Y(0) \mid X, S = 1] \mid S = 1\} && \text{iterated expectations}\\
+&= E\{E[Y(0) \mid X, S = 0] \mid S = 1\} && \text{(E0)}\\
+&= E\{\mu_0(X) \mid S = 1\} = \int \mu_0 \, dF_1 && \text{(C), with (P) so that } \mu_0 \text{ is defined on the NSW support}
+\end{aligned}
+$$
+
+**(b) Weighting.**
+
+$$
+\begin{aligned}
+\int \mu_0 \, dF_1 &= \int \mu_0 \, \frac{dF_1}{dF_0} \, dF_0 && \text{(P): } F_1 \text{ has a density with respect to } F_0\\
+\frac{dF_1}{dF_0}(x) &= \kappa \, o(x), \quad \kappa = \frac{P(S = 0)}{P(S = 1)} && \text{Bayes' rule}\\
+\nu_R &= \frac{E_0[o(X) \, Y]}{E_0[o(X)]} && \text{iterated expectations within } S = 0 \text{, then the identity with } Y \equiv 1 \text{ to remove } \kappa
+\end{aligned}
+$$
+
+That is A2's normalized odds weighting (*closed form*).
+
+**Halves not needed.**
+
+- Exchangeability: only for $Y(0)$, not for $Y(1)$. Only in mean, not in distribution. Only across $S$, on $R$. Nothing about the effect on comparison men is needed (§6.3).
+- Positivity: only $e(x) < 1$ on the NSW support. $e(x) > 0$ is not needed: comparison men unlike any NSW man get odds near zero.
+
+**What (C) and (E0) ask of the earnings records.**
+
+- *Outcome.* Suppose recorded earnings average true earnings plus a source gap, $E[Y^* \mid Y, X, S] = Y + \delta_S$. Then the identified quantity is off by $\delta_1 - \delta_0$ (*closed form*). The NSW interviews, the Social Security records with their ceiling, and the PSID survey differ (threat rows 4 and 6).
+- *Covariates.* (E0) conditions on recorded X. It can hold for true history H and fail for recorded H\*, when the recording rule differs by $S$ (§1.4). On these files:
+  - RE74 covers months 13 to 24 before assignment for NSW men, and calendar 1974 for comparison men (*confirmed*, audit Q2). The windows nearly match for January to April 1976 assignees and differ for later ones.
+  - `u74` = 1 partly marks the late cohort among NSW men, since DW's rule gives every late assignee zero RE74. Among comparison men it marks zero 1974 earnings only (audit Q2).
+  - RE75 is calendar 1975 in every source, so its clock aligns (*confirmed* for NSW, *confirm* for the others). Late-1977 assignees have part of 1975 outside their two-year look-back, filled by a rule stated only for women (audit Q2, *assumption* for men).
+  - DW's rule pulls late assignees' RE75 down (threat row 11). (E0) survives this if untreated 1978 earnings follow recorded RE75 the same way in both samples. It fails if the low RE75 understates a late assignee's usual earnings (*assumption*).
+
+So (E0) needs recorded X to carry the same information about untreated 1978 earnings in both sources.
+
+### D2. The experimental ATE and the observational ATT on R are one parameter
+
+**Assumptions** (*assumption*s):
+
+- (RA) Within the 445 men, $A \perp (Y(0), Y(1), X, M)$. The lottery made it so, provided K and O did not break it (threat rows 10, 11 and 13).
+- (BR) $R$ is a set of covariate values. A man's membership depends only on his X, through a rule fit without arm labels.
+
+$$
+\begin{aligned}
+\text{ATT}_R &= E[Y(1) - Y(0) \mid A = 1, X \in R]\\
+&= E[Y(1) - Y(0) \mid A = 1, S = 1, X \in R] && A = 1 \text{ only inside } S = 1\\
+&= E[Y(1) - Y(0) \mid S = 1, X \in R] = \tau_R && \text{(RA) and (BR)}
+\end{aligned}
+$$
+
+The last step holds because $\{X \in R\}$ is an event in X alone. The independence of A from $(Y(0), Y(1), X)$ survives conditioning on such an event (*closed form*). By the same step, treated men and controls in $R$ share one covariate law, $F_1$. So the odds of treated against comparison and the odds of NSW against comparison differ by a constant factor, which normalized weights remove (*closed form*).
+
+**Why the rule must be blind to arm labels.** If $R$ used A, the retained treated men and the retained controls would come from different covariate sets, $R_1$ and $R_0$. The benchmark $\bar Y_T - \bar Y_C$ would then compare two populations and estimate no single effect.
+
+**Why the trimming model uses all 445 NSW men.** A fitted BART score depends on the training rows. A fit on the 185 treated men alone would pull each treated man's score toward his own label. The 260 controls would be scored out of sample, without that pull. Treated men and controls with the same $x$ would then face different trimming odds, so $R$ would depend on A through the fit. A fit on all 445 uses the NSW rows without their arm labels. Permuting A among NSW men then leaves every score, and $R$, unchanged (*closed form*). The plan's Task 11 test `test_trim_blind_to_arm_labels` checks exactly this. A2's weight model differs on purpose. It is refit on retained treated and comparison men, to target the treated men's covariates (§7.4). It sets weights, not the population.
+
+### D3. The bias estimand
+
+Let $\bar Y_T$ and $\bar Y_C$ be the retained treated and retained control means on $R$. Let $\hat\nu$ be an arm's estimate of $\nu_R$, built from comparison outcomes and treated covariates.
+
+$$
+\begin{aligned}
+\hat\tau &= \bar Y_T - \hat\nu, \qquad \hat\tau^{\text{exp}} = \bar Y_T - \bar Y_C && \text{definitions (§7.4, §8.2)}\\
+\hat b &= \hat\tau - \hat\tau^{\text{exp}} = \bar Y_C - \hat\nu && \text{the same } \bar Y_T \text{ in both, by the same-population rule (§6.3)}
+\end{aligned}
+$$
+
+No treated outcome appears in $\hat b$ (*closed form*). Treated covariates do enter, through $\hat\nu$.
+
+**What it estimates.**
+
+$$
+\operatorname{plim} \hat b = E[Y(0) \mid A = 0, S = 1] - \operatorname{plim}\hat\nu = \nu_R - \operatorname{plim}\hat\nu =: b
+$$
+
+The first step uses the law of large numbers and (C) for the controls. The second uses (RA) and (BR) (*closed form*).
+
+**When it is zero.** $b = 0$ when both sides hold:
+
+- Benchmark side: (C), (RA) and (BR), so $\bar Y_C$ is consistent for $\nu_R$.
+- Arm side: D1's (C), (E0) and (P) on $R$, plus the arm's model. A1 needs $\mu_0$ linear in $\phi$. A2 needs the log-odds linear in $\phi$. A3 and A4 need one of the two (D4, D5). A0 needs (E0) with no covariates at all.
+
+For A1 and A3 under a linear $\mu_0$, more holds. Given all covariates, $E[\hat b] = \bar m_C - \bar m_T$, where $m(x) = E[Y(0) \mid X = x, S = 1]$ and the bars average over retained controls and treated men. That term has mean zero over the lottery, so $E[\hat b] = 0$ exactly (*closed form*). A chance imbalance such as threat row 14 moves $\hat b$ through this term.
+
+**Consequences for testing agreement.**
+
+1. Judge agreement on $\hat b$ and its own interval, from the same bootstrap replicates as the estimate and the benchmark (§7.4). Overlapping intervals for $\hat\tau$ and $\hat\tau^{\text{exp}}$ say little. Each carries the noise in treated outcomes, and that noise cancels in $\hat b$ (*closed form*).
+2. "Agrees" is an equivalence claim. It needs the 90% interval of $\hat b$ inside $[-\delta, \delta]$ (§8.2). A 95% interval that covers zero only fails to show disagreement.
+3. $\hat b$ compares two control means, so the experimental controls' outcomes alone settle it. That is why they stay locked until the blinded statement is committed (§8.3).
+4. $\hat b$ scores the whole package: (C), (E0), (P) and the arm's model. A small $\hat b$ can hide failures that offset each other.
+
+### A6 and D3
+
+$$
+\begin{aligned}
+\hat\tau_6 &= \overline{\Delta Y}_T - \textstyle\sum_j w_j \Delta Y_j, \quad \Delta Y = Y - \text{RE75} && \text{definition (§7.4), } w_j \text{ from A2's model on } \phi_D\\
+\hat b_6 &= \hat\tau_6 - \hat\tau^{\text{exp}} = \bar Y_C - \overline{\text{RE75}}_T - \textstyle\sum_j w_j \Delta Y_j && \text{algebra: } \bar Y_T \text{ cancels}
+\end{aligned}
+$$
+
+Treated 1978 outcomes cancel, as in D3. Treated RE75 stays, but it is a pre-program covariate (audit Q2), already visible at design time (*closed form*).
+
+**What it estimates.**
+
+$$
+b_6 = \nu_R - E[\text{RE75} \mid S = 1] - \operatorname{plim}\textstyle\sum_j w_j \Delta Y_j = E[\Delta Y(0) \mid S = 1] - \operatorname{plim}\textstyle\sum_j w_j \Delta Y_j
+$$
+
+The first step uses (RA): RE75 is fixed before assignment, so the treated men's mean RE75 estimates the NSW mean on $R$. The second uses RE75 = RE75(0), from no anticipation (*closed form* given these). $b_6 = 0$ under A6's assumption, $E[\Delta Y(0) \mid X, S = 1] = E[\Delta Y(0) \mid X, S = 0]$ with X in $\phi_D$ (§7.4). It also needs (P), (C) for both years, and A2's model on $\phi_D$.
+
+**A decomposition.** Add and subtract the controls' mean RE75:
+
+$$
+\hat b_6 = \Big(\bar Y_C - \overline{\text{RE75}}_C - \textstyle\sum_j w_j \Delta Y_j\Big) - \Big(\overline{\text{RE75}}_T - \overline{\text{RE75}}_C\Big).
+$$
+
+The first bracket is A6 scored against a change-score benchmark. The second is the arms' chance gap in RE75, with mean zero under (RA) (*closed form*). On all 445 men the gap is \$265: \$1,532 for treated men against \$1,267 for controls, z = 0.87 (*estimate*s, audit Q4). Inside $R$ it will differ. The stratified bootstrap carries it as variance (§7.4).
+
+### D4. Calibration weights
+
+**Setting.** There are $n$ comparison men on $R$, with base weights $d_j = 1/n$ and basis vectors $\phi_j = \phi(x_j)$, intercept first. $\bar\phi_T$ is the treated men's mean of $\phi$. The calibration constraint is (CAL): $\sum_j w_j \phi_j = \bar\phi_T$. Its intercept row makes the weights sum to one.
+
+**Kullback–Leibler divergence gives an exponential tilt.** Minimize $\sum_j w_j \log(w_j/d_j)$ under (CAL). The Lagrangian's stationarity condition is $\log(w_j/d_j) + 1 - \lambda^\top\phi_j = 0$. The objective is strictly convex, so this point is the minimum. Hence $w_j = d_j \exp(\lambda^\top\phi_j - 1)$. The intercept's multiplier absorbs the constant, so
+
+$$
+w_j = \frac{\exp(\tilde\lambda^\top\tilde\phi_j)}{\sum_k \exp(\tilde\lambda^\top\tilde\phi_k)},
+$$
+
+with $\tilde\phi$ the basis without its intercept (*closed form*). $\tilde\lambda$ minimizes the convex dual $\log\sum_k \exp(\tilde\lambda^\top\tilde\phi_k) - \tilde\lambda^\top\bar{\tilde\phi}_T$. A minimizer exists only if $\bar{\tilde\phi}_T$ lies strictly inside the convex hull of the comparison men's $\tilde\phi_j$. Otherwise the A3 fallback applies (§7.4). These weights are the odds of a logistic model whose log-odds are linear in $\tilde\phi$. A3 and A2 share that form. They differ only in how they choose $\tilde\lambda$: exact balance against maximum likelihood (*closed form*).
+
+**Linear standardization is a weighting estimator.** Let $\Phi$ be the $n \times p$ matrix with rows $\phi_j^\top$, its first column all ones. Least squares gives
+
+$$
+\hat\nu_{\text{A1}} = \bar\phi_T^\top (\Phi^\top\Phi)^{-1}\Phi^\top y = \textstyle\sum_j w_j y_j, \qquad w_j = \bar\phi_T^\top(\Phi^\top\Phi)^{-1}\phi_j .
+$$
+
+- *They sum to one.* The first column of $\Phi$ is $\mathbf 1$, so $\Phi^\top\mathbf 1 = \Phi^\top\Phi\, e_1$ and $\sum_j w_j = \bar\phi_T^\top e_1 = 1$.
+- *They balance the basis exactly.* $\sum_j w_j\phi_j^\top = \bar\phi_T^\top(\Phi^\top\Phi)^{-1}\Phi^\top\Phi = \bar\phi_T^\top$.
+- *They can be negative.* With one covariate $z$, $w_j = n^{-1}[1 + (\bar z_T - \bar z)(z_j - \bar z)/s^2]$, where $\bar z$ and $s^2$ are the comparison mean and variance. The weight is negative when $(\bar z_T - \bar z)(z_j - \bar z) < -s^2$ (*closed form*). Treated men's mean RE75 is \$1,532, against \$13,651 for CPS-1 (*estimate*s, audit Q1). So high-earning CPS men are where negative weights would appear (*assumption* until computed on $R$).
+
+**Raking and GREG.** In Deville and Särndal's calibration, weights minimize a distance from $d$ under (CAL), and take the form $w_j = d_j F(\lambda^\top\phi_j)$. The chi-square distance $\sum_j (w_j - d_j)^2/d_j$ gives $F(u) = 1 + u$, the weights of the generalized regression (GREG) estimator. Solving it gives $w_j = d_j + \phi_j^\top(\Phi^\top\Phi)^{-1}(\bar\phi_T - \bar\phi_0)$, with $\bar\phi_0$ the comparison mean of $\phi$. The intercept identity above reduces this to A1's $w_j$. So A1 is GREG (*closed form*). The Kullback–Leibler distance gives $F(u) = e^u$, which is raking. So A3 is raking to the treated means (*closed form*).
+
+**When each is unbiased or consistent.**
+
+- Surveys justify GREG and raking by design, because base weights are inverse inclusion probabilities. No sampling design links comparison men to NSW men, so that route is closed here. Each estimator needs D1 plus a model.
+- *Outcome model.* If $\mu_0(x) = \beta^\top\phi(x)$ on $R$, exact balance gives $E[\sum_j w_j y_j \mid \text{covariates}] = \beta^\top\bar\phi_T$, the treated mean of $\mu_0$. So A1 and A3 are unbiased given the covariates (*closed form*).
+- *Weight model.* If the odds $o(x)$ are log-linear in $\phi$, the normalized true odds solve the population form of (CAL). The dual has one minimizer, so A3 is consistent. A3 is therefore doubly robust (*closed form*, matching the abstract of Zhao and Percival 2017). A2 is consistent under the same logistic model, by maximum likelihood. A1 has a second route only if $dF_1/dF_0$ is linear in $\phi$. Such a density ratio can turn negative, so A1's outcome model is the route that matters (*closed form*).
+- Adding a linear outcome model to A3 changes nothing: $\bar\phi_T^\top\hat\beta + \sum_j w_j(y_j - \hat\beta^\top\phi_j) = \sum_j w_j y_j$ by exact balance (*closed form*). A3 is its own augmented estimator.
+
+### D5. The augmented estimator's bias is a product of two errors
+
+A4's control mean uses the outcome model $\hat m$ of A1 and the normalized weights $\hat w$ of A2:
+
+$$
+\hat\nu_4 = \frac{1}{n_T}\sum_{i \in T}\hat m(x_i) + \sum_j \hat w_j\{y_j - \hat m(x_j)\}.
+$$
+
+Let $\tilde m$ and $\tilde w$ be the limits of the two models, with $E_0[\tilde w] = 1$. Let $w^* = dF_1/dF_0$ be the true weight.
+
+$$
+\begin{aligned}
+\nu_4 &= E_1[\tilde m] + E_0[\tilde w\,(Y - \tilde m)] = E_1[\tilde m] + E_0[\tilde w\,(\mu_0 - \tilde m)] && \text{iterated expectations within } S = 0\\
+\nu_R &= E_1[\mu_0] && \text{D1(a)}\\
+b_4 = \nu_R - \nu_4 &= E_0[w^*(\mu_0 - \tilde m)] - E_0[\tilde w\,(\mu_0 - \tilde m)] = E_0[(w^* - \tilde w)(\mu_0 - \tilde m)] && E_1[g] = E_0[w^* g] \text{, change of measure as in D1(b)}
+\end{aligned}
+$$
+
+So $b_4$ is the mean product of the weight error and the outcome-model error. It is zero if either error is zero. By Cauchy–Schwarz in $L_2(F_0)$, $|b_4| \le \|w^* - \tilde w\|\,\|\mu_0 - \tilde m\|$ (*closed form*).
+
+**An exact case.** Take one binary covariate. Let $p_1$ and $p_0$ be the shares with $X = 1$ among NSW men and comparison men. Let $m_x = \mu_0(x)$, and $\tilde m_x$ the model's values. Normalized weights $\tilde w(1) = a_1$ and $\tilde w(0) = a_0$ give the comparison men a weighted share $\tilde p_1 = p_0 a_1$ with $X = 1$. The identity above, over two support points, gives
+
+$$
+b_4 = (p_1 - \tilde p_1)\,\big[(m_1 - m_0) - (\tilde m_1 - \tilde m_0)\big] \qquad (\textit{closed form}).
+$$
+
+The first factor is the weights' error in the share. The second is the model's error in the contrast. Either factor at zero removes the bias. A constant error in $\tilde m$ never matters.
+
+### D6. The placebo
+
+**Setup.** The outcome is RE75, on region $R_P$. The placebo covariates $X_P$ are D, RE74 and `u74`, in the basis $\phi$ without the RE75 terms (§1.4). The contrast is the retained treated men's mean RE75 minus the primary arm's reconstruction from comparison men.
+
+**The assumption under which it is zero** (*assumption*s):
+
+- (EP) $E[\text{RE75} \mid X_P, S = 1] = E[\text{RE75} \mid X_P, S = 0]$ on $R_P$.
+- Also (P) on $R_P$, the arm's model, and no effect of A on RE75. The last holds because RE75 ends before each man's assignment (audit Q2), given no anticipation.
+
+Then the placebo contrast is zero (*closed form*: D1 with RE75 in place of $Y(0)$). The experimental placebo, treated men against controls on $R_P$ (§8.3), is zero by (RA) alone.
+
+**How it differs from D1's assumption.**
+
+| | D1: (E0) | Placebo: (EP) |
+|---|---|---|
+| Outcome | Untreated 1978 earnings | 1975 earnings |
+| Conditioning | D, RE74, RE75 | D, RE74 |
+| Region | $R$ | $R_P$ |
+| Timing of the outcome | After the program | Before assignment |
+
+Neither implies the other. The two stories below show both directions (*closed form*, given each story).
+
+**Story 1: the placebo passes and D1 fails.** A local labor-market shock hits the NSW sites in 1977 and 1978 and spares the national samples. In 1975 nothing differs, so (EP) holds and the placebo passes. In 1978 the NSW men's untreated earnings fall below those of comparison men with the same X, so (E0) fails and $b < 0$. A6 fails too, because the gap is not stable over time.
+
+**Story 2: the placebo fails and D1 holds.** DW's rule keeps a man assigned after April 1976 only with zero earnings in months 13 to 24 before assignment. Those months overlap calendar 1975 by 4 to 12 months (audit Q2). So his RE75 is pulled toward zero. A comparison man with the same recorded RE74 faces no such rule. So, given $X_P$, NSW men's RE75 sits below the comparison prediction, and the placebo is negative if the rule binds. Now let untreated 1978 earnings depend on D and recorded RE75 the same way in both samples (*assumption*). (E0) conditions on RE75, so it holds, and D1 holds. The placebo fails for a reason that D1 does not involve. Screening on recent unemployment does the same, under the same assumption about 1978 earnings, if it lowers RE75 given RE74.
+
+**Two further notes.**
+
+- A6's pre-trend check uses RE75 − RE74 on $R_P$, with weights on $\phi_D$ without the RE74 terms (§8.2). For late assignees RE74 is zero by DW's rule, so the check reduces to their RE75 (audit Q2). It is exposed to story 2's mechanism.
+- RE75 was visible during the design, so the placebo is a pre-registered diagnostic, not a blinded test. A failed placebo does not reopen the design (§8.3).
+
+### Sensitivity model for odds weights
+
+**Status: *to check against the paper*.** Spec §9 adapts Zhao, Small and Bhattacharya (2019) to odds weights for the ATT. The derivation below is this memo's own, from the spec's statement. It has not been checked against the paper. The points to check close the section.
+
+**Sample and label.** This section uses the label of the primary arm's weight model: a retained treated man ($A = 1$) against a retained comparison man ($S = 0$), on $R$. The experimental controls are not in this sample, and the BART label plays no part. Write $\pi(x) = P(A = 1 \mid X = x)$ in this pooled sample, and $o(x) = \pi(x)/\{1 - \pi(x)\}$.
+
+**The primary arm as odds weighting.** The arm's control mean is $\hat\nu = \sum_j \hat o_j y_j / \sum_j \hat o_j$ over retained comparison men. For A2, $\hat o_j$ is the fitted logistic odds. For A3, $\hat o_j = \exp(\tilde\lambda^\top\tilde\phi_j)$, the implied odds of the tilt (D4). The derivation uses only that the weights are proportional to estimated odds, so it serves either choice of primary arm.
+
+**The model.** Let $\pi(x, y) = P(A = 1 \mid X = x, Y(0) = y)$, with odds $o(x, y)$, and let $h(x, y) = o(x, y)/o(x)$. The marginal sensitivity model (MSM) with parameter $\Lambda \ge 1$ is
+
+$$
+\Lambda^{-1} \le h(x, y) \le \Lambda \quad \text{for all } x, y. \qquad \text{(MSM)}
+$$
+
+- By Bayes' rule, $h(x, y) = f_1(y \mid x)/f_0(y \mid x)$, the ratio of the densities of $Y(0)$ given X for treated men and for comparison men (*closed form*). So Λ bounds how far the treated men's untreated earnings law, given X, can tilt away from the comparison men's. $\Lambda = 1$ is exchangeability of $Y(0)$ in distribution, given X.
+- Under (RA), the treated men and all NSW men share $f_1$, so $h$ is the same with either label (*closed form*).
+
+**Identification under the model.**
+
+$$
+\begin{aligned}
+\nu_R &= \int y \, dF(x, y \mid A = 1) = \int y \, \frac{dF(x, y \mid A = 1)}{dF(x, y \mid S = 0)} \, dF(x, y \mid S = 0) && \text{(RA), then positivity: } \pi(x, y) < 1\\
+\frac{dF(x, y \mid A = 1)}{dF(x, y \mid S = 0)} &= \kappa\, o(x, y) = \kappa\, o(x)\, h(x, y) && \text{Bayes' rule, definition of } h\\
+\nu_R &= \frac{E_0[o(X)\, h(X, Y)\, Y]}{E_0[o(X)\, h(X, Y)]} && \text{(C), and the identity with } Y \equiv 1 \text{ to remove } \kappa
+\end{aligned}
+$$
+
+This is *closed form*. With $h \equiv 1$ it is D1(b).
+
+**Bounds on the control mean.** Replace $h$ by free multipliers $h_j \in [\Lambda^{-1}, \Lambda]$:
+
+$$
+\hat\nu(h) = \frac{\sum_j \hat o_j h_j y_j}{\sum_j \hat o_j h_j}, \qquad \hat\nu^+(\Lambda) = \max_h \hat\nu(h), \qquad \hat\nu^-(\Lambda) = \min_h \hat\nu(h).
+$$
+
+Under the model, each man's true weight lies in $[\hat o_j/\Lambda, \Lambda\hat o_j]$. The ATT bounds are $\hat\tau^-(\Lambda) = \bar Y_T - \hat\nu^+(\Lambda)$ and $\hat\tau^+(\Lambda) = \bar Y_T - \hat\nu^-(\Lambda)$. Only the control mean moves.
+
+**Solving for the bounds.** $\hat\nu(h)$ is a linear-fractional function of $h$. By the quotient rule,
+
+$$
+\frac{\partial\hat\nu}{\partial h_j} = \frac{\hat o_j\,\{y_j - \hat\nu(h)\}}{\sum_k \hat o_k h_k}.
+$$
+
+At a maximum over the box, the first-order conditions force $h_j = \Lambda$ wherever $y_j > \hat\nu$, and $h_j = \Lambda^{-1}$ wherever $y_j < \hat\nu$. Men with $y_j = \hat\nu$ do not move $\hat\nu$. So some maximizer is a threshold rule in $y$. Sort the comparison outcomes, $y_{(1)} \le \dots \le y_{(n)}$, each with its odds. For $k = 0, \dots, n$, put $\Lambda^{-1}$ on the $k$ smallest and $\Lambda$ on the rest:
+
+$$
+\hat\nu^+_k = \frac{\Lambda^{-1}\sum_{j \le k}\hat o_{(j)} y_{(j)} + \Lambda\sum_{j > k}\hat o_{(j)} y_{(j)}}{\Lambda^{-1}\sum_{j \le k}\hat o_{(j)} + \Lambda\sum_{j > k}\hat o_{(j)}}, \qquad \hat\nu^+ = \max_k \hat\nu^+_k .
+$$
+
+$\hat\nu^-$ swaps $\Lambda$ and $\Lambda^{-1}$ and takes the minimum. Cumulative sums give all $n + 1$ candidates after one sort (*closed form*).
+
+Properties (*closed form*):
+
+- At $\Lambda = 1$ the bounds equal the primary arm's estimate.
+- The boxes nest as Λ grows, so the bounds widen monotonically.
+- $\hat\nu(h)$ does not change when every $h_j$ is multiplied by one constant. Only ratios of multipliers matter, and they can reach $\Lambda^2$.
+
+**Why the bounds are valid but not sharp.** Since $h(x, \cdot)$ is a density ratio, the model also implies $E_0[h(X, Y) \mid X = x] = 1$ at every $x$. The program above drops that constraint, so its range contains the sharp range (*closed form*). Dorn and Guo (2023) impose it. That is a stretch item (§9).
+
+**Interval.** For each Λ, draw the bootstrap replicates of §7.4 (stratified, $R$ fixed, weight model refit). Compute $\hat\tau^-_b(\Lambda)$ and $\hat\tau^+_b(\Lambda)$ in each replicate $b$, and take
+
+$$
+\text{CI}_\Lambda = \big[\, Q_{\alpha/2}\{\hat\tau^-_b(\Lambda)\}, \ Q_{1-\alpha/2}\{\hat\tau^+_b(\Lambda)\} \,\big].
+$$
+
+The coverage argument: let $h^*$ be the true $h$, which lies in the box under the model. In each replicate, $\hat\tau^-_b \le \hat\tau_b(h^*) \le \hat\tau^+_b$, since a minimum and a maximum bracket any value. Quantiles keep that order. So $\text{CI}_\Lambda$ contains the percentile interval of $\hat\tau(h^*)$. If that percentile interval is valid in the limit, $\text{CI}_\Lambda$ covers the ATT with probability at least $1 - \alpha$ in the limit. This is *closed form* given that premise. The premise is the paper's regularity condition, still to check.
+
+**Λ\*, Λ_b and the grid.** Report the bounds and $\text{CI}_\Lambda$ for $\Lambda \in \{1, 1.25, 1.5, 2, 3\}$ (§9).
+
+- $\Lambda^*$ is the smallest Λ with $0 \in \text{CI}_\Lambda$. In every replicate the bounds widen with Λ, so the intervals nest and $\Lambda^*$ is well defined. Bisection between grid points finds it (*closed form*).
+- After unblinding, $\Lambda_b$ is the smallest Λ with $\hat\nu^-(\Lambda) \le \bar Y_C \le \hat\nu^+(\Lambda)$, where $\bar Y_C$ is the experimental control mean on $R$. Spec §9 states it with the bounds, not the interval.
+
+**Informal calibration.** For each retained comparison man, let $r_j$ be the ratio of his fitted odds with the full basis to his fitted odds without `re75`, `re75_2` and `u75` (`CONFIG.sensitivity_calibration_terms`). If both weight models were right, $r(x) = f_1(\text{re75}, \text{u75} \mid x_-)/f_0(\text{re75}, \text{u75} \mid x_-)$, with $x_-$ the other covariates (*closed form*, by the same Bayes step). That is the $h$ that 1975 earnings would have if they were the unmeasured factor. As a density ratio, $r$ has mean 1 over comparison men (*closed form*). A3's odds have no fixed scale, so its $r_j$ are rescaled to that mean. Report the quantiles of $r_j$ and, for each Λ in the grid, the share of men with $r_j$ in $[\Lambda^{-1}, \Lambda]$. The reading stays informal (§9). An unmeasured factor need not relate to the other covariates the way RE75 does (*assumption*).
+
+**Points to check against the paper.**
+
+1. That the paper's marginal sensitivity model carries over with $Y(0)$ alone, and with the label "treated against comparison".
+2. That for ATT odds weights the model gives the multiplicative box $[\hat o_j/\Lambda, \Lambda\hat o_j]$. For the inverse-probability weights of the ATE, $1/e(x, y) = 1 + 1/o(x, y)$, so the box is $1 + (1/\hat e_j - 1)[\Lambda^{-1}, \Lambda]$ instead (*closed form* for both). Whether the paper treats the ATT itself is open.
+3. That the percentile-bootstrap theorem's conditions hold for a logistic odds model refit on retained men (A2), and for the calibration tilt (A3).
+4. That the threshold solution matches the paper's linear-fractional-programming algorithm.
+
+## 4. Pre-specified choices (Lowell)
+
+*Lowell writes this section at Checkpoint L2. Claude has left it empty. Each line names a choice and where it is discussed.*
+
+- Primary arm, A2 or A3 (§5.1, §7.4, §9):
+- $c$ for CPS-SSA-1, with reasons (§7.2):
+- $c$ for PSID-1, with reasons (§7.2, §8.4):
+- $q$, with reasons (§7.2):
+- Margin δ, and the decision it is anchored to (§8.2, audit Q6):
+- A5 priors, with the prior predictive check (§7.1 item 4, plan Task 10):
+- Any change to the defaults of §7.2:
+- Ruling on `re74_post` (§1.5 of this memo):
+- The placebo's basis: keep or drop `u75` (§1.4 and D6 of this memo):
+- Role of the regression-adjusted benchmark, given the `nodegree` gap (threat row 14, audit Q4):
+- Approval or edits of scenario forms (b) to (g) (plan Task 10):
+
+## 5. Predictions (Lowell)
+
+*Lowell writes this section himself, after approving the scenario forms and before any estimator runs (§7.1 item 5). Claude has written only the prompts.*
+
+**Simulation.** For each scenario of §8.1: which arms will be biased, and why?
+
+- (a):
+- (b):
+- (c):
+- (d):
+- (e):
+- (f), optional:
+- (g), enabled by `CONFIG.scenario_g_enabled`:
+
+**Real data.**
+
+- The sign of the unadjusted bias:
+- Will the placebo pass?
+- Which arm is least trusted?
