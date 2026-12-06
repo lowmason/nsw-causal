@@ -8,6 +8,8 @@
 
 **Tech Stack:** Python 3.13, uv (`uv_build`), Polars 2.1.0, NumPy 2.5.5, SciPy 1.18.1, JAX 0.12.1, NumPyro 0.22.0, ArviZ 1.3.0, matplotlib 3.11.2, bartz 0.15.0 (fallback stochtree), pytest, ruff.
 
+**Plan review:** Approved by Lowell as written, defaults F1–F8 included, 2026-12-05.
+
 **Spec:** `specs/nsw-benchmark-spec.md` (version 1, approved 2026-12-05, read at commit 0bfcba1). The plan cites it by section (§). Where they disagree, the spec wins.
 
 ## Global Constraints
