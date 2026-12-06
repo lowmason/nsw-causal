@@ -1,7 +1,7 @@
 # Simulation table (G2)
 
 - **Built by:** `uv run python scripts/nsw_sim_table.py`, from the run files named under "Sources". It runs no simulation and reads no data file.
-- **Labels:** Units are $1,000s (1982 dollars). Truth columns are *simulated truth*: the ATT over each replication's simulated members. Bias, SD, coverage and their MC SEs are Monte Carlo *estimate*s. Scenario forms and coefficients are *assumption*s (DESIGN_MEMO.md, "Simulation scenarios"). The simulation does not trim (plan F5). Counts (n_reps, n_failed, A3 n_dropped, reps, n_pairs) are counts from the runs. Each column header of the main table carries its label.
+- **Labels:** Units are $1,000s (1982 dollars). Truth columns are *simulated truth*: the ATT over each replication's simulated members. Bias, SD, coverage and their MC SEs are Monte Carlo *estimate*s. Scenario forms and coefficients are *assumption*s (DESIGN_MEMO.md, "Simulation scenarios"). The simulation does not trim (plan F5). Tallies of the runs (n_reps, n_failed, A3 n_dropped, reps, reps_rhat_over_1.01, divergences, n_pairs, n_below_zero) are exact counts, labeled "count". They have no sampling error, so none of the four project labels fits them. Each column header of the main table carries its label.
 - **Seeds:** root seed 20261206 in every run. Runs that share a scenario share its draws, replication by replication: the script checks that their truth_att and n_members agree.
 
 ## Sources
@@ -96,11 +96,11 @@ Sampler: num_warmup=500, num_samples=500, num_chains=2 (chains run one after ano
 
 ## Cut scenarios and arms
 
-Cut (spec §4 order): none. Every scenario (a) to (g) ran, and every arm ran in every scenario that spec §8.1 and the plan give it.
+Cut (spec §4 order): none. Every cell in the scope of spec §8.1 and plan Task 18 has rows in the run files.
 
 ## Summary by scenario and arm
 
-| scenario | arm | n_reps | n_failed | bias (*estimate*) | mc_se_bias (*estimate*) | sd (*estimate*) | mean_se (*estimate*) | coverage (*estimate*) | mc_se_coverage (*estimate*) | mean_truth_att (*simulated truth*) | A3 n_dropped | source |
+| scenario | arm | n_reps (count) | n_failed (count) | bias (*estimate*) | mc_se_bias (*estimate*) | sd (*estimate*) | mean_se (*estimate*) | coverage (*estimate*) | mc_se_coverage (*estimate*) | mean_truth_att (*simulated truth*) | A3 n_dropped (count) | source |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | a | A0 | 1000 | 0 | -12.3040 | 0.0083 | 0.2610 | 0.2684 | 0.0000 | 0.0000 | 2.0609 | n/a | `core` |
 | a | A1 | 1000 | 0 | -0.0030 | 0.0083 | 0.2649 | 0.2865 | 0.9600 | 0.0062 | 2.0609 | n/a | `core` |
@@ -186,3 +186,7 @@ Facts only. Each figure is a Monte Carlo *estimate* in $1,000s from the tables a
    The sampler settings are fixed (plan Task 16, Step 5).
 3. **A6 bias in (a) and (g).** (a): 0.3088 (MC SE 0.0104), coverage 0.8340. (g): 0.7199 (MC SE 0.0097), coverage 0.3670. A6 in every scenario: (a) 0.3088 (MC SE 0.0104), (b) 0.2641 (MC SE 0.0088), (c) 0.3963 (MC SE 0.0105), (d) 0.1264 (MC SE 0.0106), (e) 2.0734 (MC SE 0.0105), (f) 0.3150 (MC SE 0.0104), (g) 0.7199 (MC SE 0.0097).
 4. **A5B against A5 in (b).** A5 (linear): 2.0092 (MC SE 0.0283), coverage 0.0100. A5B (two-part): 0.0521 (MC SE 0.0214), 2.4 MC SE from zero, coverage 0.9700. A5B's mean_se 0.2462 is below its SD 0.3035. The two runs share the scenario (b) draws, replication by replication. The two-part priors are the implementer's choice and wait for Lowell's sign-off (`a5_core.md`).
+5. **Plan Task 19's Kang-Schafer clause, scenario (d).** The plan's test text forecasts that "A4's bias is not smaller than either alone". In (d): A1 0.1990 (MC SE 0.0085). A2 0.0148 (MC SE 0.0109), 1.4 MC SE from zero. A4 0.0734 (MC SE 0.0107). The clause does not hold as literally worded: A4's absolute bias is below A1's. The ledger moved this clause out of the unit tests, so it is a forecast scored here.
+6. **Scenario (d), AE coefficient wording (DESIGN_MEMO.md, line 790).** The L2 record says that (d) keeps its AE coefficient of 0.01. In the (d) form, 0.01 is the AE coefficient of Y(0) and 0.02 that of the membership log-odds. The form's check (line 658) invited Lowell to scale the coefficient of the product that carries the membership misfit. The runs use 0.01 and 0.02, as drafted (`simulate.AE_Y`, `simulate.AE_S`).
+7. **A5B switch rule.** `a5.switch_to_two_part` counts the near-treated comparison men's outcomes at or below zero. On earnings, which are never negative, that is the share of exact zeros. This counting choice is the implementer's and waits for Lowell's sign-off with the two-part priors. The simulation runs A5B directly on (b). It does not apply the switch rule.
+8. **A1 weight diagnostics.** A1's implied weights can be negative. As implemented, `arms.kish_ess` is the unadjusted (sum w)^2 / sum w^2 and `arms.max_weight_share` is max |w| / sum w. The run files hold no weight-diagnostic column, so no A1 values are reported here.

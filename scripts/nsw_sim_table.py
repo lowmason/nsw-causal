@@ -20,6 +20,7 @@ from nsw_causal.simrun import (
   summarize,
   summarize_interval_check,
 )
+from nsw_causal.simulate import AE_S, AE_Y
 
 SIM_DIR = Path(__file__).resolve().parents[1] / 'reports' / 'nsw' / 'sim'
 # The scenario runs, named explicitly: `interval_check` repeats (a) A2 and A3 and is read apart.
@@ -28,16 +29,24 @@ INTERVAL_RUN = 'interval_check'
 SCENARIOS = ('a', 'b', 'c', 'd', 'e', 'f', 'g')
 ARMS = ('A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'A5B', 'A6')
 A5_ARMS = ('A5', 'A5B')
+# The cells the spec and the plan give each arm: spec §8.1 runs A0 to A4 and A6 in every scenario
+# and A5 on (a) and (b) only. Plan Task 18 Step 5 runs A5B on (b) only.
+SCOPE = {arm: SCENARIOS for arm in ('A0', 'A1', 'A2', 'A3', 'A4', 'A6')} | {
+  'A5': ('a', 'b'),
+  'A5B': ('b',),
+}
 A5_NOT_RUN = 'not run (spec §8.1: A5 on (a) and (b) only)'
 A5B_NOT_RUN = f'{A5_NOT_RUN[:-1]}; plan Task 18 Step 5: A5B on (b) only)'
+CUT = 'cut (spec §4 order)'
 HEADER_KEYS = ('Command', 'Seed', 'Git SHA', 'Packages', 'A5 sampler', 'Replications', 'Wall time')
+WEIGHT_DIAGNOSTICS = ('kish_ess', 'max_weight_share')
 RHAT_LIMIT = 1.01
 
 COLUMNS = {
   'scenario': 'scenario',
   'arm': 'arm',
-  'n_reps': 'n_reps',
-  'n_failed': 'n_failed',
+  'n_reps': 'n_reps (count)',
+  'n_failed': 'n_failed (count)',
   'bias': 'bias (*estimate*)',
   'mc_se_bias': 'mc_se_bias (*estimate*)',
   'sd': 'sd (*estimate*)',
@@ -45,7 +54,7 @@ COLUMNS = {
   'coverage': 'coverage (*estimate*)',
   'mc_se_coverage': 'mc_se_coverage (*estimate*)',
   'mean_truth_att': 'mean_truth_att (*simulated truth*)',
-  'n_dropped': 'A3 n_dropped',
+  'n_dropped': 'A3 n_dropped (count)',
   'run': 'source',
 }
 FLOATS = ('bias', 'mc_se_bias', 'sd', 'mean_se', 'coverage', 'mc_se_coverage', 'mean_truth_att')
@@ -78,14 +87,40 @@ def _fmt(value: float | None) -> str:
   return '' if value is None else f'{value:.4f}'
 
 
-def not_run_reason(arm: str) -> str:
+def missing_reason(scenario: str, arm: str) -> str:
+  """Why a cell has no rows: cut if the spec or plan gives the arm that scenario, else not run."""
+  if scenario in SCOPE[arm]:
+    return CUT
   return A5B_NOT_RUN if arm == 'A5B' else A5_NOT_RUN
+
+
+def present_cells(summary: pl.DataFrame) -> set[tuple[str, str]]:
+  return set(summary.select('scenario', 'arm').iter_rows())
+
+
+def cut_cells(summary: pl.DataFrame) -> list[tuple[str, str]]:
+  """The (scenario, arm) cells in the spec's and plan's scope that no run covers, sorted."""
+  present = present_cells(summary)
+  scope = [(scenario, arm) for arm, scenarios in SCOPE.items() for scenario in scenarios]
+  return sorted(cell for cell in scope if cell not in present)
+
+
+def cut_lines(summary: pl.DataFrame) -> list[str]:
+  cut = cut_cells(summary)
+  if not cut:
+    return [
+      f'{CUT[0].upper()}{CUT[1:]}: none. Every cell in the scope of spec §8.1 and plan Task 18 '
+      'has rows in the run files.'
+    ]
+  cells = ', '.join(f'({scenario}) {arm}' for scenario, arm in cut)
+  return [f'{CUT[0].upper()}{CUT[1:]}: {cells}. These cells are in scope but have no rows.']
 
 
 def summary_grid(summary: pl.DataFrame) -> pl.DataFrame:
   """Every (scenario, arm) cell as text, sorted by scenario and arm, with headers labeled.
 
-  A cell no run covers names its reason in `n_reps`. `A3 n_dropped` is `n/a` for other arms.
+  A cell with no rows names its reason in `n_reps` (`missing_reason`). `A3 n_dropped` is `n/a`
+  for other arms.
   """
   rows = {(row['scenario'], row['arm']): row for row in summary.iter_rows(named=True)}
   out = []
@@ -94,7 +129,8 @@ def summary_grid(summary: pl.DataFrame) -> pl.DataFrame:
       row = rows.get((scenario, arm))
       if row is None:
         blank = dict.fromkeys(COLUMNS, '')
-        out.append(blank | {'scenario': scenario, 'arm': arm, 'n_reps': not_run_reason(arm)})
+        reason = missing_reason(scenario, arm)
+        out.append(blank | {'scenario': scenario, 'arm': arm, 'n_reps': reason})
         continue
       cells = {key: _fmt(row[key]) for key in FLOATS}
       out.append(
@@ -173,8 +209,11 @@ def _bias(summary: pl.DataFrame, scenario: str, arm: str) -> str:
   return f'{bias:.4f} (MC SE {mc_se:.4f})'
 
 
-def observations(summary: pl.DataFrame, diagnostics: pl.DataFrame) -> list[str]:
-  """Factual notes for Checkpoint L4. Numbers come from the frames, not typed in."""
+def observations(
+  summary: pl.DataFrame, diagnostics: pl.DataFrame, run_columns: list[str]
+) -> list[str]:
+  """Factual notes for Checkpoint L4. Numbers come from the frames and the simulator's constants,
+  not typed in. `run_columns` are the columns of the run files."""
 
   def get(column: str, scenario: str, arm: str) -> float:
     return _value(summary, column, scenario=scenario, arm=arm)
@@ -191,6 +230,14 @@ def observations(summary: pl.DataFrame, diagnostics: pl.DataFrame) -> list[str]:
     for row in diagnostics.iter_rows(named=True)
   ]
   a6 = ', '.join(f'({scenario}) {_bias(summary, scenario, "A6")}' for scenario in SCENARIOS)
+  d1, d2, d4 = (abs(get('bias', 'd', arm)) for arm in ('A1', 'A2', 'A4'))
+  ks_holds = d4 >= max(d1, d2)
+  recorded = [name for name in WEIGHT_DIAGNOSTICS if name in run_columns]
+  weights = (
+    f'The run files record {", ".join(recorded)}.'
+    if recorded
+    else 'The run files hold no weight-diagnostic column, so no A1 values are reported here.'
+  )
   return [
     '## Observations that need Lowell',
     '',
@@ -214,6 +261,29 @@ def observations(summary: pl.DataFrame, diagnostics: pl.DataFrame) -> list[str]:
     f'{get("sd", "b", "A5B"):.4f}. The two runs share the scenario (b) draws, replication by '
     "replication. The two-part priors are the implementer's choice and wait for Lowell's "
     'sign-off (`a5_core.md`).',
+    "5. **Plan Task 19's Kang-Schafer clause, scenario (d).** The plan's test text forecasts that "
+    '"A4\'s bias is not smaller than either alone". In (d): A1 '
+    f'{_bias(summary, "d", "A1")}. A2 {_bias(summary, "d", "A2")}, {z("d", "A2"):.1f} MC SE '
+    f'from zero. A4 {_bias(summary, "d", "A4")}. The clause '
+    + (
+      'holds as literally worded.'
+      if ks_holds
+      else "does not hold as literally worded: A4's absolute bias is below A1's."
+    )
+    + ' The ledger moved this clause out of the unit tests, so it is a forecast scored here.',
+    f'6. **Scenario (d), AE coefficient wording (DESIGN_MEMO.md, line 790).** The L2 record says '
+    f'that (d) keeps its AE coefficient of 0.01. In the (d) form, {AE_Y} is the AE coefficient of '
+    f"Y(0) and {AE_S} that of the membership log-odds. The form's check (line 658) invited Lowell "
+    'to scale the coefficient of the product that carries the membership misfit. The runs use '
+    f'{AE_Y} and {AE_S}, as drafted (`simulate.AE_Y`, `simulate.AE_S`).',
+    "7. **A5B switch rule.** `a5.switch_to_two_part` counts the near-treated comparison men's "
+    'outcomes at or below zero. On earnings, which are never negative, that is the share of '
+    "exact zeros. This counting choice is the implementer's and waits for Lowell's sign-off with "
+    'the two-part priors. The simulation runs A5B directly on (b). It does not apply the switch '
+    'rule.',
+    "8. **A1 weight diagnostics.** A1's implied weights can be negative. As implemented, "
+    '`arms.kish_ess` is the unadjusted (sum w)^2 / sum w^2 and `arms.max_weight_share` is '
+    f'max |w| / sum w. {weights}',
     '',
   ]
 
@@ -252,8 +322,10 @@ def build(sim_dir: Path) -> str:
     '',
     '- **Built by:** `uv run python scripts/nsw_sim_table.py`, from the run files named under '
     '"Sources". It runs no simulation and reads no data file.',
-    f'- **Labels:** {LABELS} Counts (n_reps, n_failed, A3 n_dropped, reps, n_pairs) are counts '
-    'from the runs. Each column header of the main table carries its label.',
+    f'- **Labels:** {LABELS} Tallies of the runs (n_reps, n_failed, A3 n_dropped, reps, '
+    'reps_rhat_over_1.01, divergences, n_pairs, n_below_zero) are exact counts, labeled "count". '
+    'They have no sampling error, so none of the four project labels fits them. Each column '
+    'header of the main table carries its label.',
     f'- **Seeds:** root seed {", ".join(seeds)} in every run. Runs that share a scenario share '
     'its draws, replication by replication: the script checks that their truth_att and '
     'n_members agree.',
@@ -281,8 +353,7 @@ def build(sim_dir: Path) -> str:
     '',
     '## Cut scenarios and arms',
     '',
-    'Cut (spec §4 order): none. Every scenario (a) to (g) ran, and every arm ran in every '
-    'scenario that spec §8.1 and the plan give it.',
+    *cut_lines(summary),
     '',
     '## Summary by scenario and arm',
     '',
@@ -301,7 +372,7 @@ def build(sim_dir: Path) -> str:
     '',
     markdown_table(paired_shift(base, capped)),
     '',
-    *observations(summary, diagnostics),
+    *observations(summary, diagnostics, every_row.columns),
   ]
   return '\n'.join(lines)
 
