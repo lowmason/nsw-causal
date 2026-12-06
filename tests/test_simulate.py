@@ -469,3 +469,15 @@ def test_cli_run_and_interval_check_at_tiny_scale(frame3000, tmp_path):
   with pytest.raises(SystemExit):
     cli.main(['scripts/nsw_sim.py', '--interval-check', '--scenarios', 'b', '--reps', '2',
               '--seed', '1', '--out', str(check)], covariates=frame3000)  # fmt: skip
+
+
+def test_write_run_nests_note_headings_under_notes(frame3000, tmp_path):
+  df = run_scenario('a', frame3000, 1, SEED, ['A0'])
+  header = simrun.provenance(['scripts/nsw_sim.py'], seed=SEED, workers=1)
+  notes = '# Simulation timing (Step 5a)\n\n- a line\n\n## One replication\n'
+  write_run(tmp_path / 'core', df, header, title='core', notes=notes)
+  lines = (tmp_path / 'core.md').read_text().splitlines()
+  assert [line for line in lines if line.startswith('# ')] == ['# core']
+  assert '## Notes' in lines
+  assert '### Simulation timing (Step 5a)' in lines and '#### One replication' in lines
+  assert '- a line' in lines

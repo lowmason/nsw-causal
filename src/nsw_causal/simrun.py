@@ -670,7 +670,9 @@ def _write(out: Path, df: pl.DataFrame, lines: list[str], notes: str | None) -> 
   out.parent.mkdir(parents=True, exist_ok=True)
   df.write_parquet(out.with_suffix('.parquet'))
   if notes:
-    lines = [*lines, '## Notes', '', notes.strip(), '']
+    # Two levels down, so a note's own title and sections sit under "## Notes".
+    nested = [f'##{line}' if line.startswith('#') else line for line in notes.strip().splitlines()]
+    lines = [*lines, '## Notes', '', *nested, '']
   out.with_suffix('.md').write_text('\n'.join(lines))
 
 
