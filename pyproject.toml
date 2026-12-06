@@ -34,3 +34,4 @@ dev = [
 [tool.pytest.ini_options]
 markers = ['slow: runs longer than 30 s']
 addopts = '-m "not slow"'
+filterwarnings = ['ignore:`Bart` would like to shard:UserWarning:bartz']
