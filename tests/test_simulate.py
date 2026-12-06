@@ -404,6 +404,35 @@ def test_a5_interval_comes_from_paired_att_draws(monkeypatch):
   assert df.filter(pl.col('arm').eq('A0')).get_column('max_rhat').null_count() == 1
 
 
+def test_a5b_runs_the_two_part_model_paired_with_a5(monkeypatch, tmp_path):
+  """A5B is A5 with the two-part model: same sampler settings, same fit and bootstrap seeds."""
+  frame = synthetic_covariates(1200, seed=11)
+  calls = []
+  real_fit = simrun.fit_a5
+
+  def spy_fit(*args, **kwargs):
+    calls.append(kwargs)
+    return real_fit(*args, **kwargs)
+
+  monkeypatch.setattr(simrun, 'fit_a5', spy_fit)
+  settings = A5Settings(num_warmup=100, num_samples=100, num_chains=1)
+  df = run_scenario('b', frame, 1, SEED, ['A5', 'A5B'], a5_settings=settings)
+  assert [call['model'] for call in calls] == ['linear', 'two_part']
+  assert calls[0]['seed'] == calls[1]['seed']
+  for key in ('num_warmup', 'num_samples', 'num_chains'):
+    assert calls[0][key] == calls[1][key] == getattr(settings, key)
+  assert df.get_column('arm').to_list() == ['A5', 'A5B']
+  a5b = df.filter(pl.col('arm').eq('A5B')).row(0, named=True)
+  assert a5b['error'] is None
+  assert np.isfinite(a5b['estimate']) and a5b['se'] > 0.0
+  assert a5b['max_rhat'] is not None and a5b['n_divergences'] is not None
+  # Both arms reach the A5 diagnostics table of the written run.
+  out = tmp_path / 'a5b'
+  write_run(out, df, simrun.provenance(['x'], seed=SEED, workers=1), title='A5B test')
+  section = out.with_suffix('.md').read_text().split('## A5 sampler diagnostics')[1]
+  assert '| b | A5 |' in section and '| b | A5B |' in section
+
+
 def test_interval_check_pairs_bootstrap_with_in_loop(frame3000):
   out = interval_check(frame3000, 2, 6, SEED)
   in_loop = run_scenario('a', frame3000, 2, SEED, ['A2', 'A3'])

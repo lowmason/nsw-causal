@@ -1,5 +1,6 @@
 """Tests for the A5 model and its prior predictive check, on synthetic arrays only."""
 
+import math
 from pathlib import Path
 
 import jax
@@ -7,17 +8,23 @@ import numpy as np
 import polars as pl
 import pytest
 from numpyro.infer import Predictive
+from scipy.special import expit
 
 import nsw_causal.a5 as a5
 from nsw_causal.a5 import (
+  A5_SWITCH_RULE,
   A5Fit,
   A5Priors,
+  TwoPartPriors,
   a5_control_mean,
   a5_linear_model,
+  a5_two_part_model,
   basis_scaling,
   fit_a5,
   predictive_check,
   prior_predictive,
+  switch_to_two_part,
+  two_part_priors,
 )
 from nsw_causal.basis import phi
 from nsw_causal.design import A5_PRIORS, CONFIG
@@ -282,3 +289,226 @@ def test_predictive_check_and_fit_record_seeds():
   assert {k: v for k, v in a.items() if k != 'seed'} != {
     k: v for k, v in other.items() if k != 'seed'
   }
+
+
+# --- Second model: two-part (plan Task 18) ------------------------------------------------------
+
+LOGIT_TRUTH = {0: -1.5, 1: 0.03, 3: 0.05}  # log-odds of Y > 0: intercept, per year of age, of educ
+AMOUNT_TRUTH = {0: 1.0, 1: 0.02, 3: 0.06}  # log of earnings in $1,000s when Y > 0
+SIGMA_TRUTH = 0.8  # SD of the log amount
+
+
+def _vector(p: int, entries: dict[int, float]) -> np.ndarray:
+  out = np.zeros(p)
+  for index, value in entries.items():
+    out[index] = value
+  return out
+
+
+def _two_part_data(n_c: int, n_t: int, seed: int = 31):
+  """Comparison rows from the two-part family (about half exact zeros), and treated rows.
+
+  The truth is the closed-form mean over the treated men of P(Y > 0 | X) E[Y | Y > 0, X], with
+  E[Y | Y > 0, X] = exp(mu(X) + sigma^2 / 2) for a log-normal amount. The outcomes draw from a
+  stream of their own: `synthetic_phi` uses `default_rng(seed)`, and sharing it would tie Y > 0
+  to the draw that sets RE74 > 0, an effect of u74 that the truth leaves out.
+  """
+  rng = np.random.default_rng([seed, 1])
+  phi_c = synthetic_phi(n_c, seed=seed)
+  phi_t = synthetic_phi(n_t, seed=seed + 1)
+  logit = _vector(phi_c.shape[1], LOGIT_TRUTH)
+  amount = _vector(phi_c.shape[1], AMOUNT_TRUTH)
+  works = rng.random(n_c) < expit(phi_c @ logit)
+  y_c = np.where(works, np.exp(rng.normal(phi_c @ amount, SIGMA_TRUTH)), 0.0)
+  mean_t = expit(phi_t @ logit) * np.exp(phi_t @ amount + SIGMA_TRUTH**2 / 2)
+  return phi_c, phi_t, y_c, float(mean_t.mean())
+
+
+def test_two_part_priors_carry_the_linear_priors_to_the_log_scale():
+  tp = two_part_priors(A5_PRIORS)
+  assert isinstance(tp, TwoPartPriors)
+  # Amount part: the delta method at m_a = 13.65, d log y = dy / m_a.
+  assert tp.amount_intercept_loc == pytest.approx(math.log(13.65))
+  assert tp.amount_intercept_scale == pytest.approx(9.0 / 13.65)
+  assert tp.amount_beta_scale == pytest.approx(2.5 / 13.65)
+  assert tp.amount_sigma_scale == pytest.approx(10.0 / 13.65)
+  # Logit part: fixed weakly informative scales on the log-odds.
+  assert (tp.logit_intercept_loc, tp.logit_intercept_scale, tp.logit_beta_scale) == (0.0, 2.5, 1.0)
+
+
+def test_a5_two_part_model_runs_prior_only():
+  assert not jax.config.jax_enable_x64
+  x = synthetic_phi()
+  n, p = x.shape
+  draws = Predictive(a5_two_part_model, num_samples=200)(jax.random.key(2), x, None, A5_PRIORS)
+  y = np.asarray(draws['y'], dtype=np.float64)
+  assert y.shape == (200, n)
+  for site in ('logit_coef', 'amount_coef'):
+    assert draws[site].shape == (200, p)
+  assert draws['amount_sigma'].shape == (200,)
+  assert np.all(np.isfinite(y)) and np.all(y >= 0.0)
+  np.testing.assert_array_equal(
+    y, np.asarray(draws['positive'], dtype=np.float64) * np.asarray(draws['amount'])
+  )
+  assert 0.0 < np.mean(y == 0.0) < 1.0
+
+  # The raw-scale coefficients give each part's linear predictor at any covariates: phi @ coef.
+  center, scale = (np.asarray(v, dtype=np.float64) for v in basis_scaling(x))
+  z = (x[:, 1:] - center) / scale
+  for part in ('logit', 'amount'):
+    standardized = (
+      np.asarray(draws[f'{part}_intercept'], dtype=np.float64)[:, None]
+      + np.asarray(draws[f'{part}_beta'], dtype=np.float64) @ z.T
+    )
+    raw = np.asarray(draws[f'{part}_coef'], dtype=np.float64) @ x.T
+    np.testing.assert_allclose(raw, standardized, rtol=1e-3, atol=1e-2)
+
+
+def test_fit_a5_two_part_fast_smoke():
+  phi_c, phi_t, y_c, _ = _two_part_data(300, 40)
+  fit = _quick_fit(phi_c, phi_t, y_c, model='two_part')
+  p = phi_c.shape[1]
+  assert fit.model == 'two_part'
+  assert fit.mu_t_draws.shape == (200, 40)
+  assert np.all(np.isfinite(fit.mu_t_draws)) and np.all(fit.mu_t_draws > 0.0)
+  np.testing.assert_allclose(fit.control_mean_draws, fit.mu_t_draws.mean(axis=1))
+  assert fit.logit_coef_draws.shape == (200, p)
+  assert fit.coef_draws.shape == (200, p)  # the log-amount part
+  assert fit.sigma_draws.shape == (200,) and np.all(fit.sigma_draws > 0.0)
+  assert set(fit.diagnostics) == {'max_rhat', 'min_bulk_ess', 'n_divergences'}
+  assert np.isfinite(fit.diagnostics['max_rhat'])
+  posterior = fit.idata['posterior']
+  for site in ('logit_intercept', 'logit_beta', 'amount_intercept', 'amount_beta', 'amount_sigma'):
+    assert site in posterior
+
+  # The treated men's means, rebuilt from the standardized draws on the fit-time scaling:
+  # expit(eta) * exp(mu + sigma^2 / 2).
+  center, scale = (np.asarray(v, dtype=np.float64) for v in basis_scaling(phi_c))
+  z_t = (phi_t[:, 1:] - center) / scale
+
+  def flat(site):
+    values = np.asarray(posterior[site].values, dtype=np.float64)
+    return values.reshape(-1, *values.shape[2:])
+
+  eta = flat('logit_intercept')[:, None] + flat('logit_beta') @ z_t.T
+  mu = flat('amount_intercept')[:, None] + flat('amount_beta') @ z_t.T
+  expected = expit(eta) * np.exp(mu + flat('amount_sigma')[:, None] ** 2 / 2)
+  np.testing.assert_allclose(fit.mu_t_draws, expected, rtol=2e-3)
+  draws = a5_control_mean(fit, n_t=40, seed=3)
+  assert draws.shape == (200,) and np.all(np.isfinite(draws))
+
+
+def test_fit_a5_default_is_the_linear_model():
+  phi_c, phi_t, y_c, _ = _linear_data(200, 40)
+  default = _quick_fit(phi_c, phi_t, y_c)
+  linear = _quick_fit(phi_c, phi_t, y_c, model='linear')
+  assert default.model == 'linear' and default.logit_coef_draws is None
+  for name in ('control_mean_draws', 'coef_draws', 'sigma_draws', 'mu_t_draws'):
+    np.testing.assert_array_equal(getattr(default, name), getattr(linear, name))
+
+
+def test_fit_a5_rejects_unknown_model_and_negative_earnings():
+  phi_c, phi_t, y_c, _ = _two_part_data(100, 10)
+  with pytest.raises(ValueError, match='model'):
+    fit_a5(phi_t, phi_c, y_c, A5_PRIORS, seed=1, model='probit')
+  negative = y_c.copy()
+  negative[0] = -1.0
+  with pytest.raises(ValueError, match='negative'):
+    fit_a5(phi_t, phi_c, negative, A5_PRIORS, seed=1, model='two_part')
+
+
+def test_normal_checks_refuse_a_two_part_fit():
+  phi_c, phi_t, y_c, _ = _two_part_data(200, 20)
+  fit = _quick_fit(phi_c, phi_t, y_c, model='two_part')
+  with pytest.raises(ValueError, match='linear'):
+    predictive_check(fit, phi_c, y_c)
+  with pytest.raises(ValueError, match='linear'):
+    switch_to_two_part(fit, phi_c, y_c, seed=0)
+
+
+@pytest.mark.slow
+def test_two_part_recovers_hurdle_truth():
+  # Tolerance: the truth inside the central 95% posterior interval, and the posterior mean within
+  # 10% of the truth (about 2.5 posterior SDs here).
+  phi_c, phi_t, y_c, true_mean = _two_part_data(2000, 100)
+  assert 0.4 < np.mean(y_c == 0.0) < 0.6
+  fit = fit_a5(phi_t, phi_c, y_c, A5_PRIORS, seed=5, num_chains=2, model='two_part')
+  low, high = np.percentile(fit.control_mean_draws, [2.5, 97.5])
+  assert low < true_mean < high
+  assert abs(fit.control_mean_draws.mean() - true_mean) < 0.1 * true_mean
+  assert fit.diagnostics['max_rhat'] < 1.01
+  assert fit.diagnostics['min_bulk_ess'] > 400
+  assert fit.diagnostics['n_divergences'] == 0
+
+
+# --- The switch rule ----------------------------------------------------------------------------
+
+
+def _fixed_fit(n_draws: int, p: int, mean: float, sigma: float) -> A5Fit:
+  """A Normal-model fit whose every draw has mean `mean` at every man and SD `sigma`."""
+  coef = np.zeros((n_draws, p))
+  coef[:, 0] = mean
+  return A5Fit(
+    control_mean_draws=np.full(n_draws, mean),
+    idata=None,
+    diagnostics={},
+    coef_draws=coef,
+    sigma_draws=np.full(n_draws, sigma),
+    mu_t_draws=np.full((n_draws, 1), mean),
+    seed=0,
+  )
+
+
+def test_switch_rule_is_pre_specified():
+  assert A5_SWITCH_RULE.level == 0.90
+  assert 'zeros' in A5_SWITCH_RULE.statistic and 'near-treated' in A5_SWITCH_RULE.statistic
+
+
+def test_switch_rule_interval_matches_closed_form():
+  # Mean 0, SD 1: each man is at or below zero with probability 1/2, so each draw's share among
+  # n = 400 men is Binomial(400, 1/2) / 400, and its 5% and 95% quantiles are near
+  # 0.5 -/+ 1.645 * 0.025.
+  x = synthetic_phi(400, seed=3)
+  fit = _fixed_fit(4000, x.shape[1], mean=0.0, sigma=1.0)
+  half = np.where(np.arange(400) < 200, 0.0, 5.0)
+  check = switch_to_two_part(fit, x, half, seed=1)
+  low, high = check.interval
+  assert low == pytest.approx(0.5 - 1.645 * 0.025, abs=0.006)
+  assert high == pytest.approx(0.5 + 1.645 * 0.025, abs=0.006)
+  assert (check.level, check.seed, check.n_draws, check.n_near) == (0.90, 1, 4000, 400)
+  assert check.observed_share_zero == 0.5 and not check.switch
+  # The draw-average of the per-draw shares is predictive_check's predicted share, same seed.
+  assert check.predicted_share_zero == pytest.approx(
+    predictive_check(fit, x, half, seed=1)['predicted_share_zero']
+  )
+  # Outside the interval on either side, the rule fires.
+  more = np.where(np.arange(400) < 240, 0.0, 5.0)
+  fewer = np.where(np.arange(400) < 160, 0.0, 5.0)
+  assert switch_to_two_part(fit, x, more, seed=1).switch
+  assert switch_to_two_part(fit, x, fewer, seed=1).switch
+  # The observed side counts outcomes at or below zero, as the predicted side does.
+  negative = np.where(np.arange(400) < 200, -1.0, 5.0)
+  check = switch_to_two_part(fit, x, negative, seed=1)
+  assert check.observed_share_zero == 0.5 and not check.switch
+
+
+def test_switch_rule_fires_on_hurdle_data():
+  x, y = _hurdle_data(400)
+  fit = _quick_fit(x, synthetic_phi(40, seed=22), y)
+  check = switch_to_two_part(fit, x, y, seed=0)
+  assert check.observed_share_zero == pytest.approx(float((y == 0).mean()))
+  assert check.observed_share_zero > 0.5
+  low, high = check.interval
+  assert 0.0 <= low <= high <= 1.0
+  assert check.observed_share_zero > high
+  assert check.switch
+
+
+def test_switch_rule_holds_on_data_the_normal_model_fits():
+  # A linear Gaussian outcome far above zero: no observed zeros, almost none predicted.
+  phi_c, phi_t, y_c, _ = _linear_data(400, 40)
+  fit = _quick_fit(phi_c, phi_t, y_c)
+  check = switch_to_two_part(fit, phi_c, y_c, seed=0)
+  assert check.observed_share_zero == 0.0
+  assert check.interval[0] == 0.0
+  assert not check.switch
