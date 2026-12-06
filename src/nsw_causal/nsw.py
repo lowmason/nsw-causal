@@ -159,9 +159,13 @@ def load_outcomes(samples: Sequence[str], purpose: str, root: Path = REPO_ROOT) 
   """`re78` with columns `sample, row, re78`, sorted like `load_covariates`.
 
   Raise `BlindingError` unless the locks pass. Log every call, refusals included, before
-  any outcome is read.
+  any outcome is read. A malformed sample list is logged as refused and raises `ValueError`.
   """
-  requested = _requested(samples)
+  try:
+    requested = _requested(samples)
+  except ValueError:
+    log_access(root, [samples] if isinstance(samples, str) else list(samples), purpose, 'refused')
+    raise
   refusal = _refusal(root, requested)
   log_access(root, requested, purpose, 'refused' if refusal else 'granted')
   if refusal:

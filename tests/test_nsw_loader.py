@@ -299,8 +299,10 @@ def test_bare_string_samples_get_a_clear_error(fake_root):
     load_covariates('cps', root=fake_root)
 
 
-@pytest.mark.parametrize('samples', [['bogus'], []])
-def test_invalid_outcome_requests_raise_before_any_lock_or_log(fake_root, samples):
+@pytest.mark.parametrize(('samples', 'logged'), [(['bogus'], 'bogus'), ([], ''), ('cps', 'cps')])
+def test_invalid_outcome_requests_raise_and_are_logged_as_refused(fake_root, samples, logged):
+  freeze(fake_root)
   with pytest.raises(ValueError):
-    load_outcomes(samples, purpose='t', root=fake_root)
-  assert not (fake_root / 'reports/nsw/ACCESS_LOG.md').exists()
+    load_outcomes(samples, purpose='bad request', root=fake_root)
+  [row] = log_rows(fake_root)
+  assert cells(row)[1:4] == [logged, 'bad request', 'refused']
