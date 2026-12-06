@@ -179,9 +179,17 @@ def test_covariates_sorted_in_sample_order_without_repeats(fake_root):
   assert f.select('sample', 'row').rows() == expected
 
 
-@pytest.mark.parametrize('samples', [['bogus'], ['cps', 'CPS'], 'cps', []])
-def test_unknown_or_malformed_samples_are_rejected(fake_root, samples):
-  with pytest.raises(ValueError):
+@pytest.mark.parametrize(
+  ('samples', 'cause'),
+  [
+    (['bogus'], r"unknown samples \['bogus'\]"),
+    (['cps', 'CPS'], r"unknown samples \['CPS'\]"),
+    ('cps', "not the string 'cps'"),
+    ([], 'no samples requested'),
+  ],
+)
+def test_unknown_or_malformed_samples_are_rejected(fake_root, samples, cause):
+  with pytest.raises(ValueError, match=cause):
     load_covariates(samples, root=fake_root)
 
 
