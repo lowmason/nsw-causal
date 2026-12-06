@@ -1,10 +1,17 @@
 """Arm A5: posterior standardization in NumPyro (spec §7.4). This module holds the model only.
 
-Earnings are in $1,000s (spec §7.2). The model works on the basis phi(X) with its columns after
-the intercept centered and scaled by the comparison men's means and standard deviations, so one
-prior scale fits every coefficient. `coef` holds the same coefficients on the raw basis, intercept
-first: the model's mean at any covariates, treated men's included, is `phi @ coef`. Never call the
-model on another group's basis to predict, since it would rescale by that group's spread.
+Earnings are in $1,000s (spec §7.2). The model centers and scales the basis columns after the
+intercept by the means and standard deviations of the basis it is fit to, so one prior scale fits
+every coefficient. The posterior `intercept` and `beta` belong to that fit-time scaling.
+
+To predict on another basis, such as a subset of comparison men or the treated men, do one of:
+
+- pass the fit-time scaling: `a5_linear_model(phi_new, None, priors, scaling=basis_scaling(phi_c))`,
+  for example through `Predictive(..., posterior_samples=...)`;
+- use `coef`, the same coefficients on the raw basis, intercept first: the mean at any covariates
+  is `phi @ coef`.
+
+A call on another basis without `scaling` rescales by that basis's own spread and gives wrong draws.
 
 `jax_enable_x64` stays off, as in every module (spec §4).
 """
@@ -66,12 +73,20 @@ def basis_scaling(phi_c) -> tuple[jnp.ndarray, jnp.ndarray]:
   return body.mean(axis=0), jnp.where(spread > 0, spread, 1.0)
 
 
-def a5_linear_model(phi_c: jnp.ndarray, y_c: jnp.ndarray | None, priors: A5Priors) -> None:
+def a5_linear_model(
+  phi_c: jnp.ndarray,
+  y_c: jnp.ndarray | None,
+  priors: A5Priors,
+  *,
+  scaling: tuple[jnp.ndarray, jnp.ndarray] | None = None,
+) -> None:
   """Normal likelihood, mean linear in phi: A1's mean structure (spec §7.4).
 
-  `phi_c` is the comparison men's basis, intercept first. Pass `y_c=None` to draw outcomes.
+  `phi_c` is the basis, intercept first. Pass `y_c=None` to draw outcomes. `scaling` is the
+  (center, scale) pair of `basis_scaling`. Leave it None to fit, which computes it from `phi_c`.
+  To predict on another basis, pass the pair computed on the fit-time basis.
   """
-  center, scale = basis_scaling(phi_c)
+  center, scale = basis_scaling(phi_c) if scaling is None else map(jnp.asarray, scaling)
   z = (jnp.asarray(phi_c)[:, 1:] - center) / scale
   intercept = numpyro.sample('intercept', dist.Normal(priors.intercept_loc, priors.intercept_scale))
   beta = numpyro.sample(

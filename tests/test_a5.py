@@ -85,6 +85,53 @@ def test_prior_predictive_statistics_in_thousands():
   assert all(abs(v - 100.0) < 0.1 for v in summary.q50 + summary.q99)
 
 
+def test_prior_predictive_triples_span_draws():
+  # Each sample sits at its own intercept ~ N(10, 5^2), so statistics taken within each sample
+  # and then summarized over draws give q50 near 10 -/+ 1.645 * 5. Statistics taken per man
+  # across draws would give about (10, 10, 10), and a share below zero near 0.023 per slot.
+  x = synthetic_phi()
+  spread_only_in_intercept = A5Priors(
+    beta_scale=1e-4, intercept_loc=10.0, intercept_scale=5.0, sigma_scale=1e-3
+  )
+  summary = prior_predictive(x, spread_only_in_intercept, n_draws=2000, seed=20261207)
+  for got, want in zip(summary.q50, (1.78, 10.0, 18.22), strict=True):
+    assert abs(got - want) < 1.0
+  for got, want in zip(summary.q99, summary.q50, strict=True):
+    assert abs(got - want) < 0.05
+  assert summary.share_negative == (0.0, 0.0, 0.0)
+
+
+def test_a5_model_fit_time_scaling_on_subset():
+  x = synthetic_phi()
+  subset = x[:30]
+  fit_scaling = basis_scaling(x)
+  key = jax.random.key(5)
+
+  # A default call equals a call that passes the scaling of its own basis, up to float32 rounding.
+  default = Predictive(a5_linear_model, num_samples=20)(key, x, None, PRIORS)
+  explicit = Predictive(a5_linear_model, num_samples=20)(key, x, None, PRIORS, scaling=fit_scaling)
+  for site in ('intercept', 'beta', 'sigma', 'coef', 'y'):
+    np.testing.assert_allclose(
+      np.asarray(default[site]), np.asarray(explicit[site]), rtol=1e-5, atol=1e-5
+    )
+
+  # Predict on a subset with the fit draws and a near-zero sigma, so y is about the mean.
+  samples = {
+    'intercept': default['intercept'],
+    'beta': default['beta'],
+    'sigma': np.full(20, 1e-6, dtype=np.float32),
+  }
+  on_subset = Predictive(a5_linear_model, posterior_samples=samples, return_sites=['y', 'coef'])
+  passed = on_subset(key, subset, None, PRIORS, scaling=fit_scaling)
+  expected = np.asarray(default['coef'], dtype=np.float64) @ subset.T
+  np.testing.assert_allclose(np.asarray(passed['y']), expected, rtol=1e-3, atol=1e-2)
+  np.testing.assert_allclose(np.asarray(passed['coef']), np.asarray(default['coef']), rtol=1e-5)
+
+  # Without the fit-time scaling, the subset is rescaled by its own spread: the trap.
+  rescaled = on_subset(key, subset, None, PRIORS)
+  assert not np.allclose(np.asarray(rescaled['y']), expected, rtol=1e-3, atol=1e-2)
+
+
 def test_a5_uses_jax_random_key():
   source = Path(a5.__file__).read_text()
   assert 'PRNGKey' not in source
