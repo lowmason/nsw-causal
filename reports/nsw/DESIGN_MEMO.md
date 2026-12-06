@@ -770,20 +770,155 @@ The share below zero is 13% in P1's median draw. A normal likelihood gives such 
 
 ## 5. Predictions (Lowell)
 
-*Lowell writes this section himself, after approving the scenario forms and before any estimator runs (§7.1 item 5). Claude has written only the prompts.*
+These are predictions made before fitting the estimators. Positive bias means that the estimated ATT is too high; negative bias means that it is too low. Simulation bias is assessed against the simulated ATT, and real-data bias against the experimental benchmark, for the same retained population.
 
-**Simulation.** For each scenario of §8.1: which arms will be biased, and why?
+"Approximately unbiased" below means that I expect no persistent bias from the specified mechanism under the arm's identifying and modeling assumptions. It allows finite-sample bias from estimated, normalized weights and from prior shrinkage. The A5 predictions refer to the approved linear Gaussian model with P1b priors.
 
-- (a):
-- (b):
-- (c):
-- (d):
-- (e):
-- (f), optional:
-- (g), enabled by `CONFIG.scenario_g_enabled`:
+### Simulation: overview
 
-**Real data.**
+| Scenario | Arms expected to be approximately unbiased | Arms expected to be biased |
+|---|---|---|
+| (a) Both levels models correct | A1, A2, A3, A4, A5 | A0: negative. A6: positive. |
+| (b) Mass at zero and nonlinear outcome mean | A2, A3, A4 | A0: negative. A1 and A5: direction uncertain. A6: bias expected, with a tentative positive direction. |
+| (c) Membership interactions outside $\phi$ | A1, A3, A4, A5 | A0: negative. A2: direction uncertain. A6: expected positive. |
+| (d) Both models mildly wrong | None | Some bias expected in every arm. A0: negative. Directions for A1–A6 are less certain. |
+| (e) Unmeasured cause of membership and earnings | None | A1–A6: expected positive. A0: expected to remain negative overall, with an opposing positive contribution from $U$. |
+| (f) Comparison outcomes capped, if run | None | A2, A3, A4 and A6: expected positive. A1 and A5: direction uncertain. A0: expected to remain negative overall, with an opposing positive ceiling contribution. |
+| (g) Transitory RE75 shock, enabled | None | A1–A6: expected positive. A0: expected to remain negative overall, despite the dip's positive contribution. |
 
-- The sign of the unadjusted bias:
-- Will the placebo pass?
-- Which arm is least trusted?
+The signs in this table are forecasts of total bias. Where several mechanisms compete, the forecast is less secure than the sign of an individual mechanism.
+
+### (a) Both models correct: a baseline for the levels arms
+
+I expect A0 to be biased downward. Membership selects men with a different distribution of earnings predictors, and the unweighted comparison mean should exceed the members' untreated mean.
+
+I expect A1–A5 to be approximately unbiased:
+
+- A1 has the correct outcome mean.
+- A2 has the correct membership odds.
+- A3 balances the terms in the correct outcome mean and also has the correct exponential-tilt form.
+- A4 has both working models correct.
+- A5 has the correct outcome model, although its priors can introduce finite-sample shrinkage.
+
+These expectations follow from D4–D5 and the approved A5 model.
+
+I expect A6 to be biased upward even in this scenario. Let $Z$ denote the covariates retained in $\phi_D$, and let $T=\mathrm{RE75}$. The specified outcome model gives
+$$
+E[Y(0)\mid Z,T]=h(Z)+0.5T,
+$$
+so
+$$
+E[Y(0)-T\mid Z,T]=h(Z)-0.5T.
+$$
+Membership favors lower RE75, but A6 omits RE75 and its derived terms from its adjustment set. Even perfect adjustment for $Z$ therefore leaves a positive untreated-change gap when members have lower RE75 at the same $Z$. Its fitted membership model on the reduced basis adds another possible source of error. Correct levels models do not establish conditional parallel trends for A6.
+(Memo §1.4; D3, "A6 and D3.")
+
+### (b) Mass at zero and curvature in the outcome
+
+I expect A0, A1, A5 and A6 to be biased.
+
+For A1 and A5, the problem is the nonlinear conditional mean
+$$
+E[Y(0)\mid X]
+=
+\Phi(\theta^\top\psi)
+\exp(\omega^\top\psi+0.32),
+$$
+which their linear mean models do not reproduce. The mass at zero alone would not establish mean-estimation bias. I do not predict a reliable sign for their resulting approximation errors.
+
+I expect A2, A3 and A4 to be approximately unbiased because the membership model remains correct. A3's calibration construction is protected by correct log-linear odds, and A4 is protected by its weighting component even though its outcome regression is wrong.
+(Memo D4–D5.)
+
+A6 still omits a variable that drives both membership and untreated earnings changes. I tentatively expect upward bias, but with less confidence than in (a): the nonlinear mean change $m_b(Z,T)-T$ does not have a uniformly negative relationship with RE75.
+
+### (c) An interaction outside $\phi$ in membership
+
+I expect A0, A2 and A6 to be biased.
+
+A2 omits the specified membership interactions. I expect its weights to leave outcome-relevant imbalance, although the signs of the interaction coefficients do not determine the sign of its ATT bias.
+
+I expect A1, A3, A4 and A5 to be approximately unbiased because the outcome mean remains linear in $\phi$. A3's exact balance reproduces that mean despite the misspecified membership model; A4 is protected by its correct outcome regression.
+(Memo D4–D5.)
+
+For A6, the omitted-RE75 problem from (a) remains, and the additional membership interactions further challenge its reduced weighting model. I expect positive bias, while recognizing that the altered selection pattern makes this a forecast rather than a general sign result.
+
+### (d) Both models mildly wrong
+
+I expect some bias in every arm. A1 and A5 approximate the wrong outcome mean; A2 approximates the wrong membership odds. Neither correctness condition that protects A3 and A4 holds.
+
+I expect A3 and A4 to limit some of the bias, without assuming that either will be unbiased or necessarily outperform every single-model arm. A3 removes imbalance in the part of the outcome mean represented by $\phi$. A4's bias depends on the product of its outcome and weight errors. These advantages help when the remaining errors are small in the parts of the covariate distribution that matter for the target population.
+(Memo D4–D5.)
+
+The high full-frame approximation $R^2$ values do not establish that condition. Errors can matter disproportionately where members are concentrated or weights are large.
+
+A6 also lacks an imposed conditional parallel-trends relationship and a guaranteed correct reduced membership model. I expect bias, but make no firm directional prediction for it in this scenario.
+
+### (e) An unmeasured cause of membership and earnings
+
+I expect A1–A6 to be biased upward. The specified $U$ raises both membership and untreated 1978 earnings. At the same observed $X$,
+$$
+E[Y(0)\mid X,S=1]-E[Y(0)\mid X,S=0]
+=
+2\left\{
+E[U\mid X,S=1]-E[U\mid X,S=0]
+\right\}>0.
+$$
+Adjustment using observed covariates therefore tends to reconstruct a control mean that is too low. A3's balance and A4's double robustness cannot remove this unmeasured selection. Marginalizing over $U$ can also change the forms of the observed-covariate outcome and membership models.
+
+A6 does not cancel $U$ in the approved simulation. The generated $U$ enters 1978 earnings but does not enter recorded RE75. It therefore remains in the change score. This scenario does not give A6 a stable, additive individual effect shared by both years.
+
+For A0, the positive contribution from $U$ competes with the original negative composition bias. I expect the composition difference to remain dominant, leaving its total bias negative.
+
+### (f) The comparison men's 1978 earnings ceiling, if run
+
+I expect A2, A3 and A4 to have positive ceiling bias. Correct adjustment can recover the target population's mean of the capped comparison outcome, but the target untreated outcome is uncapped.
+
+Writing the lost earnings as
+$$
+L=(Y(0)-c_{78})_+,
+$$
+the limiting ceiling bias for these arms under the correct odds model is $E_1[L]$, positive when the ceiling binds.
+
+I expect A6 to be biased upward, with the ceiling adding to its baseline problem: lowering comparison men's 1978 earnings lowers their measured earnings changes.
+
+I also expect A1 and A5 to be affected, but do not assign a firm sign. For A1, the ceiling contribution to ATT bias is
+$$
+\sum_j w_jL_j,
+$$
+and some implied regression weights can be negative. A5's regression extrapolation likewise does not guarantee a positive response to capping high comparison outcomes.
+(Memo §2, row 6; D4.)
+
+The ceiling shifts A0 upward relative to (a), but I expect its total bias to remain negative. The size of the ceiling effect will depend on how much relevant outcome mass lies above the cap.
+
+### (g) A transitory RE75 shock
+
+I expect A1–A5 to be biased upward, consistent with the existing row-2 ruling. Observed RE75 no longer fully represents usual earnings. With $T^s=\mathrm{RE75}^s$ and $d$ the hidden drop,
+$$
+Y(0)=h(Z)+0.5T^s+0.5d+\varepsilon.
+$$
+Membership favors larger drops. At the same depressed recorded earnings, members can therefore have higher usual earnings, and higher untreated 1978 earnings, than comparison men. Adjustment on the shocked record tends to understate the members' untreated mean. Balancing that record, or combining two models built from it, does not recover the missing information.
+
+I expect A6 to be biased upward because its change score includes recovery from the selected dip:
+$$
+Y(0)-T^s
+=
+h(Z)-0.5\,\mathrm{RE75}^{\circ}+d+\varepsilon.
+$$
+The recovery occurs without treatment and enters the change contrast. I expect A6 to be particularly vulnerable, but do not predict a fixed numerical relationship between its bias and the levels arms' biases.
+
+For A0, I expect negative total bias to remain because it still compares differently selected populations without adjustment. That prediction preserves the ruling that the dip itself contributes upward bias; it allows the negative composition contribution to dominate.
+(Memo §2, row 2; approved ruling in §4; scenario (g).)
+
+### Real data
+
+1. **Sign of the unadjusted bias: negative.**
+   I predict $b_0<0$: the unweighted comparison mean on $R$ will exceed the experimental controls' mean on the same region, making A0's ATT too low. The documented differences in earnings history and selection into NSW support this expectation. I expect those differences to dominate the opposing upward contributions from a transitory dip and, for CPS, the earnings ceiling.
+   (Memo §2; D3.)
+2. **Will the placebo pass? I predict that the observational placebo will fail, with a negative contrast.**
+   After adjustment for demographics and RE74, I expect NSW men still to have lower RE75 than the comparison men reconstructed by the primary arm. Recent-earnings selection and the DW subsample rule both support that prediction. Dropping `re75`, `re75_2` and `u75` prevents those differences from being balanced away mechanically.
+   I have more confidence in the predicted negative sign than in the pass/fail forecast, which also depends on magnitude, precision and the pre-specified criterion. A failed placebo would not by itself establish bias in the 1978 levels estimates: its outcome, conditioning set and retained region differ. The experimental treated-versus-control placebo remains centered at zero under randomization.
+   (Memo §1.4; §2, rows 2 and 11; D6 and N6.)
+3. **Least-trusted arm: A0 overall.**
+   It makes no adjustment for the documented differences between the NSW and comparison populations.
+   Among the adjusted arms, I trust A6 least. Its conditional parallel-trends assumption is directly threatened by selection on a transitory earnings dip, the DW subsample rule and differences in earnings measurement and timing. Removing stable level differences is useful, but those mechanisms can create different untreated earnings changes.
+   (Memo §2, rows 2–5 and 11; D3, A6 note.)
