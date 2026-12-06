@@ -97,7 +97,7 @@ Counts are the plan's targets and none is below the spec §8.1 floors (at least 
 
 | run | arms | scenarios | replications | wall time |
 |---|---|---|---|---|
-| core (`core.md`) | A0 to A4 | a, b, c, e | 1,000 each | 221 s |
+| core (`core.md`) | A0 to A4 | a, b, c, e | 1,000 each | 208 s |
 | A5 (`a5_core.md`) | A5 | a, b | 200 each | 2,228 s |
 | interval check (`interval_check.md`) | A2, A3 | a | 200 × 500 bootstrap draws | 1,825 s |
 
