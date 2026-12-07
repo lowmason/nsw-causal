@@ -466,6 +466,29 @@ No replicate failed for either arm.
 - The weights balance the recorded covariates, so the miss is not a balance failure. With one year of earnings history, levels weighting does not recover the benchmark here. Differencing does better. This fits spec §5.1's reason for needing two years of history. The run does not isolate the cause (*assumption*).
 - Side by side, not subtracted: on R, A2 agreed within δ and its b̂ interval contained zero. On R_L it does not contain zero. The verdict depends on the sample definition, as spec §5.1 warned.
 
+## The 2×2 sample decomposition (added after the sign-off)
+
+Source: [`results/dw_no74.md`](results/dw_no74.md), [`results/lalonde.md`](results/lalonde.md) and [`results/early_assignment.md`](results/early_assignment.md), and the frozen A2 and A6 rows of [`results/benchmark.md`](results/benchmark.md) (lines 59–60). The new run is logged in `DEVIATIONS.md` ("After G5", the last row). It is requirement 22 of `specs/nsw-benchmark.md`. Every number in this section is *exploratory*, except cell 1, which is the frozen run. Dollars are *estimate*s, and counts are *closed form*.
+
+**The three cells.** Cell 2 is new: the Dehejia–Wahba subsample (185 treated men, 260 controls) with CPS-SSA-1, with the 1974 terms dropped from phi, phi_D and the BART covariates. Its region R_N is built as R_L was built. Only A2 and A6 run, with no placebo. All other settings follow the freeze.
+
+| Cell | Sample | 1974 terms | Region | Retained treated / controls / comparison | Benchmark | A2 b̂ [95% interval] | A6 b̂ [95% interval] | Verdicts (A2; A6) |
+|---|---|---|---|---|---|---|---|---|
+| 1 (frozen) | Dehejia–Wahba, 185 + 260 | yes | R | 154 / 204 / 3,979 | 2,037 | −112 [−1,259, 1,050] | 193 [−900, 1,305] | agrees within δ; agrees within δ |
+| 2 | Dehejia–Wahba, 185 + 260 | no | R_N | 161 / 217 / 5,230 | 2,073 | −507 [−1,624, 636] | 785 [−240, 1,813] | agrees within δ; agrees within δ |
+| 3 | LaLonde, 297 + 425 | no | R_L | 267 / 378 / 7,951 | 1,004 | −1,425 [−2,320, −459] | −438 [−1,396, 535] | inconsistent, agrees within δ; agrees within δ |
+
+Each benchmark and each b̂ uses its own region (same-population rule). A positive b̂ means the arm overstates the effect.
+
+**Reading.** The two contrasts differ in what they change. Each region is a different population, so the cells are set side by side and nothing is subtracted.
+
+- **Contrast 1, cell 1 against cell 2 (R against R_N).** The 1974 terms leave phi, phi_D and the BART covariates. This changes where the 1974 terms enter, the arms and the trim together. The run cannot separate the three. On R_N both b̂ intervals contain zero and both verdicts are "agrees within δ", as on R.
+- **Contrast 2, cell 2 against cell 3 (R_N against R_L).** Only the sample changes. Both cells drop the 1974 terms. On R_L the A2 interval of b̂ excludes zero, so its verdict is "inconsistent" and also "agrees within δ". The A6 interval still contains zero.
+
+**Note on failed replicates.** The R and R_N runs count failed replicates differently. The R_N run (and the R_L run) counts a replicate as failed for an arm when the arm raises `LinAlgError`, `CalibrationError` or `LogisticConvergenceError`. The frozen R run did not count `LinAlgError`. The failed counts are 0 for A2 and 0 for A6 on R (`benchmark.md`, line 59–60) and 0 for A2 and 0 for A6 on R_N (`dw_no74.md`, verdict table). The R_L counts are also 0 and 0 (`lalonde.md`). The two zeros on R are therefore not the same measurement as the zeros on R_N and R_L.
+
+**Requirement 23 (the early-assignment subsample).** The early-assignment subsample cannot be run: the raw files do not identify the early assignees ([`results/early_assignment.md`](results/early_assignment.md)). The files have no date or site column. The documentation does not supply one (`DATA_AUDIT.md:156`, `:163`). Requirement 23 is dropped.
+
 ## Comparison with Imbens and Xu (spec line 362)
 
 Spec line 362 asks for this comparison after G5: "Read only after G5: Imbens and Xu's LDW results and tutorial chapter 2. Then explain any differences from your numbers." Lowell signed off G5 on 2026-12-07. Claude drafted this section on 2026-12-07, at Lowell's request. Lowell reviewed it and signed it off the same day.
