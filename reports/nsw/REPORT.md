@@ -475,7 +475,7 @@ These facts support a positive effect if the assumption holds. They cannot show 
 
 `jax_enable_x64` stays off in every module. BART runs before anything turns it on (spec §4).
 
-**Data digests** (*closed form*, SHA-256, from `data/raw/nsw/SHA256SUMS` and freeze §5.4 and §7):
+**Data digests** (*closed form*, SHA-256, from `data/raw/nsw/SHA256SUMS`, freeze §5.4 and §7, and `results/psid.md` for the PSID-1 files):
 
 ```
 e7b742fe0ff07a0f45e129b4ff108bb9611cd83d53604732c48a8a0a3e20eda3  data/raw/nsw/nswre74_treated.txt
