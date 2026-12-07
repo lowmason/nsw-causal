@@ -326,6 +326,10 @@ def test_fit_ovb_one_column_group_equals_t_statistic_form() -> None:
 def test_fit_ovb_group_order_does_not_matter() -> None:
   y, a, basis, _ = make_data()
   assert fit_ovb(y, a, basis, [5, 2]) == fit_ovb(y, a, basis, [2, 5])
+  # A bad column is refused wherever it sits in the group.
+  for bad in ([6, 4], [4, 6], [4, 0], [0, 4], [-1, 4], [4, -1], [4, 2, 4], [2, 4, 4]):
+    with pytest.raises(ValueError, match='group'):
+      fit_ovb(y, a, basis, bad)
 
 
 def test_fit_ovb_rejects_bad_inputs() -> None:
