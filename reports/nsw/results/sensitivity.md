@@ -2,7 +2,7 @@
 
 Written by `notebooks/nsw_06_sensitivity.py` on 2026-12-07. The model and its derivation are in `reports/nsw/DESIGN_MEMO.md`, section "Sensitivity model for odds weights". The paper check (plan G6) is `reports/nsw/results/paper_check.md`: no point fails, and points 1 and 3 hold with stated adaptations. Λ bounds how far each comparison man's A2 odds weight can move, as a factor in [1/Λ, Λ]. Because A2 is a parametric model, Λ also absorbs any misspecification of the logistic model (paper check, point 3). The experimental controls are in the bootstrap draws but their outcomes were not loaded. This file holds no benchmark and no verdict.
 
-- Command: `uv run python notebooks/nsw_06_sensitivity.py`, run from the head `8f9a754` (the notebook and these results are committed on top of it).
+- Command: `uv run python notebooks/nsw_06_sensitivity.py`, run from the head `3d9bbf3` (the notebook and these results are committed on top of it).
 - Outcome load: `treated, cps`, purpose `G4 step 4 sensitivity`. It added one `granted` row to `reports/nsw/ACCESS_LOG.md`, which does not name the controls.
 - Region: `region_cps.parquet`, SHA-256 `ced6a3e2c43056d3b569d567256eece9fcbdec451c226f54aa399c027d8541a8` (freeze §5.4). Retained men: 154 treated, 204 control, 3,979 comparison (freeze §5.3).
 - Primary arm: A2, odds weights from a logistic model of treated against comparison men on phi of `age, age2, educ, educ2, black, hisp, married, nodegree, re74, re75, re74_2, re75_2, u74, u75` and an intercept.
@@ -12,7 +12,7 @@ Written by `notebooks/nsw_06_sensitivity.py` on 2026-12-07. The model and its de
 - Λ\*: plan G7 rules: 1 if 0 is in CI_1; otherwise the upper bracket starts at 3 and doubles up to 96; bisection to 0.001, reporting the bracket end where 0 is in the interval. Run time 6 s.
 - Packages: numpy 2.5.5, polars 2.1.0, scipy 1.18.1.
 - Raw files (SHA-256, checked against `data/raw/nsw/SHA256SUMS`): `nswre74_treated.txt` `e7b742fe0ff07a0f45e129b4ff108bb9611cd83d53604732c48a8a0a3e20eda3`; `nswre74_control.txt` `a1364cea459d953dc691a667d99194b4ad335d6d550354fe23a5d2dc58d729b5`; `cps_controls.txt` `dce640066f8bcdf447864b158b2cb0390bd3f8d6cbe3a27576a06926477d51f8`; `psid_controls.txt` `73ffcdd8feb7f965f8e1de9bfdb80a095542c7a95ce7f56b2e2b2a9716e858cc`.
-- Run time: 16 s for the 2,000 A2 refits.
+- Run time: 15 s for the 2,000 A2 refits.
 
 Labels: the bounds, intervals, Λ\*, the calibration ratios and the counts are *estimate*s. The grid, the coverage level, the seed and the bisection rules are *assumption*s (spec §9, freeze §6.2 and §9, plan G7). The coverage of CI_Λ rests on the paper's theorem with the adaptations in the paper check (*assumption*).
 

@@ -572,14 +572,35 @@ OVB_REPORT.extend(
     '',
     '## When the coefficient is the ATT (spec §9)',
     '',
-    'The coefficient of A is the ATT on region R under two groups of conditions '
-    '(*assumption*s). First, unconfoundedness given phi: the untreated outcome is independent of '
-    'treatment given the covariates in phi. This is the condition that the sensitivity analysis '
-    'probes. Second, either the treatment effect is constant, or the linear model for the '
-    'outcome in A and phi is correct and the effect has no heterogeneity in phi. Outside these '
-    'conditions the coefficient need not be the ATT. This file does not say what it estimates '
-    'then. The numbers below describe the coefficient of this regression. They do not describe '
-    'arm A2 or any other arm.',
+    'The target of this analysis is the coefficient β of A in least squares of y on A and phi, '
+    'over the retained treated and CPS men on R. This section states when β is the ATT. The '
+    'result is population algebra from the Frisch-Waugh theorem (*closed form*). It is derived '
+    'here, not taken from the paper.',
+    '',
+    'Notation. Ã is the residual of A after its linear projection on phi, which holds an '
+    'intercept. g(phi) = E[Y(0) | phi]. τ₁(phi) = E[Y(1) − Y(0) | A = 1, phi]. The ATT is '
+    'E[τ₁(phi) | A = 1]. Assume unconfoundedness given phi, E[Y(0) | A, phi] = g(phi) '
+    '(*assumption*). Then',
+    '',
+    '`β = E[Ã A τ₁(phi)] / E[Ã²] + E[Ã g(phi)] / E[Ã²]` (*closed form*).',
+    '',
+    'The second term is a bias from the outcome model.',
+    '',
+    'β is the ATT when all of these hold (*assumption*s):',
+    '',
+    '1. Unconfoundedness given phi. This is the condition that the sensitivity analysis probes.',
+    '2. The effect on the treated does not vary with phi: τ₁(phi) is a constant τ. A constant '
+    'effect is one case. The ATT is then τ, and the first term is τ.',
+    '3. The second term is 0. This happens in either of two cases. (a) E[Y(0) | phi] is linear in '
+    'phi, so Ã is orthogonal to g(phi). (b) E[A | phi] is linear in phi, so E[Ã | phi] = 0.',
+    '',
+    'A constant effect alone is not enough. If neither E[Y(0) | phi] nor E[A | phi] is linear in '
+    'phi, the second term is not 0 even when the effect is constant, and β is τ plus that bias. '
+    'If the effect varies with phi, the first term is a weighted sum of the effects τ₁(phi), with '
+    'weights E[Ã A | phi] / E[Ã²]. These weights add to 1 and are not the weights of the ATT, so '
+    'β is in general not the ATT. The numbers below describe β of this regression. They do not '
+    'describe arm A2 or any other arm, and they do not show whether conditions 2 and 3 hold in '
+    'these data.',
     '',
   ]
 )
