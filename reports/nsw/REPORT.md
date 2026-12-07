@@ -417,7 +417,7 @@ The b̂ line is the retained control mean on R_psid minus each control-mean draw
 - Λ\* = 1. CI_1, [−\$3,248, \$1,391], already contains 0. On CPS-SSA-1, Λ\* = 1.0752.
 - Λ_b = 1.1738. On CPS-SSA-1, Λ_b = 1.0225.
 
-**Reading.** On PSID-1, A2 and A6 both agree with the benchmark within δ. The benchmark on R_psid is close to zero and imprecise, and the A2 estimate has the opposite sign of the CPS-SSA-1 estimate on R. No adjusted arm on R_psid has a 95% interval that excludes zero (`psid.md`). The PSID-1 diagnostics are poorer: a placebo far below −δ_P, a negative pre-trend contrast, a small effective sample size and many failed placebo replicates (spec §8.4 asks for them even when poor).
+**Reading.** On PSID-1, A2 and A6 both agree with the benchmark within δ. The benchmark on R_psid is close to zero and imprecise. No adjusted arm on R_psid has a 95% interval that excludes zero (`psid.md`). The PSID-1 diagnostics are poorer: a placebo far below −δ_P, a negative pre-trend contrast, a small effective sample size and many failed placebo replicates (spec §8.4 asks for them even when poor).
 
 ## Deviations
 
@@ -484,6 +484,9 @@ dce640066f8bcdf447864b158b2cb0390bd3f8d6cbe3a27576a06926477d51f8  data/raw/nsw/c
 73ffcdd8feb7f965f8e1de9bfdb80a095542c7a95ce7f56b2e2b2a9716e858cc  data/raw/nsw/psid_controls.txt
 ced6a3e2c43056d3b569d567256eece9fcbdec451c226f54aa399c027d8541a8  data/processed/nsw/region_cps.parquet
 481b4b574d786c77e30b35e164ee7a34abc208db02e7df64af1ddeb96044f2d1  data/processed/nsw/region_placebo_cps.parquet
+cfb70c1b6f93af014ce5698d50413c26ffc8c69beda360761eeef00f58f086be  data/processed/nsw/region_psid.parquet
+dc2b6cc92aa8f7991317b02c4d8f9ca53ae33bfe60449d8a2fe1802de80270d2  data/processed/nsw/region_placebo_psid.parquet
+9f6b685702b45204a6cde75b09262d22d1ed3dfc15f5a12f5faf5a588b73b42b  data/processed/nsw/near_treated_psid.parquet
 ```
 
 Check the raw files with `(cd data/raw/nsw && shasum -a 256 -c SHA256SUMS)`. Each G4 and G5 run file records that check.
@@ -503,6 +506,7 @@ Check the raw files with `(cd data/raw/nsw && shasum -a 256 -c SHA256SUMS)`. Eac
 | Step 3 A5 | `uv run python notebooks/nsw_05_a5.py` | `94f4754` | [`results/a5.md`](results/a5.md) |
 | Step 4 sensitivity | `uv run python notebooks/nsw_06_sensitivity.py` | `3d9bbf3` | [`results/sensitivity.md`](results/sensitivity.md), [`results/ovb.md`](results/ovb.md) |
 | Step 6 benchmark | `uv run python notebooks/nsw_07_benchmark.py` | `fce01f9` | [`results/benchmark.md`](results/benchmark.md) |
+| PSID-1 run | `uv run python notebooks/nsw_08_psid.py` | `ed7f800` | [`results/psid.md`](results/psid.md) |
 
 TABLE.md gives the full command, seed and head of each simulation run.
 
