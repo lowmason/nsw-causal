@@ -3,7 +3,7 @@
 Written by `scripts/nsw_second_readings.py`. Every number and label here is *exploratory*. It is
 logged in `DEVIATIONS.md` ("After G5") and changes no frozen verdict, region or result file.
 
-- Command: `uv run python scripts/nsw_second_readings.py`, run from git HEAD `16e1f87a7b7d34424d937afac0838d01fe6960d5`.
+- Command: `uv run python scripts/nsw_second_readings.py`, run from git HEAD `96c345d48ffee5ebe792c59d20982e2741ffddb0`.
 - Packages: numpy 2.5.5, polars 2.1.0, scipy 1.18.1.
 - No outcome load and no model fit. The readings use the stored replicates and the point values
   printed in `benchmark.md`, `psid.md`, `lalonde.md`, `dw_no74.md` and `pretrend.md`. The
