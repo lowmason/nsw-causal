@@ -27,3 +27,24 @@ Differences from the design:
 - Deviation (Task 22): the draft also records the placebo rule, the N25 rebuild recipe, explicit G4 seeds and group keys, and CI_Λ at 95%. Source: plan, Task 22.
 - Deviation (Task 22): the PR was rebase-merged, so the tag points at `4d753a9`, not at a squash commit. Source: plan, Task 22.
 - Deferred: 5 items. Source: specs/deferred_items.md, § 1-nsw-benchmark-spec.
+
+## 2-nsw-benchmark-spec — 2026-12-07
+Plan: specs/plans/completed/2-nsw-benchmark-spec.md · Spec: specs/nsw-benchmark-spec.md (live)
+
+Differences from the design:
+- Ruling (Task 2): the synthetic test fixture has about 200 rows, not about 60. Smaller frames made A2, A3 and A6 fail in resamples. Cost if wrong: none, the assertions are unchanged.
+- Ruling (Task 2): `outcomes_thousands` also refuses a purpose string that names the controls without `allow_control=True`. Lowell accepted it at L7 (D1(c)).
+- Ruling (Task 4 → Task 6): the memo row 6 ceiling check was added to the sensitivity notebook, so it needed no extra outcome load. Lowell accepted it at L7 (D1(b)).
+- Ruling (Task 7): the ATT-conditions text in `ovb.md` follows spec line 345, not the plan's either/or wording. The Cinelli-Hazlett citations are §4.3.1 and §4.4, not §4.2 and §6. Lowell accepted both at L7 (D1(a), D1(e)).
+- Ruling (Task 7): a commit rewrite orphaned two SHAs that `ACCESS_LOG.md` cites. The branch was reset to the original commits, and the Sonnet trailers stand (D1(f)). Lesson: never rewrite a commit that a results file or the access log cites.
+- Ruling (Tasks 8 and 11): G4 and G5 merged with merge commits (fce01f9, 89410fc), not the plan's rebase-merge. A GitHub rebase-merge writes new SHAs and would orphan every head that the access log and the results files cite.
+- Ruling (Task 9): the A5 control-mean draws were not saved in G4. Step 6 refit the two-part model with the frozen seeds, and it reproduced `a5.md` exactly.
+- Ruling (Task 11): plan rule G10 withheld the PSID-1 placebo verdict, because A2 failed in 44 of 2,000 replicates on R_P,psid. Lowell ruled at L8 that it stays withheld. `DEVIATIONS.md` records it as *exploratory*, because freeze §4 alone would give "material discrepancy".
+- L7 rulings (Lowell): item 2 is a hit. The A5 ATT and its intervals are *exploratory*. No cut was made.
+- L8 rulings (Lowell): item 1 is a hit and item 3 is a miss. PSID-1 ran. The page-one sensitivity reading stands. The `CLAUDE.md` update was approved. The Codex review was skipped.
+- Deviation (Task 10): the Done-means checklist and the `CLAUDE.md` proposal went to the plan workspace, not a PR description draft. Source: plan, Task 10.
+- Deferred: 3 items. Source: specs/deferred_items.md, § 2-nsw-benchmark-spec.
+
+Closed earlier deferred items:
+- "`a5.predictive_check` in `src/nsw_causal/a5.py` defaults to `seed=0`." Closed by Task 1 (the seed is keyword-only with no default, logged in `DEVIATIONS.md`).
+- "The freeze does not say which source governs if the code in `src/nsw_causal/` and the frozen text ever disagree." Closed by plan decision D4 (the frozen text wins).
