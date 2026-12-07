@@ -11,3 +11,4 @@
 | 2026-12-07T12:26:34+00:00 | control | G5 step 6 RE78 audit | granted | fce01f9 |
 | 2026-12-07T12:26:34+00:00 | treated, control, cps | G5 step 6 benchmark | granted | fce01f9 |
 | 2026-12-07T13:16:40+00:00 | treated, control, psid | G5 PSID-1 run | granted | ed7f800 |
+| 2026-12-07T15:59:46+00:00 | treated, cps | post-G5 exploratory OVB re75 | granted | 43151d8 |
