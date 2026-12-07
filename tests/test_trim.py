@@ -233,6 +233,22 @@ def test_trim_drops_by_posterior_share():
   assert kept_flags(retained_region(fit, c=0.9, q=0.7))[0] is True
 
 
+def test_trim_counts_a_draw_exactly_at_c():
+  # Every draw of man 0 equals c, so each counts toward the share: the share is 1 and he goes.
+  at_c = np.full(10, 0.5)
+  draws = np.column_stack([at_c, np.full(10, 0.4), np.full(10, 0.45), np.full(10, 0.1)])
+  fit = hand_fit(draws, ['treated', 'control', 'cps', 'cps'])
+  assert kept_flags(retained_region(fit, c=0.5, q=1.0))[:2] == [False, True]
+
+
+def test_trim_drops_a_share_exactly_at_q():
+  # Exactly half of man 0's draws are >= c, and q = 0.5, so he goes.
+  half = np.array([0.95] * 5 + [0.3] * 5)
+  draws = np.column_stack([half, np.full(10, 0.4), np.full(10, 0.5), np.full(10, 0.1)])
+  fit = hand_fit(draws, ['treated', 'control', 'cps', 'cps'])
+  assert kept_flags(retained_region(fit, c=0.9, q=0.5))[:2] == [False, True]
+
+
 def test_trim_drops_comparison_below_min_retained():
   region = retained_region(share_fit(), c=0.9, q=0.5)
   # Man 0 is dropped, so the smallest retained NSW mean is 0.4: man 3 (0.1) goes, man 2 stays.
