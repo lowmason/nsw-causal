@@ -59,6 +59,8 @@ def test_placebo_verdict_other_shapes():
   assert placebo_verdict((1.01, 3.0)) == 'material discrepancy'
   assert placebo_verdict((-2.0, 2.0)) == 'inconclusive'
   assert placebo_verdict((-0.5, 0.5), delta_p=0.4) == 'inconclusive'
+  assert placebo_verdict((0.5, 0.8), delta_p=0.4) == 'material discrepancy'
+  assert placebo_verdict((-0.8, -0.5), delta_p=0.4) == 'material discrepancy'
 
 
 @pytest.mark.parametrize('interval', [(float('nan'), 1.0), (2.0, 1.0)])

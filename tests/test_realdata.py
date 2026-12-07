@@ -275,6 +275,10 @@ def test_outcome_vector_rejects_duplicate_rows(frame):
   outcomes = frame.select('sample', 'row').with_columns(pl.lit(1.0).alias('y'))
   with pytest.raises(ValueError, match='once'):
     outcome_vector(frame, pl.concat([outcomes, outcomes.head(1)]))
+  # The same man twice with two different outcomes is a duplicate too.
+  conflicting = outcomes.head(1).with_columns(pl.lit(2.0).alias('y'))
+  with pytest.raises(ValueError, match='once'):
+    outcome_vector(frame, pl.concat([outcomes, conflicting]))
 
 
 # --- The step-3 and step-6 statistic --------------------------------------------------------
