@@ -787,7 +787,7 @@ The share below zero is 13% in P1's median draw. A normal likelihood gives such 
   | Inconclusive | Every other interval placement |
 
   If the implementation needs a binary pass indicator, only the first row receives "pass". The other two keep separate labels, because an imprecise result and an established material discrepancy are different evidence.
-- **Scenario forms (b) to (g)** (plan Task 10): approved as drafted, with no edits. Scenario (d) keeps its AE coefficient of 0.01. Scenario (f) keeps $c_{78} = 26.2$. Its inputs, the 1978 Social Security maximum of \$17,700 and the CPI-U averages of 65.2 (1978) and 96.5 (1982), are *confirmed* against SSA and BLS sources (see scenario (f)).
+- **Scenario forms (b) to (g)** (plan Task 10): approved as drafted, with no edits. Scenario (d) keeps its AE coefficients: 0.01 in $Y(0)$ and 0.02 in the membership logit. Scenario (f) keeps $c_{78} = 26.2$. Its inputs, the 1978 Social Security maximum of \$17,700 and the CPI-U averages of 65.2 (1978) and 96.5 (1982), are *confirmed* against SSA and BLS sources (see scenario (f)).
 
 ## 5. Predictions (Lowell)
 
@@ -1114,3 +1114,12 @@ The three real-data predictions in section 5 ("Real data", items 1 to 3) are not
 Lowell reviews the table and approves or disputes each score at Checkpoint L4.
 
 G2 signed off (Lowell, 2026-12-6)
+
+## Design-stage revisions
+
+*Lowell made each choice at Checkpoint L5, 2026-12-06, after reading `reports/nsw/figures/design_tables.md` from plan Task 21. Claude recorded the answers. Spec §7.2 allows these revisions until G3 freezes them. No outcome was loaded before any of them.*
+
+- **Seed-stability rule (spec §7.2, step 4).** The rule now counts only NSW men who change status between the two seeds. The limit stays at 5. Comparison men who change status are reported on a separate line. Reason: NSW men define the estimand, and step 3 "changes no estimand" (spec §7.2). Under the first rule, which counted every man, the 1000/1000 fits changed 275 men in R (1 NSW) and 232 in $R_P$ (0 NSW). After one doubling, 2000/2000 changed 195 in R (1 NSW) and 210 in $R_P$ (0 NSW) (*estimate*s). Nearly all are CPS men at the step-3 floor. In R the changes fell at the rate of Monte Carlo noise, so more draws would not have met the first rule in time (*estimate*).
+- **BART settings.** `ndpost` = 2,000 and `nskip` = 2,000 per fit, with 4 chains and seeds 20261207 and 20261208, for R and $R_P$. These are the fits from which the committed region files come. This is a change from the 1,000/1,000 default of plan Task 21.
+- **Basis, $c$, $q$ and the membership model.** Confirmed unchanged: the §7.2 basis, $c = 0.9$ for CPS-SSA-1, $q = 0.5$ and probit BART.
+- **A5's near-treated comparison men (D-3).** N25: the CPS men in R whose posterior-mean BART score is at least the 25th percentile of the retained NSW men's scores. Task 21 counted 142 such men (*estimate*). `a5.predictive_check` and `a5.switch_to_two_part` use this set.
