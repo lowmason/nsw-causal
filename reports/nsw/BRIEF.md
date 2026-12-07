@@ -21,9 +21,9 @@ All comparisons use the same group of NSW men: the 154 program men who have simi
 
 The survey comparison came close to the lottery's answer for these men. All figures are statistical estimates, in 1982 dollars.
 
-- **The lottery's answer:** the program raised 1978 earnings by about \$2,037 per man. The likely range is \$593 to \$3,624.
-- **The survey comparison:** about \$1,925 per man, with a likely range of \$371 to \$3,553.
-- **The gap:** −\$112. Its likely range, −\$1,071 to \$899, lies inside the margin of ±\$3,400 that was set in advance. The margin is half the program's cost per trainee. So the verdict is "agrees within the margin".
+- **The lottery's answer:** the program raised 1978 earnings by about \$2,037 per man. The 95% range is \$593 to \$3,624.
+- **The survey comparison:** about \$1,925 per man, with a 95% range of \$371 to \$3,553.
+- **The gap:** −\$112. Its 95% range is −\$1,259 to \$1,050. The test uses the 90% range, −\$1,071 to \$899, which lies inside the margin of ±\$3,400 that was set in advance. The margin is half the program's cost per trainee. So the verdict is "agrees within the margin".
 - **A second method,** which compares changes in earnings rather than levels, also agrees within the margin. Its gap is \$193.
 
 ## How far to trust it
