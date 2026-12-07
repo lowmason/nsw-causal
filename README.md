@@ -34,7 +34,7 @@ Full report: [`reports/nsw/REPORT.md`](reports/nsw/REPORT.md). One-page brief: [
 - Lowell's [blinded statement](reports/nsw/BLINDED_STATEMENT.md), written before the benchmark was opened, set beside the benchmark in the report.
 - Lowell's predictions, written before each result and scored after it.
 - A comparison with Imbens and Xu's results, each study on its own population (report section "Comparison with Imbens and Xu").
-- Two *exploratory* analyses added after the G5 sign-off (Lowell approved the first, the second is not yet reviewed): an omitted-variable-bias analysis set beside Imbens and Xu's Figure B3, and LaLonde's full male sample (297 treated men, no 1974 earnings). On LaLonde's sample, A2's bias interval excludes zero, while A6 agrees within δ (report sections "Omitted-variable bias beside Figure B3" and "LaLonde's full male sample").
+- Two *exploratory* analyses added after the G5 sign-off (both approved by Lowell on 2026-12-07): an omitted-variable-bias analysis set beside Imbens and Xu's Figure B3, and LaLonde's full male sample (297 treated men, no 1974 earnings). On LaLonde's sample, A2's bias interval excludes zero, while A6 agrees within δ (report sections "Omitted-variable bias beside Figure B3" and "LaLonde's full male sample").
 
 ## How to reproduce
 
