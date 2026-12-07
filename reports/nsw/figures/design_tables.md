@@ -11,25 +11,19 @@ settings are *assumption*s (chosen settings).
 
 | region | library | type | covariates | seed | ndpost | nskip | chains | ntree | keepevery | seconds |
 |---|---|---|---|---|---|---|---|---|---|---|
-| R | bartz 0.15.0 | pbart | age, educ, black, hisp, married, nodegree, re74, re75, u74, u75 | 20261207 | 1000 | 1000 | 4 | 50 | 10 | 53.5 |
-| R | bartz 0.15.0 | pbart | age, educ, black, hisp, married, nodegree, re74, re75, u74, u75 | 20261208 | 1000 | 1000 | 4 | 50 | 10 | 54.7 |
-| R | bartz 0.15.0 | pbart | age, educ, black, hisp, married, nodegree, re74, re75, u74, u75 | 20261207 | 2000 | 2000 | 4 | 50 | 10 | 105.5 |
-| R | bartz 0.15.0 | pbart | age, educ, black, hisp, married, nodegree, re74, re75, u74, u75 | 20261208 | 2000 | 2000 | 4 | 50 | 10 | 108.1 |
-| R_P | bartz 0.15.0 | pbart | age, educ, black, hisp, married, nodegree, re74, u74 | 20261207 | 1000 | 1000 | 4 | 50 | 10 | 52.5 |
-| R_P | bartz 0.15.0 | pbart | age, educ, black, hisp, married, nodegree, re74, u74 | 20261208 | 1000 | 1000 | 4 | 50 | 10 | 51.9 |
-| R_P | bartz 0.15.0 | pbart | age, educ, black, hisp, married, nodegree, re74, u74 | 20261207 | 2000 | 2000 | 4 | 50 | 10 | 100.5 |
-| R_P | bartz 0.15.0 | pbart | age, educ, black, hisp, married, nodegree, re74, u74 | 20261208 | 2000 | 2000 | 4 | 50 | 10 | 103.1 |
+| R | bartz 0.15.0 | pbart | age, educ, black, hisp, married, nodegree, re74, re75, u74, u75 | 20261207 | 2000 | 2000 | 4 | 50 | 10 | 106.2 |
+| R | bartz 0.15.0 | pbart | age, educ, black, hisp, married, nodegree, re74, re75, u74, u75 | 20261208 | 2000 | 2000 | 4 | 50 | 10 | 106.9 |
+| R_P | bartz 0.15.0 | pbart | age, educ, black, hisp, married, nodegree, re74, u74 | 20261207 | 2000 | 2000 | 4 | 50 | 10 | 153.4 |
+| R_P | bartz 0.15.0 | pbart | age, educ, black, hisp, married, nodegree, re74, u74 | 20261208 | 2000 | 2000 | 4 | 50 | 10 | 148.6 |
 
-## Region stability between the two seeds
+## Region stability between the two seeds (rule on NSW men only)
 
-`changed`: men whose retained status differs between seeds 20261207 and 20261208 (*estimate*). Rule: more than 5 doubles ndpost and nskip once. `changed_<sample>` splits the count by sample. `floor_seed1` and `floor_seed2`: the lowest posterior-mean score among retained NSW men in each fit; CPS men below it are dropped (step 3). The region files come from the first seed of the last row for each region.
+`changed_nsw`: NSW men (treated and control) whose retained status differs between seeds 20261207 and 20261208 (*estimate*). Rule (Lowell, L5): more than 5 NSW men doubles ndpost and nskip once. `changed_cps_info`: CPS men whose status differs, reported as information only; the rule does not apply to them. `floor_seed1` and `floor_seed2`: the lowest posterior-mean score among retained NSW men in each fit; CPS men below it are dropped (step 3). The region files come from the first seed of the last row for each region.
 
-| region | ndpost | nskip | changed | changed_treated | changed_control | changed_cps | floor_seed1 | floor_seed2 | doubled |
+| region | ndpost | nskip | changed_nsw | changed_treated | changed_control | changed_cps_info | floor_seed1 | floor_seed2 | doubled |
 |---|---|---|---|---|---|---|---|---|---|
-| R | 1000 | 1000 | 275 | 1 | 0 | 274 | 0.001324 | 0.00114 | False |
-| R | 2000 | 2000 | 195 | 1 | 0 | 194 | 0.001347 | 0.001218 | True |
-| R_P | 1000 | 1000 | 232 | 0 | 0 | 232 | 0.0002681 | 0.000216 | False |
-| R_P | 2000 | 2000 | 210 | 0 | 0 | 210 | 0.0002337 | 0.0002278 | True |
+| R | 2000 | 2000 | 1 | 1 | 0 | 194 | 0.001347 | 0.001218 | False |
+| R_P | 2000 | 2000 | 0 | 0 | 0 | 210 | 0.0002337 | 0.0002278 | False |
 
 ## R: counts by sample and reason
 
@@ -418,6 +412,15 @@ settings are *assumption*s (chosen settings).
 | A2 | 154 | 3979 | 156.2 | 0.03043 |  |  |  |  |
 | A3 | 154 | 3979 | 229.6 | 0.02171 |  |  | none |  |
 
+## R: A2 weight carried by near-floor CPS men (status differs between seeds)
+
+*estimate*. `a2_weight_share`: their share of total A2 weight. The first row uses the A2 weights on R (seed 1, the region file). The second row has no weight on R, so it uses A2 weights refitted on the seed-2 region, with the seed-2 retained treated and CPS men.
+
+| group | n | a2_weight_share |
+|---|---|---|
+| CPS men in R (seed 1) dropped in seed 2 | 34 | 0.0003236 |
+| CPS men dropped in seed 1 but kept in seed 2 (A2 refit on seed-2 region) | 160 | 0.001546 |
+
 ## R: standardized differences, treated against weighted CPS men
 
 *estimate*. Columns A0 to A3 hold standardized differences; nan marks a term with zero variance in R. re74: cut points 0 and 7.312 ($1,000s, *estimate*); re74: the first cut point is 0, so re74_t1 equals u74 and repeats a basis term; re75: cut points 0.5496 and 5.99 ($1,000s, *estimate*).
@@ -447,7 +450,7 @@ settings are *assumption*s (chosen settings).
 | married*u75 | off phi | 0.1039 | -0.04444 | -0.1552 | -0.00599 | -0.03785 |
 | nodegree*u74 | off phi | 0.4286 | 0.5911 | 0.0488 | -0.07012 | 0.0003008 |
 | re74*re75 | off phi | 15.76 | -0.5405 | -0.01988 | 0.003398 | -0.01262 |
-| re74_t1 | off phi | 0.6494 | 0.6524 | 4.664e-16 | -0.05375 | 2.656e-12 |
+| re74_t1 | off phi | 0.6494 | 0.6524 | 4.664e-16 | -0.05375 | 2.657e-12 |
 | re74_t2 | off phi | 0.2208 | -0.2416 | 0.03599 | 0.04976 | 0.01673 |
 | re74_t3 | off phi | 0.1299 | -0.4962 | -0.03896 | 0.008568 | -0.01811 |
 | re75_t1 | off phi | 0.5779 | 0.5054 | -0.07994 | -0.09664 | -0.04374 |
@@ -456,7 +459,7 @@ settings are *assumption*s (chosen settings).
 
 ## D-3 candidates for the near-treated comparison men
 
-*estimate*. Out of 3979 CPS men in R. `cut`: the score cut point (N25, N50) or the smallest A2 weight included (W90). Proposal only; not applied.
+*estimate*. Out of 3979 CPS men in R. `cut`: the score cut point (N25, N50) or the smallest A2 weight included (W90). Lowell chose N25 at L5; no check is applied here.
 
 | candidate | definition | cut | n |
 |---|---|---|---|
@@ -464,6 +467,6 @@ settings are *assumption*s (chosen settings).
 | N50 | CPS men in R with score >= median of retained NSW scores | 0.5709 | 46 |
 | W90 | fewest CPS men in R that carry 90% of the A2 weight | 0.0001008 | 905 |
 
-## D-3 proposal (Claude, for Lowell at L5)
+## D-3 decision (Lowell, Checkpoint L5, 2026-12-06)
 
-Proposal: N25 (142 CPS men in R). It is defined by the BART scores of R, blind to arm labels, and keeps enough men to estimate a share of zeros, where N50 thins the group and W90 depends on the A2 odds model rather than on the region model.
+Decided: N25 (142 CPS men in R, *estimate*). `a5.predictive_check` and `a5.switch_to_two_part` use this set (memo, "Design-stage revisions"). Claude proposed it because it is defined by the BART scores of R, blind to arm labels, and keeps enough men to estimate a share of zeros.

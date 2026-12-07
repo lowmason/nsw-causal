@@ -18,8 +18,8 @@
 # Outputs: figures and `design_tables.md` in `reports/nsw/figures/`, and the two regions in
 # `data/processed/nsw/`. Lowell reviews them at Checkpoint L5.
 #
-# Run: `uv run python notebooks/nsw_02_design.py` (about 10 minutes; four BART fits, eight
-# if the stability rule doubles them).
+# Run: `uv run python notebooks/nsw_02_design.py` (about 8 minutes; four BART fits at 2000/2000,
+# eight if the stability rule doubles them).
 
 # %%
 import time
@@ -52,10 +52,10 @@ SAMPLES_USED = ('treated', 'control', 'cps')  # PSID-1's region is built in the 
 C = 0.9  # c for CPS-SSA-1 (Lowell, memo section 4)
 Q = 0.5  # q (Lowell, memo section 4)
 SEEDS = (20261207, 20261208)  # first fit, refit (spec §7.2 step 4)
-NDPOST = 1000
-NSKIP = 1000
+NDPOST = 2000  # Lowell, Checkpoint L5 (memo, 'Design-stage revisions')
+NSKIP = 2000
 CHAINS = 4
-MAX_CHANGED = 5  # more men changing status than this doubles ndpost and nskip (plan Task 21)
+MAX_CHANGED = 5  # more NSW men changing status than this doubles ndpost and nskip (L5 rule)
 BORDERLINE = (0.3, 0.7)  # share of draws >= c that makes an NSW man borderline
 INTERVAL = (0.05, 0.95)  # posterior interval of e_i
 CALIBRATION_EDGES = (
@@ -128,9 +128,12 @@ print(frame.group_by('sample').agg(pl.len().alias('n')).sort('sample'))
 # %% [markdown]
 # ## Steps 1 and 2: fit, trim, refit
 #
-# Each region is fitted with both seeds. If more than `MAX_CHANGED` men change status between
-# the two fits, `ndpost` and `nskip` are doubled once and both seeds are refitted. The first
-# seed's fit (of the last round) defines the region.
+# Each region is fitted with both seeds at 2000/2000 (Lowell, L5). The stability rule counts
+# only NSW men (treated and control) whose status changes between the two fits: if more than
+# `MAX_CHANGED` do, `ndpost` and `nskip` are doubled once and both seeds are refitted.
+# Comparison men who change status are reported beside it as information; the rule ignores
+# them, because step 3 changes no estimand (spec §7.2). The first seed's fit (of the last
+# round) defines the region.
 
 # %%
 RUN_LOG: list[dict] = []
@@ -149,7 +152,6 @@ def build_region(name: str, covariates: tuple[str, ...]) -> tuple[MembershipFit,
       fits.append(fit)
       SETTINGS.append({'region': name, **fit.settings, 'seconds': round(seconds, 1)})
       print(f'{name}: seed {seed}, ndpost {ndpost}, nskip {nskip}: {seconds:.1f} s')
-    changed = region_stability(regions[0], regions[1])
     doubled = ndpost > NDPOST
     pair = regions[0].keep.join(
       regions[1].keep.select('sample', 'row', pl.col('kept').alias('kept_b')),
@@ -170,23 +172,29 @@ def build_region(name: str, covariates: tuple[str, ...]) -> tuple[MembershipFit,
         .filter(pl.col('sample').cast(pl.String).is_in(list(NSW_SAMPLES)) & pl.col('kept'))
       )
       floors[f'floor_seed{k + 1}'] = float(kept_nsw.get_column('m').min())
+    changed_nsw = by_sample['changed_treated'] + by_sample['changed_control']
+    changed_cps = by_sample['changed_cps']
+    assert changed_nsw + changed_cps == region_stability(regions[0], regions[1])
     RUN_LOG.append(
       {
         'region': name,
         'ndpost': ndpost,
         'nskip': nskip,
-        'changed': changed,
-        **by_sample,
+        'changed_nsw': changed_nsw,
+        'changed_treated': by_sample['changed_treated'],
+        'changed_control': by_sample['changed_control'],
+        'changed_cps_info': changed_cps,
         **floors,
         'doubled': doubled,
       }
     )
-    if changed <= MAX_CHANGED:
+    print(f'{name}: {changed_nsw} NSW men and {changed_cps} CPS men change status')
+    if changed_nsw <= MAX_CHANGED:
       break
     if doubled:
-      print(f'{name}: {changed} men still change status after doubling; flagged for Lowell')
+      print(f'{name}: {changed_nsw} NSW men still change status after doubling; flagged')
       break
-    print(f'{name}: {changed} men change status (> {MAX_CHANGED}); doubling ndpost and nskip')
+    print(f'{name}: {changed_nsw} NSW men change status (> {MAX_CHANGED}); doubling')
     ndpost, nskip = 2 * ndpost, 2 * nskip
   return fits[0], regions[0], regions[1]
 
@@ -205,12 +213,13 @@ emit(
   note='*assumption* (chosen settings); `seconds` is the wall time of each fit (*estimate*).',
 )
 emit(
-  'Region stability between the two seeds',
+  'Region stability between the two seeds (rule on NSW men only)',
   pl.DataFrame(RUN_LOG),
   note=(
-    f'`changed`: men whose retained status differs between seeds {SEEDS[0]} and {SEEDS[1]} '
-    f'(*estimate*). Rule: more than {MAX_CHANGED} doubles ndpost and nskip once. '
-    '`changed_<sample>` splits the count by sample. `floor_seed1` and `floor_seed2`: the '
+    f'`changed_nsw`: NSW men (treated and control) whose retained status differs between seeds '
+    f'{SEEDS[0]} and {SEEDS[1]} (*estimate*). Rule (Lowell, L5): more than {MAX_CHANGED} NSW men '
+    'doubles ndpost and nskip once. `changed_cps_info`: CPS men whose status differs, reported '
+    'as information only; the rule does not apply to them. `floor_seed1` and `floor_seed2`: the '
     'lowest posterior-mean score among retained NSW men in each fit; CPS men below it are '
     'dropped (step 3). The region files come from the first seed of the last row for each '
     'region.'
@@ -581,6 +590,73 @@ emit(
   ),
 )
 
+# Near-floor CPS men: retained status differs between the two seeds (L5 diagnostic).
+flips = region_r.keep.join(
+  region_r_refit.keep.select('sample', 'row', pl.col('kept').alias('kept_seed2')),
+  on=('sample', 'row'),
+  validate='1:1',
+).filter(pl.col('sample').cast(pl.String).eq('cps') & pl.col('kept').ne(pl.col('kept_seed2')))
+in_r_only = flips.filter(pl.col('kept'))  # kept in seed 1 (the region file), dropped in seed 2
+in_refit_only = flips.filter(pl.col('kept').not_())  # dropped in seed 1, kept in seed 2
+near_rows = []
+if 'A2' in WEIGHTS:
+  flagged_r = cps_r.select('sample', 'row').with_columns(
+    pl.Series('w', WEIGHTS['A2']),
+    pl.struct('sample', 'row')
+    .is_in(in_r_only.select(pl.struct('sample', 'row')).to_series())
+    .alias('flip'),
+  )
+  near_rows.append(
+    {
+      'group': 'CPS men in R (seed 1) dropped in seed 2',
+      'n': in_r_only.height,
+      'a2_weight_share': float(flagged_r.filter(pl.col('flip')).get_column('w').sum()),
+    }
+  )
+  refit_keep = region_r_refit.keep.filter(pl.col('kept'))
+  cps_refit = (
+    men_r.drop('kept', 'reason')
+    .join(refit_keep.select('sample', 'row'), on=('sample', 'row'), validate='1:1')
+    .filter(pl.col('sample').cast(pl.String).eq('cps'))
+  )
+  treated_refit = (
+    men_r.drop('kept', 'reason')
+    .join(refit_keep.select('sample', 'row'), on=('sample', 'row'), validate='1:1')
+    .filter(pl.col('sample').cast(pl.String).eq('treated'))
+  )
+  try:
+    w_refit = a2_odds(
+      phi(treated_refit, CONFIG.phi_terms),
+      phi(cps_refit, CONFIG.phi_terms),
+      np.zeros(cps_refit.height),  # placeholder: the weights do not depend on y_c
+    ).weights
+    flip_refit = (
+      cps_refit.select(pl.struct('sample', 'row'))
+      .to_series()
+      .is_in(in_refit_only.select(pl.struct('sample', 'row')).to_series())
+      .to_numpy()
+    )
+    share_refit = float(w_refit[flip_refit].sum())
+  except LogisticConvergenceError as error:
+    share_refit = float('nan')
+    print(f'A2 on the seed-2 region failed: {error}')
+  near_rows.append(
+    {
+      'group': 'CPS men dropped in seed 1 but kept in seed 2 (A2 refit on seed-2 region)',
+      'n': in_refit_only.height,
+      'a2_weight_share': share_refit,
+    }
+  )
+emit(
+  'R: A2 weight carried by near-floor CPS men (status differs between seeds)',
+  pl.DataFrame(near_rows),
+  note=(
+    '*estimate*. `a2_weight_share`: their share of total A2 weight. The first row uses the A2 '
+    'weights on R (seed 1, the region file). The second row has no weight on R, so it uses A2 '
+    'weights refitted on the seed-2 region, with the seed-2 retained treated and CPS men.'
+  ),
+)
+
 fig, ax = plt.subplots(figsize=(6.5, 5))
 for arm, w in WEIGHTS.items():
   ordered = np.sort(np.abs(w))[::-1]
@@ -689,12 +765,13 @@ ax.set_title('R: balance on phi and off it')
 save(fig, 'r_std_diffs.png')
 
 # %% [markdown]
-# ## D-3 (for Lowell at L5): which comparison men resemble the treated?
+# ## D-3: which comparison men resemble the treated? (Lowell chose N25 at L5)
 #
 # `a5.predictive_check` and `a5.switch_to_two_part` need the comparison men who resemble the
 # treated (`phi_c_near`); the caller chooses them. Candidates below use covariates and BART
 # scores only. Score cut points come from all retained NSW men (both arms), so the choice stays
 # blind to arm labels, as R is (D2). No check is applied here: both need outcomes.
+# Lowell chose N25 at Checkpoint L5 (2026-12-06); the table keeps all three candidates.
 
 # %%
 nsw_scores = men_r.filter(pl.col('s').eq(1) & pl.col('kept')).get_column('score')
@@ -732,16 +809,17 @@ emit(
   pl.DataFrame(candidates),
   note=(
     f'*estimate*. Out of {cps_r.height} CPS men in R. `cut`: the score cut point (N25, N50) or '
-    'the smallest A2 weight included (W90). Proposal only; not applied.'
+    'the smallest A2 weight included (W90). Lowell chose N25 at L5; no check is applied here.'
   ),
 )
 
 n25 = candidates[0]['n']
 emit(
-  'D-3 proposal (Claude, for Lowell at L5)',
-  f'Proposal: N25 ({n25} CPS men in R). It is defined by the BART scores of R, blind to arm '
-  'labels, and keeps enough men to estimate a share of zeros, where N50 thins the group and '
-  'W90 depends on the A2 odds model rather than on the region model.',
+  'D-3 decision (Lowell, Checkpoint L5, 2026-12-06)',
+  f'Decided: N25 ({n25} CPS men in R, *estimate*). `a5.predictive_check` and '
+  '`a5.switch_to_two_part` use this set (memo, "Design-stage revisions"). Claude proposed it '
+  'because it is defined by the BART scores of R, blind to arm labels, and keeps enough men to '
+  'estimate a share of zeros.',
 )
 
 # %% [markdown]
