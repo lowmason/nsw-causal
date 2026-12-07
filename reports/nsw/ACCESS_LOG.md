@@ -1,3 +1,5 @@
 | time | samples | purpose | status | head |
 |---|---|---|---|---|
 | 2026-12-06T04:35:41+00:00 | treated, control, cps, psid | G0 reproduce | granted | f265f0d |
+| 2026-12-07T05:12:11+00:00 | treated, cps, psid | G4 step 3 RE78 audit | granted | 2615169 |
+| 2026-12-07T05:12:11+00:00 | treated, cps | G4 step 3 estimates | granted | 2615169 |
