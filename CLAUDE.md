@@ -69,6 +69,6 @@ Gates: G0 data, audit, loader, tests → G1 design memo → G2 estimators and si
 
 ## Where the work stands
 
-Gates G0 to G4 are signed off. The design freeze is the tag `nsw-design-freeze-v1`. G5 ran on 2026-12-07: the benchmark (`reports/nsw/results/benchmark.md`) and the PSID-1 replication (`reports/nsw/results/psid.md`). `reports/nsw/REPORT.md`, `BRIEF.md`, the README and the final `DEVIATIONS.md` are drafted.
+Gates G0 to G5 are signed off; Lowell signed off G5 on 2026-12-07. The design freeze is the tag `nsw-design-freeze-v1`. G5 produced the benchmark (`reports/nsw/results/benchmark.md`), the PSID-1 replication (`reports/nsw/results/psid.md`), `reports/nsw/REPORT.md`, `BRIEF.md`, the README and the final `DEVIATIONS.md`. Plan 2 is retired to `specs/plans/completed/`.
 
-Open for Lowell: G5 sign-off, after which the comparison with Imbens and Xu opens (spec line 362).
+The comparison with Imbens and Xu (spec line 362) is in `REPORT.md`, section "Comparison with Imbens and Xu". Their materials may now be read and cited. Open items are in `specs/deferred_items.md`.
