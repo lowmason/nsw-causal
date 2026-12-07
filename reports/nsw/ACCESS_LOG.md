@@ -1,3 +1,10 @@
 | time | samples | purpose | status | head |
 |---|---|---|---|---|
 | 2026-12-06T04:35:41+00:00 | treated, control, cps, psid | G0 reproduce | granted | f265f0d |
+| 2026-12-07T05:12:11+00:00 | treated, cps, psid | G4 step 3 RE78 audit | granted | 2615169 |
+| 2026-12-07T05:12:11+00:00 | treated, cps | G4 step 3 estimates | granted | 2615169 |
+| 2026-12-07T05:35:21+00:00 | treated, cps | G4 step 3 A5 | granted | 94f4754 |
+| 2026-12-07T05:52:04+00:00 | treated, cps | G4 step 4 sensitivity | granted | 6ce6d8d |
+| 2026-12-07T06:16:48+00:00 | treated, cps | G4 step 4 sensitivity | granted | 65b8d39 |
+| 2026-12-07T06:18:27+00:00 | treated, cps | G4 step 4 sensitivity | granted | 8f9a754 |
+| 2026-12-07T06:33:05+00:00 | treated, cps | G4 step 4 sensitivity | granted | 3d9bbf3 |

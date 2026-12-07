@@ -1,0 +1,9 @@
+The observational evidence suggests that NSW raised 1978 earnings, but I have limited confidence in that causal conclusion.
+
+The pre-specified primary estimate is $1,925 per treated man, with a 95% bootstrap interval of $371 to $3,553, in 1982 dollars. This applies to the population represented by the 154 treated men retained in the overlap region. It requires adequate adjustment for selection and comparable earnings measurement. Weight concentration reduces 3,979 comparison records to an effective sample of about 156. Other adjusted estimates range from $1,300 to $2,230; agreement cannot exclude shared bias (design; estimates, step 3).
+
+The pre-program placebo is −$1,379, with a 90% interval of −$2,166 to −$687. Its registered verdict against the ±$1,000 tolerance is inconclusive: neither practical equivalence nor a material discrepancy is established. This raises concern about comparability, although the placebo does not directly measure bias in the 1978 estimate (placebo, step 2).
+
+The positive conclusion is sensitive to departures from the weighting assumptions. Under the specified conservative sensitivity model, the 95% interval first includes zero at Λ=1.0752, allowing odds-weight multipliers between approximately 0.930 and 1.075. At Λ=1.25, that interval spans −$813 to $4,591, while the point bounds remain positive. These calculations address unmeasured selection and weighting-model error; they do not establish that such bias exists. Capped comparison earnings can also inflate the estimate; their 1% weight share does not bound the missing earnings (sensitivity, step 4).
+
+I would use these findings as provisional evidence of higher earnings, but would not base expansion or a benefit-cost claim on them alone. They cover one earnings year and a restricted population, and provide no secure conclusion about lasting gains or effects outside that population.

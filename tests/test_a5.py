@@ -16,6 +16,7 @@ from nsw_causal.a5 import (
   A5Fit,
   A5Priors,
   TwoPartPriors,
+  a5_att,
   a5_control_mean,
   a5_linear_model,
   a5_two_part_model,
@@ -255,7 +256,7 @@ def _hurdle_data(n: int, seed: int = 21):
 def test_predictive_check_flags_zero_mass():
   x, y = _hurdle_data(400)
   fit = _quick_fit(x, synthetic_phi(40, seed=22), y)
-  check = predictive_check(fit, x, y)
+  check = predictive_check(fit, x, y, seed=0)
   assert check['observed_share_zero'] == pytest.approx(float((y == 0).mean()))
   assert check['observed_share_zero'] > 0.5
   assert check['predicted_share_zero'] < check['observed_share_zero'] - 0.15
@@ -269,7 +270,7 @@ def test_predictive_check_matches_closed_form_and_observed_spread():
 
   phi_c, phi_t, y_c, _ = _linear_data(400, 40)
   fit = _quick_fit(phi_c, phi_t, y_c)
-  check = predictive_check(fit, phi_c, y_c)
+  check = predictive_check(fit, phi_c, y_c, seed=0)
   mu = fit.coef_draws @ phi_c.T
   closed = float(norm.cdf(-mu / fit.sigma_draws[:, None]).mean())
   assert check['predicted_share_zero'] == pytest.approx(closed, abs=0.02)
@@ -432,7 +433,7 @@ def test_normal_checks_refuse_a_two_part_fit():
   phi_c, phi_t, y_c, _ = _two_part_data(200, 20)
   fit = _quick_fit(phi_c, phi_t, y_c, model='two_part')
   with pytest.raises(ValueError, match='linear'):
-    predictive_check(fit, phi_c, y_c)
+    predictive_check(fit, phi_c, y_c, seed=0)
   with pytest.raises(ValueError, match='linear'):
     switch_to_two_part(fit, phi_c, y_c, seed=0)
 
@@ -525,3 +526,56 @@ def test_switch_rule_holds_on_data_the_normal_model_fits():
   assert check.observed_share_zero == 0.0
   assert check.interval[0] == 0.0
   assert not check.switch
+
+
+# --- The ATT draws (plan 2, Task 5) -------------------------------------------------------------
+
+
+def _random_fit(n_draws: int = 50, n_t: int = 6, seed: int = 41) -> A5Fit:
+  """A Normal-model fit whose treated means differ across men and draws."""
+  rng = np.random.default_rng(seed)
+  mu_t = rng.gamma(2.0, 3.0, size=(n_draws, n_t))
+  return A5Fit(
+    control_mean_draws=mu_t.mean(axis=1),
+    idata=None,
+    diagnostics={},
+    coef_draws=np.zeros((n_draws, 2)),
+    sigma_draws=np.ones(n_draws),
+    mu_t_draws=mu_t,
+    seed=0,
+  )
+
+
+def test_a5_att_shares_weights_with_control_mean():
+  n_draws, n_t, s = 50, 6, 20261211
+  fit = _random_fit(n_draws, n_t)
+  y_t = np.random.default_rng(5).gamma(2.0, 4.0, n_t)
+  w = np.random.default_rng(s).dirichlet(np.ones(n_t), size=n_draws)
+  expected = w @ y_t - a5_control_mean(fit, n_t, s)
+  np.testing.assert_allclose(a5_att(fit, y_t, s), expected, rtol=1e-12, atol=1e-12)
+
+
+def test_a5_att_is_the_weighted_gap_per_draw():
+  n_draws, n_t, s = 40, 5, 7
+  fit = _random_fit(n_draws, n_t, seed=8)
+  y_t = np.random.default_rng(9).gamma(2.0, 4.0, n_t)
+  att = a5_att(fit, y_t, s)
+  assert att.shape == (n_draws,)
+  w = np.random.default_rng(s).dirichlet(np.ones(n_t), size=n_draws)
+  np.testing.assert_allclose(att, np.sum(w * (y_t - fit.mu_t_draws), axis=1), rtol=1e-12)
+  # Each draw has its own weights: not the equal-weight gap, and not one vector for every draw.
+  equal = y_t.mean() - fit.control_mean_draws
+  assert not np.allclose(att, equal)
+  shared = (y_t - fit.mu_t_draws) @ w[0]
+  assert not np.allclose(att, shared)
+  # The seed sets the weights.
+  np.testing.assert_array_equal(att, a5_att(fit, y_t, s))
+  assert not np.allclose(att, a5_att(fit, y_t, s + 1))
+
+
+def test_a5_att_rejects_a_mismatched_y_t():
+  fit = _random_fit(20, 6)
+  with pytest.raises(ValueError, match='y_t'):
+    a5_att(fit, np.ones(7), 1)
+  with pytest.raises(ValueError, match='y_t'):
+    a5_att(fit, np.ones((6, 1)), 1)
