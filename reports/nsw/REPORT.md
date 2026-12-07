@@ -559,6 +559,13 @@ No frozen value changed after the tag. The freeze, the memo and the two region f
 
 These facts support a positive effect if the assumption holds. They cannot show whether it holds. Lowell's [blinded statement](BLINDED_STATEMENT.md) records what this analyst concluded.
 
+**What the comparison with Imbens and Xu shows** (section "Comparison with Imbens and Xu").
+
+- **The regions depend on the trimming design.** Both projects use the same ten covariates and the same thresholds, c = 0.9 and 0.8. Still, R keeps 154 treated men where their trimmed sample keeps 163, and R_psid keeps 64 where theirs keeps 80. This project ran one trimming design, so it cannot say how much its benchmark and its b̂ would move under another.
+- **δ is wide for PSID-1.** On R_psid the benchmark is \$128, and every levels arm is negative. Imbens and Xu read the same pattern on their sample as a failure. Here A2 and A6 "agree within δ", because δ = \$3,400 is wider than the gap. So "agrees within δ" does not separate a close estimate from an imprecise one.
+- **The placebo rule cannot flag a gap that a test against zero flags.** The freeze §4 rule called the A2 placebo "inconclusive". Its 95% interval, [−\$2,334, −\$563], excludes zero, and Imbens and Xu would read that as a failure. An analyst who saw only the verdict would miss that signal.
+- **The comparison rests on their published tables.** Their numbers were not rerun with this project's code. Their SEs are robust SEs, not bootstrap intervals, so no b̂ verdict can be read from them. Four printed figures in their materials disagree with their data (section "Comparison with Imbens and Xu").
+
 **Other limitations.**
 
 - The outcome lock is an honor system (spec §6.4, §8.3). The raw files stay readable. [`ACCESS_LOG.md`](ACCESS_LOG.md) records each loader call that returned outcomes, but it cannot record a read outside the loader.
@@ -568,7 +575,6 @@ These facts support a positive effect if the assumption holds. They cannot show 
 - A3 is outside the sensitivity paper's theorem. The grouped outcome-side bound in the omitted-variable-bias analysis is an adaptation (*assumption*). Its β is the ATT only under conditions that these data do not test.
 - The CPS RE78 ceiling: 291 retained CPS men sit at \$25,564.7, with an A2 weight share of 0.0102. Their earnings above the cap are unknown, so the size of the upward push on the A2 ATT is unknown (memo row 6).
 - Results depend on the sample definition. The Dehejia–Wahba subsample has an irregular selection rule, and results are known to move with the sample definition (spec §5.1). LaLonde's full male sample was not run.
-- The retained samples differ from Imbens and Xu's (spec §7.2). This project trims with probit BART and a posterior rule, and Imbens and Xu match 1:1 after trimming, so the regions hold different men. The section "Comparison with Imbens and Xu" sets their numbers beside this project's, each on its own population.
 - τ_R describes the retained NSW men only, for one earnings year. It says nothing about the dropped men or about later years.
 - The A5 ATT is *exploratory*, and no prior sensitivity run was made for A5.
 
