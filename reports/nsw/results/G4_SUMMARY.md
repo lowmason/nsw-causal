@@ -406,3 +406,5 @@ Each item is a fact with its source. Lowell rules on each one.
    - The outcome-side bound for the group `re75, re75_2, u75` is an adaptation of the paper's single-covariate bound. The source labels it *assumption*.
    - Minor wording point. In its section "When the coefficient is the ATT", `ovb.md` says the second term "is not 0" when neither E[Y(0) | phi] nor E[A | phi] is linear in phi. The exact statement is "need not be 0".
 6. **The access log** (`ACCESS_LOG.md`, section 12). It has 8 rows, all `granted`. Row 1 is the G0 row and is the only row that names `control`. The other 7 rows are the G4 loads: 3 in step 3 and 4 in step 4. Six of the 7 list `treated, cps`. The seventh, the step 3 audit row, lists `treated, cps, psid`. The purpose `G4 step 4 sensitivity` appears 4 times, at heads `6ce6d8d`, `65b8d39`, `8f9a754` and `3d9bbf3`. `sensitivity.md` says its own run added one row.
+
+G4 signed off (Lowell, 2026-12-7)
