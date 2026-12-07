@@ -1123,3 +1123,5 @@ G2 signed off (Lowell, 2026-12-6)
 - **BART settings.** `ndpost` = 2,000 and `nskip` = 2,000 per fit, with 4 chains and seeds 20261207 and 20261208, for R and $R_P$. These are the fits from which the committed region files come. This is a change from the 1,000/1,000 default of plan Task 21.
 - **Basis, $c$, $q$ and the membership model.** Confirmed unchanged: the §7.2 basis, $c = 0.9$ for CPS-SSA-1, $q = 0.5$ and probit BART.
 - **A5's near-treated comparison men (D-3).** N25: the CPS men in R whose posterior-mean BART score is at least the 25th percentile of the retained NSW men's scores. Task 21 counted 142 such men (*estimate*). `a5.predictive_check` and `a5.switch_to_two_part` use this set.
+
+Design stage approved (Lowell, 2026-12-06)
