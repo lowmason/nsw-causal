@@ -136,3 +136,41 @@ def test_read_header_stops_at_first_section():
     '# Title\n\n- **Command:** `uv run x`\n- **Seed:** 7 (child r)\n\n## Summary\n- **Seed:** 9\n'
   )
   assert table.read_header(md) == {'Command': '`uv run x`', 'Seed': '7 (child r)'}
+
+
+def test_a5b_tail_names_the_replication_that_drives_the_gap():
+  errors = [0.1, -0.1, 0.2, -0.2, 0.1, -0.1, 0.2, -0.2, 5.0]
+  frame = _rows(
+    'b',
+    'A5B',
+    [2.0 + e for e in errors],
+    rep=list(range(9)),
+    se=[0.2] * 8 + [4.0],
+    covered=[True] * 9,
+  )
+  tail = table.a5b_tail(frame)
+  assert tail['rep'] == 8
+  assert tail['error'] == pytest.approx(5.0)
+  assert tail['se'] == pytest.approx(4.0)
+  assert tail['bias_without'] == pytest.approx(0.0)
+  assert tail['mean_se_without'] == pytest.approx(0.2)
+  assert tail['sd_without'] == pytest.approx(pl.Series(errors[:8]).std(), rel=1e-9)
+  assert tail['n_without'] == 8
+
+
+def _interval_frame(**extra) -> pl.DataFrame:
+  rows = _rows('a', 'A3', [2.1, 1.9]).with_columns(
+    n_boot=pl.lit(4, dtype=pl.Int64),
+    n_boot_failed=pl.lit(0, dtype=pl.Int64),
+    boot_sd=pl.lit(0.3),
+    covered_boot=pl.lit(True),
+    **extra,
+  )
+  return rows
+
+
+def test_interval_summary_copes_with_a_run_that_predates_drop_logging():
+  old = table.interval_summary(_interval_frame())
+  assert 'n_boot_dropped' not in old.columns  # not recorded, so not shown as 0
+  new = table.interval_summary(_interval_frame(n_boot_dropped=pl.lit(3, dtype=pl.Int64)))
+  assert new.get_column('n_boot_dropped').item() == 6

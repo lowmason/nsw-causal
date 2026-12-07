@@ -1101,7 +1101,7 @@ Facts only, for the review at L4. Figures are *estimate*s in \$1,000s.
 - **(d).** Section 5 expects some bias in every arm. Under the proposed rule every arm that ran is biased except A2. A2 (0.0148) is 1.4 MC SE from zero. A3 (0.0603) and A4 (0.0734) are 5.6 and 6.9 MC SE from zero, but under 4% of the ATT.
 - **(f), A1.** The total bias is −0.1693, 20.4 MC SE from zero. The cap lowers the A1 estimate in every replication (paired shift −0.1663).
 - **(c), A2.** The bias is 0.0386, 3.7 MC SE from zero and 1.9% of the ATT. The proposed rule scores the "direction uncertain" claim a hit, near the bound. The single bounds with 0.05 or 0.10 would score it a miss.
-- **A5B.** It is not scored. In (b), its bias is 0.0521 (MC SE 0.0214), against 2.0092 (MC SE 0.0283) for A5. TABLE.md, "Observations that need Lowell", lists this with the A5 R-hat counts, the A5B switch rule, the (d) AE wording, the A1 weight diagnostics and the other notes for L4.
+- **A5B.** It is not scored. In (b), its bias is 0.0521 (MC SE 0.0214), against 2.0092 (MC SE 0.0283) for A5. Its mean_se 0.2462 is below its SD 0.3035 because of one replication, 132: estimate 4.812, truth 2.052, error 2.760, se 2.746. Without it the bias is 0.0385 (MC SE 0.0165), and the error SD and mean_se are both about 0.23. The A5B errors have a heavy right tail, which Lowell needs for signing off the two-part priors. TABLE.md, "Observations that need Lowell", lists this with the A5 R-hat counts, the A5B switch rule, the (d) AE wording, the A1 weight diagnostics and the other notes for L4.
 
 ### Real data
 
@@ -1109,5 +1109,6 @@ The three real-data predictions in section 5 ("Real data", items 1 to 3) are not
 
 - Items 1 and 3 concern the real-data estimates and the benchmark. These come at G4 and G5 (spec §8.3).
 - Item 2 concerns the A2 placebo contrast on $R_P$. $R_P$ is built at G3 (plan Task 21), and the placebo runs at G4. The text of item 2 says that G2 scores its sign. No G2 output holds that contrast. When to score it needs Lowell's ruling.
+- **A6 in (a), a second item for Lowell's ruling at L4 (spec §8.1).** The spec says "An arm that fails scenario (a) is fixed before G3." A6's bias in (a) is 0.3088 (MC SE 0.0104), with coverage 0.834. Scenario (a) violates A6's own assumption by construction (section 5, the (a) paragraph on A6). Lowell rules on one of two options: A6's (a) bias is a property of the scenario and not an arm failure under §8.1, or A6 must be changed before G3.
 
 Lowell reviews the table and approves or disputes each score at Checkpoint L4.

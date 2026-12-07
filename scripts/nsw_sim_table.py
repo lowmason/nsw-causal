@@ -196,6 +196,46 @@ def a5_diagnostics(df: pl.DataFrame) -> pl.DataFrame:
   )
 
 
+def a5b_tail(frame: pl.DataFrame) -> dict[str, float]:
+  """A5B in (b): the replication with the largest absolute error, and the statistics without it.
+
+  All values are computed from the replication rows. `sd_without` is the SD of the error and
+  `mean_se_without` the mean se, both over the other replications.
+  """
+  rows = frame.filter(pl.col('arm').eq('A5B') & pl.col('error').is_null()).with_columns(
+    pl.col('estimate').sub(pl.col('truth_att')).alias('err')
+  )
+  worst = rows.sort(pl.col('err').abs(), descending=True).row(0, named=True)
+  rest = rows.filter(pl.col('rep').ne(worst['rep']))
+  n = rest.height
+  return {
+    'rep': worst['rep'],
+    'estimate': worst['estimate'],
+    'truth': worst['truth_att'],
+    'error': worst['err'],
+    'se': worst['se'],
+    'n_total': rows.height,
+    'n_without': n,
+    'bias_without': rest.get_column('err').mean(),
+    'mc_se_without': rest.get_column('err').std() / n**0.5,
+    'sd_without': rest.get_column('err').std(),
+    'mean_se_without': rest.get_column('se').mean(),
+  }
+
+
+def interval_summary(interval: pl.DataFrame) -> pl.DataFrame:
+  """`summarize_interval_check`, without the `n_boot_dropped` column when the run lacks it.
+
+  A run written before the column existed did not log bootstrap drops. Its sum would read as 0,
+  so the column is left out rather than shown as a count.
+  """
+  logged = 'n_boot_dropped' in interval.columns
+  if not logged:
+    interval = interval.with_columns(pl.lit(None, dtype=pl.Int64).alias('n_boot_dropped'))
+  summary = summarize_interval_check(interval)
+  return summary if logged else summary.drop('n_boot_dropped')
+
+
 def _value(frame: pl.DataFrame, column: str, **keys: str) -> float:
   match = frame.filter(*(pl.col(key).eq(value) for key, value in keys.items()))
   if match.height != 1:
@@ -210,10 +250,13 @@ def _bias(summary: pl.DataFrame, scenario: str, arm: str) -> str:
 
 
 def observations(
-  summary: pl.DataFrame, diagnostics: pl.DataFrame, run_columns: list[str]
+  summary: pl.DataFrame,
+  diagnostics: pl.DataFrame,
+  run_columns: list[str],
+  a5b: dict[str, float],
 ) -> list[str]:
   """Factual notes for Checkpoint L4. Numbers come from the frames and the simulator's constants,
-  not typed in. `run_columns` are the columns of the run files."""
+  not typed in. `run_columns` are the columns of the run files. `a5b` is `a5b_tail`."""
 
   def get(column: str, scenario: str, arm: str) -> float:
     return _value(summary, column, scenario=scenario, arm=arm)
@@ -253,14 +296,25 @@ def observations(
     '   The sampler settings are fixed (plan Task 16, Step 5).',
     f'3. **A6 bias in (a) and (g).** (a): {_bias(summary, "a", "A6")}, coverage '
     f'{get("coverage", "a", "A6"):.4f}. (g): {_bias(summary, "g", "A6")}, coverage '
-    f'{get("coverage", "g", "A6"):.4f}. A6 in every scenario: {a6}.',
+    f'{get("coverage", "g", "A6"):.4f}. A6 in every scenario: {a6}. Spec §8.1 says "An arm that '
+    f'fails scenario (a) is fixed before G3." A6 in (a) has bias {_bias(summary, "a", "A6")} and '
+    f"coverage {get('coverage', 'a', 'A6'):.4f}. Scenario (a) violates A6's own assumption by "
+    'construction (memo section 5, the (a) paragraph on A6). Lowell rules at L4 on one of two '
+    "options: A6's (a) bias is a property of the scenario and not an arm failure under §8.1, or "
+    'A6 must be changed before G3.',
     f'4. **A5B against A5 in (b).** A5 (linear): {_bias(summary, "b", "A5")}, coverage '
     f'{get("coverage", "b", "A5"):.4f}. A5B (two-part): {_bias(summary, "b", "A5B")}, '
     f'{z("b", "A5B"):.1f} MC SE from zero, coverage {get("coverage", "b", "A5B"):.4f}. '
     f"A5B's mean_se {get('mean_se', 'b', 'A5B'):.4f} is below its SD "
-    f'{get("sd", "b", "A5B"):.4f}. The two runs share the scenario (b) draws, replication by '
-    "replication. The two-part priors are the implementer's choice and wait for Lowell's "
-    'sign-off (`a5_core.md`).',
+    f'{get("sd", "b", "A5B"):.4f}, and one replication drives the gap: replication '
+    f'{a5b["rep"]} has estimate {a5b["estimate"]:.3f}, truth {a5b["truth"]:.3f}, error '
+    f'{a5b["error"]:.3f} and se {a5b["se"]:.3f}. Without it ({a5b["n_without"]} of '
+    f'{a5b["n_total"]} replications) the bias is {a5b["bias_without"]:.4f} (MC SE '
+    f'{a5b["mc_se_without"]:.4f}), and the error SD {a5b["sd_without"]:.2f} and mean_se '
+    f'{a5b["mean_se_without"]:.2f} agree. The A5B errors have a heavy right tail: that is the '
+    'fact Lowell needs to sign off the two-part priors. The two runs share the scenario (b) '
+    "draws, replication by replication. The two-part priors are the implementer's choice and "
+    "wait for Lowell's sign-off (`a5_core.md`).",
     "5. **Plan Task 19's Kang-Schafer clause, scenario (d).** The plan's test text forecasts that "
     '"A4\'s bias is not smaller than either alone". In (d): A1 '
     f'{_bias(summary, "d", "A1")}. A2 {_bias(summary, "d", "A2")}, {z("d", "A2"):.1f} MC SE '
@@ -293,6 +347,22 @@ def _provenance(sim_dir: Path, run: str) -> list[str]:
   lines = [f'### `{run}` (`{run}.md`, `{run}.parquet`)', '']
   lines += [f'- **{key}:** {header[key]}' for key in HEADER_KEYS if key in header]
   return [*lines, '']
+
+
+def interval_drop_note(interval: pl.DataFrame) -> list[str]:
+  """What the interval-check table says about bootstrap A3 drops."""
+  if 'n_boot_dropped' in interval.columns:
+    return [
+      '`n_boot_dropped` counts the bootstrap refits of A3 that dropped a term in the fallback '
+      '(count).',
+      '',
+    ]
+  return [
+    'The committed interval-check run predates drop logging, so its bootstrap A3 drops are not '
+    'recorded. The core run (a) had 0 A3 drops in 1,000 replications (`A3 n_dropped` in the '
+    'summary below).',
+    '',
+  ]
 
 
 def shared_draws(every_row: pl.DataFrame) -> None:
@@ -342,8 +412,9 @@ def build(sim_dir: Path) -> str:
     'Scenario (a), A2 and A3, the same replications as the in-loop rows. Bootstrap interval: '
     f'{interval_header["Bootstrap interval"]}. Coverages and SDs are *estimate*s.',
     '',
-    markdown_table(summarize_interval_check(interval)),
+    markdown_table(interval_summary(interval)),
     '',
+    *interval_drop_note(interval),
     '## A5 sampler and diagnostics',
     '',
     f'Sampler: {headers["a5_core"]["A5 sampler"]}, the same for A5 and A5B. The table counts the '
@@ -372,7 +443,12 @@ def build(sim_dir: Path) -> str:
     '',
     markdown_table(paired_shift(base, capped)),
     '',
-    *observations(summary, diagnostics, every_row.columns),
+    *observations(
+      summary,
+      diagnostics,
+      every_row.columns,
+      a5b_tail(every_row.filter(pl.col('scenario').eq('b'))),
+    ),
   ]
   return '\n'.join(lines)
 

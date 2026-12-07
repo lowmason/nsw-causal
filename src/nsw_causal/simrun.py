@@ -244,6 +244,7 @@ SCHEMA: dict[str, pl.DataType] = {
 INTERVAL_SCHEMA: dict[str, pl.DataType] = SCHEMA | {
   'n_boot': pl.Int64,
   'n_boot_failed': pl.Int64,
+  'n_boot_dropped': pl.Int64,  # A3 only: bootstrap refits that dropped a term in the fallback
   'boot_sd': pl.Float64,
   'boot_lo': pl.Float64,  # 95% percentile interval of the bootstrap ATT draws
   'boot_hi': pl.Float64,
@@ -425,12 +426,16 @@ def summarize(df: pl.DataFrame) -> pl.DataFrame:
 # --- Interval validation (plan Task 16, Step 6) ------------------------------------------------
 
 BOOTSTRAP_ARMS = ('A2', 'A3')
+A3_DROPPED = 'A3_dropped'
 
 
 def _boot_estimates(
   data: SimData, seen: pl.DataFrame, arms: Sequence[str], n_boot: int, seed: int
 ) -> pl.DataFrame:
-  """ATT draws of each arm, refit in each replicate. A failed refit gives NaN."""
+  """ATT draws of each arm, refit in each replicate. A failed refit gives NaN.
+
+  With A3 in `arms`, the column `A3_dropped` is 1.0 where the refit dropped a term in the
+  fallback, else 0.0."""
   basis = phi(seen, CONFIG.phi_terms)
   y = _recorded(data)
 
@@ -440,9 +445,15 @@ def _boot_estimates(
     out = {}
     for arm in arms:
       try:
-        out[arm] = ARMS[arm](boot, A5_SETTINGS).estimate
+        fit = ARMS[arm](boot, A5_SETTINGS)
       except ARM_FAILURES:
         out[arm] = math.nan
+        if arm == 'A3':
+          out[A3_DROPPED] = 0.0
+        continue
+      out[arm] = fit.estimate
+      if arm == 'A3':
+        out[A3_DROPPED] = float(bool(fit.extras['dropped']))
     return out
 
   groups = {'members': np.flatnonzero(data.s), 'comparison': np.flatnonzero(~data.s)}
@@ -460,6 +471,8 @@ def _interval_rows(frame: pl.DataFrame, arms: tuple[str, ...], n_boot: int, job)
     values = draws.get_column(row['arm']).to_numpy()
     finite = values[np.isfinite(values)]
     row |= {'n_boot': n_boot, 'n_boot_failed': int(values.size - finite.size)}
+    if row['arm'] == 'A3':
+      row['n_boot_dropped'] = int(draws.get_column(A3_DROPPED).sum())
     if finite.size >= 2:
       low, high = percentile_ci(finite, 0.95)
       row |= {
@@ -508,6 +521,7 @@ def summarize_interval_check(df: pl.DataFrame) -> pl.DataFrame:
       pl.col('error').is_not_null().sum().alias('n_failed'),
       pl.col('n_boot').max().alias('n_boot'),
       pl.col('n_boot_failed').sum().alias('n_boot_failed'),
+      pl.col('n_boot_dropped').sum().alias('n_boot_dropped'),
       *_coverage_stats(pl.col('covered'), n_ok, ('coverage_in_loop', 'mc_se_in_loop')),
       *_coverage_stats(pl.col('covered_boot'), n_boot_ok, ('coverage_boot', 'mc_se_boot')),
       pl.col('estimate').std().alias('sd'),

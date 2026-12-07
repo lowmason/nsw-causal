@@ -133,12 +133,20 @@ def _build_region(
   """Apply step 3 to the NSW drops of step 2 and package the result."""
   is_nsw = rows.get_column('sample').is_in(list(NSW_SAMPLES)).to_numpy()
   keep_nsw = is_nsw & ~drop_nsw
+
+  def counts(n_dropped_comparison: int) -> str:
+    return (
+      f'(NSW {is_nsw.sum()}, comparison {(~is_nsw).sum()}; '
+      f'step 2 dropped {(is_nsw & drop_nsw).sum()} NSW men, '
+      f'step 3 dropped {n_dropped_comparison} comparison men; c={c}, q={q})'
+    )
+
   if not keep_nsw.any():
-    raise OverlapError('no NSW man is retained')
+    raise OverlapError(f'no NSW man is retained {counts(0)}')
   floor = mean[keep_nsw].min()
   drop_comparison = ~is_nsw & (mean < floor)
   if not (~is_nsw & ~drop_comparison).any():
-    raise OverlapError('no comparison man is retained')
+    raise OverlapError(f'no comparison man is retained {counts(drop_comparison.sum())}')
   kept = keep_nsw | (~is_nsw & ~drop_comparison)
   reason = np.where(kept, KEPT, np.where(is_nsw, NSW_DROPPED, COMPARISON_DROPPED))
   keep = rows.select('sample', 'row').with_columns(
