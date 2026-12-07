@@ -71,4 +71,11 @@ Gates: G0 data, audit, loader, tests → G1 design memo → G2 estimators and si
 
 Gates G0 to G5 are signed off; Lowell signed off G5 on 2026-12-07. The design freeze is the tag `nsw-design-freeze-v1`. G5 produced the benchmark (`reports/nsw/results/benchmark.md`), the PSID-1 replication (`reports/nsw/results/psid.md`), `reports/nsw/REPORT.md`, `BRIEF.md`, the README and the final `DEVIATIONS.md`. Plan 2 is retired to `specs/plans/completed/`.
 
-The comparison with Imbens and Xu (spec line 362) is in `REPORT.md`, section "Comparison with Imbens and Xu". Their materials may now be read and cited. Open items are in `specs/deferred_items.md`.
+The comparison with Imbens and Xu (spec line 362) is in `REPORT.md`, section "Comparison with Imbens and Xu". Their materials may now be read and cited. Lowell signed off the comparison on 2026-12-07.
+
+After G5, two *exploratory* analyses were added, logged in `DEVIATIONS.md` ("After G5"), and approved by Lowell on 2026-12-07:
+
+- The omitted-variable-bias analysis beside Imbens and Xu's Figure B3 (spec §9, optional): `notebooks/nsw_09_ovb_re75.py`, `results/ovb_re75.md`, and the rerun of their steps in `scripts/nsw_ix_figb3_rerun.R` and `scripts/nsw_ix_ovb_check.py`. REPORT subsection "Omitted-variable bias beside Figure B3".
+- LaLonde's full male sample with CPS-SSA-1 (spec §10, stretch): raw files in `data/raw/nsw_lalonde/`, `notebooks/nsw_10_lalonde.py`, `results/lalonde.md`, region `data/processed/nsw/region_lalonde_cps.parquet`. REPORT section "LaLonde's full male sample".
+
+Any further analysis is post-G5: log it in `DEVIATIONS.md` before its outcome load, label its results *exploratory*, and leave the frozen files and region files unchanged. Open items are in `specs/deferred_items.md`.
