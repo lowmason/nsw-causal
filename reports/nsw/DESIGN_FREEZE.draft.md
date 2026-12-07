@@ -1,10 +1,10 @@
 # NSW benchmark: design freeze (G3)
 
-**Status.** Claude's draft for Lowell's G3 sign-off at Checkpoint L6, written 2026-12-06 over head `741786f`. Lowell reads it, adds his sign-off line, and renames it to `reports/nsw/DESIGN_FREEZE.md` in the same commit. The rename opens the `re78` lock (spec §6.4, §8.3). Until then, this file is not the freeze.
+**Status.** Drafted by Claude on 2026-12-06 over head `741786f`, for Lowell's G3 sign-off at Checkpoint L6. It becomes the freeze when Lowell's sign-off commit adds his line below and renames it from `DESIGN_FREEZE.draft.md` to `reports/nsw/DESIGN_FREEZE.md`. The rename opens the `re78` lock (spec §6.4, §8.3).
 
-**What this file does.** It records every design choice before any outcome is loaded. A choice that this file omits is not pre-registered. After the rename, every design change goes to `reports/nsw/DEVIATIONS.md`, and its results are labeled exploratory (spec §8.3).
+**What this file does.** It records the design choices before any outcome is loaded. The pre-registration is this file together with `reports/nsw/DESIGN_MEMO.md` and the code in `src/nsw_causal/`, all as they stand at the tag. The memo holds the full arm definitions A0–A6, A6's pre-trend check, and the sensitivity design of spec §9 (memo sections "Sensitivity model for odds weights" and "Λ\*, Λ_b and the grid": $\Lambda \in \{1, 1.25, 1.5, 2, 3\}$, $\Lambda^*$ by bisection over shared replicates). Where this file and the memo differ, this file wins, because it is later. After the rename, every design change goes to `reports/nsw/DEVIATIONS.md`, and its results are labeled exploratory (spec §8.3).
 
-**Tag.** The freeze commit gets the annotated tag `nsw-design-freeze-v1` on the squash commit on `main` (plan F6). This file does not cite the SHA of its own commit.
+**Tag.** The freeze commit gets the annotated tag `nsw-design-freeze-v1` on the commit on `main` that carries this file after the G3 merge (plan F6). This file does not cite the SHA of its own commit.
 
 **Labels.** The project convention applies (spec preamble, memo "Labels"):
 
@@ -193,7 +193,7 @@ ced6a3e2c43056d3b569d567256eece9fcbdec451c226f54aa399c027d8541a8  data/processed
 481b4b574d786c77e30b35e164ee7a34abc208db02e7df64af1ddeb96044f2d1  data/processed/nsw/region_placebo_cps.parquet
 ```
 
-For information: the files were first committed in `f4b8f7f` on the G3 branch. The L5 rerun in `78f6b09` left them byte-for-byte unchanged. The digests above are the pin, because a squash merge may make branch commits unreachable.
+For information: the files were first committed in `f4b8f7f` on the G3 branch. The L5 rerun in `78f6b09` left them byte-for-byte unchanged. The digests above are the pin, because the merge to `main` rewrites branch commit SHAs.
 
 ### 5.5 Seed stability
 
@@ -234,8 +234,11 @@ Spec §7.4 (spec line 274); `src/nsw_causal/bootstrap.py:stratified_bootstrap`.
 - The retained region is held fixed in every replicate. The nuisance models are refitted in each replicate.
 - The estimate, the benchmark and $\hat b$ come from the same replicate (spec §7.4).
 - Percentile intervals (`bootstrap.percentile_ci`): 95% and 90% for the verdicts of spec §8.2, and 90% for the placebo (section 4).
-- Replicate $r$ uses child $r$ of `numpy.random.SeedSequence(<root>).spawn(2000)`.
-- **Root seed for G4:** 20261209 (*assumption*, proposed by Claude; no source has chosen it yet). Lowell confirms it at L6 (section 9).
+- Seeds for G4 (*assumption*, proposed by Claude; no source has chosen them yet; Lowell confirms them at L6, section 9). Each is passed directly as the `seed` argument:
+  - `stratified_bootstrap(seed=20261209)` for every bootstrap on R: all arms' estimates, the benchmark, $\hat b$, A6 and its pre-trend check, and the sensitivity analysis. They share one set of replicates (spec §7.4; memo "Λ\*, Λ_b and the grid").
+  - `stratified_bootstrap(seed=20261209)` also for the placebo on $R_P$. Its groups differ, so its replicates are its own.
+  - A5: `fit_a5(..., seed=20261210)`, `a5_control_mean(..., seed=20261211)`, `switch_to_two_part(..., seed=20261212)`. If the switch fires, `fit_a5(..., model='two_part', seed=20261213)`.
+- Inside `stratified_bootstrap`, replicate $r$ uses child $r$ of `numpy.random.SeedSequence(seed).spawn(2000)` (`src/nsw_causal/bootstrap.py`).
 
 ## 7. Raw data digests
 
@@ -321,7 +324,7 @@ These values enter the freeze, but no Lowell decision records them yet. Each one
 
 1. **Two-part model priors** (D-4; implementer's choice in G2). Logit part: intercept Normal(0, 2.5) and each coefficient Normal(0, 1) per SD. Amount part: P1b carried to the log scale by the delta method (section 3.4). Source: `src/nsw_causal/a5.py:LOGIT_INTERCEPT_SCALE`, `LOGIT_BETA_SCALE` and `two_part_priors`.
 2. **Switch rule details** (D-4; implementer's choices in G2). (a) Both the observed and the predicted shares count outcomes at or below zero. On earnings, which are never negative, the observed share is the share of exact zeros. (b) The bounds of the 90% interval belong to the interval, so an observed share equal to a bound does not switch. Source: `src/nsw_causal/a5.py:switch_to_two_part` and `SwitchRule`.
-3. **Root seed for G4:** 20261209 (*assumption*, proposed by Claude). The bootstrap, the A5 fit, A5's Bayesian bootstrap and the switch check take their seeds from it through `numpy.random.SeedSequence(20261209).spawn`. The G4–G5 plan sets which child goes to which use.
+3. **Seeds for G4** (*assumption*, proposed by Claude): 20261209 for every stratified bootstrap (R and $R_P$), 20261210 for the A5 fit, 20261211 for A5's Bayesian bootstrap, 20261212 for the switch check, and 20261213 for the two-part fit if the switch fires. Each is passed directly, as section 6.2 lists, so nothing is left for a later document to choose.
 4. **Placebo verdict rule.** Memo section 4's rule with $\delta_P$ = \$1,000 (section 4) replaces spec §8.2's table for the placebo. Spec §8.2's table, with δ = \$3,400, stays in force for A2's and A6's $\hat b$.
 
 ## 10. Outcome access before the freeze
