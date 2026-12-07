@@ -56,3 +56,13 @@ Closed earlier deferred items:
 - Lesson: their tutorial page and their stored data disagreed with a fetch summary on which sample Table B1 uses. The row counts of `trimmed.RData` settled it. Check summaries of outside work against the source.
 - The spec is marked COMPLETE in place, not moved to `specs/completed/`: results files cite it by path and line number. The deferred item for the comparison is ticked.
 
+
+## 3-nsw-benchmark — 2026-12-07
+Plan: specs/plans/completed/3-nsw-benchmark.md · Spec: specs/nsw-benchmark.md (live) · Roadmap: specs/nsw-benchmark-roadmap.md, Stage 1
+
+Differences from the design:
+- Ruling (Task 1): the plan test test_real_covariates_are_consistent cannot pass: tests/conftest.py _block_real_raw_files (a blinding guard) makes np.loadtxt refuse data/raw/nsw. Guard left unchanged. The test is dropped; the Step 6 script raises RuntimeError if any group is not consistent (the plan's own 'stop, reading is wrong' condition). Flag to Lowell at the Task 1 checkpoint.
+- Deviation (Task 1): the controller took the Step 8 checkpoint. The answer was no, so R23 is dropped. Source: plan, Task 1.
+- Deviation (Task 2): `test_failed_fit_gives_nan` fakes `a2_odds` only on the A2-width basis, because `a6_cdid` calls `a2_odds` too. Source: plan, Task 2.
+- Deviation (Task 3): the final review added a fix round on three more places in `REPORT.md` (access-log count, failed-replicate note, run index and digests). Source: plan, Task 3.
+- Deferred: 4 items. Source: specs/deferred_items.md, § 3-nsw-benchmark.

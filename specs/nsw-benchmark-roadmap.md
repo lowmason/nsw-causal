@@ -38,7 +38,7 @@ Questions answered by Lowell on 2026-12-07 (defaults approved): Q1, the R21 cut 
 
 ## Stages
 
-- [ ] Stage 1: Sample-definition checks
+- [x] Stage 1: Sample-definition checks
       Objective: Settle whether the files identify early assignees, then complete the 2×2 sample decomposition.
       Spec: R22, R23, Verification bullet "Discharges the (open) of requirement 23"; Q4
       Gap closed: R22, R23
@@ -46,6 +46,8 @@ Questions answered by Lowell on 2026-12-07 (defaults approved): Q1, the R21 cut 
       Produces: a written finding on R23; results for the subsample without the 1974 terms, and for the early assignees if identifiable
       Exit: the finding states yes or no with its source and prints no outcome; the third 2×2 cell is on record; the early-assignment run is on record or the report says R23 is dropped
       ROUTING: writing-plans
+      > Stage 1: COMPLETE (2026-12-07) — implemented by plan 3 (specs/plans/completed/3-nsw-benchmark.md). Its Handoff section names what Stage 2 consumes.
+      > Next: resume the roadmap.
 
 - [ ] Stage 2: Second readings
       Objective: Add the second readings of existing results, with no new model fit.
