@@ -4,7 +4,7 @@ This file holds Claude's proposed scores for the three real-data predictions in 
 
 The readings that turn each prediction into a hit or a miss are the plan's default G11 (`specs/plans/2-nsw-benchmark-spec.md`). They are Claude's proposals too. Numbers carry the project labels *estimate*, *closed form* and *assumption*.
 
-Item 2 was scored at G4, when the placebo ran. Lowell ruled on it at L7. Items 1 and 3 were scored at G5 step 6, when the benchmark ran. Lowell rules on them at L8.
+Item 2 was scored at G4, when the placebo ran. Lowell ruled on it at L7. Items 1 and 3 were scored at G5 step 6, when the benchmark ran. Lowell ruled on them at L8.
 
 ## Item 2: observational placebo (Claude's proposal; Lowell ruled hit at L7)
 
@@ -59,7 +59,7 @@ The point estimate $\widehat\Delta_P$ is -\$1,379. It is below zero, so the sign
 - The experimental contrast is +\$228. Its 90% and 95% intervals both contain zero. This agrees with the item's statement that the experimental placebo stays centered at zero under randomization.
 - The placebo is a pre-registered diagnostic, not a blinded test (spec §8.3 step 2). RE75 was a covariate, so its values were visible during design.
 
-## Item 1: sign of the unadjusted bias (Claude's proposal; Lowell rules at L8)
+## Item 1: sign of the unadjusted bias (Claude's proposal; Lowell ruled hit at L8)
 
 ### The prediction
 
@@ -90,6 +90,8 @@ All figures are *estimate*s in dollars of RE78 (1982 dollars). They come from `r
 
 ### Proposed score: hit
 
+Ruling (Lowell, L8, 2026-12-07): hit.
+
 The point estimate $\hat b_0$ is -\$4,016. It is below zero, so the sign prediction is a hit under G11.
 
 ### Observations (they do not change the score)
@@ -99,7 +101,7 @@ The point estimate $\hat b_0$ is -\$4,016. It is below zero, so the sign predict
 - A0 gets no verdict (spec §8.2). This score is not a verdict.
 - The item expects the downward differences to dominate the upward contributions of the dip and the CPS ceiling. This run gives the total bias only. It does not split it into those parts.
 
-## Item 3: least-trusted arm (Claude's proposal; Lowell rules at L8)
+## Item 3: least-trusted arm (Claude's proposal; Lowell ruled miss at L8)
 
 ### The prediction
 
@@ -131,6 +133,8 @@ Arms ordered by |$\hat b$|, largest first:
 | 7 | A2 | -\$112 | \$112 | [-\$1,071, \$899] | [-\$1,259, \$1,050] |
 
 ### Proposed score: miss (first part hit, second part miss)
+
+Ruling (Lowell, L8, 2026-12-07): miss.
 
 - First part, A0 least trusted overall: hit. |$\hat b$| of A0 (\$4,016) is the largest of all seven arms.
 - Second part, A6 least trusted among the adjusted arms: miss. |$\hat b$| of A6 (\$193) is the second smallest of the six adjusted arms. A5 (\$1,488) has the largest, then A1 (\$737).

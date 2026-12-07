@@ -2,7 +2,7 @@
 
 Designed and directed by Lowell Mason; implemented with Claude Code. Design decisions, predictions and the blinded statement are Lowell's own.
 
-**Status.** Claude's draft of 2026-12-07, for Lowell's G5 review at Checkpoint L8. It reports spec §8.3 steps 1 to 6 for the CPS-SSA-1 comparison sample. The scores of real-data items 1 and 3 are Claude's proposals. Lowell rules on them at L8. The PSID-1 section reports the replication on PSID-1 (spec §8.4). It ran after the unblinding, so it is not blinded.
+**Status.** Claude's draft of 2026-12-07, for Lowell's G5 review at Checkpoint L8. It reports spec §8.3 steps 1 to 6 for the CPS-SSA-1 comparison sample. Lowell ruled on the scores of real-data items 1 and 3 at L8 (2026-12-07). The PSID-1 section reports the replication on PSID-1 (spec §8.4). It ran after the unblinding, so it is not blinded.
 
 **Sources.** Every number comes from a committed file, cited beside it. This report computes no new result. A difference or a ratio of reported numbers is marked "arithmetic". The spec is [`specs/nsw-benchmark-spec.md`](../../specs/nsw-benchmark-spec.md). The freeze is [`DESIGN_FREEZE.md`](DESIGN_FREEZE.md) and the memo is [`DESIGN_MEMO.md`](DESIGN_MEMO.md).
 
@@ -338,11 +338,11 @@ Source: [`results/prediction_scores.md`](results/prediction_scores.md). The read
 
 | Item | Lowell's prediction (memo section 5) | Figures | Score | Status |
 |---|---|---|---|---|
-| 1 | The unadjusted bias b̂ of A0 on R is negative | A0 b̂ −\$4,016, 95% interval [−\$4,814, −\$3,143] | hit | proposed. Lowell rules at L8. |
+| 1 | The unadjusted bias b̂ of A0 on R is negative | A0 b̂ −\$4,016, 95% interval [−\$4,814, −\$3,143] | hit | Lowell ruled hit at L8 (2026-12-07). |
 | 2 | The A2 placebo contrast on R_P is negative | −\$1,379, 95% interval [−\$2,334, −\$563] | hit | Lowell ruled hit at L7 (2026-12-07). |
-| 3 | A0 is the least-trusted arm overall, and A6 among the adjusted arms | Largest \|b̂\|: A0 \$4,016. Among A1 to A6: A5 \$1,488, then A1 \$737. A6 \$193 is second smallest. | miss (first part hit, second part miss) | proposed. Lowell rules at L8. |
+| 3 | A0 is the least-trusted arm overall, and A6 among the adjusted arms | Largest \|b̂\|: A0 \$4,016. Among A1 to A6: A5 \$1,488, then A1 \$737. A6 \$193 is second smallest. | miss (first part hit, second part miss) | Lowell ruled miss at L8 (2026-12-07). |
 
-- Item 3 needs both parts under G11. Lowell may score the two parts separately.
+- Item 3 needs both parts under G11. Lowell scored it as a whole.
 - Item 3's prediction is about trust in an assumption. The reading scores the size of one realized bias.
 
 ## PSID-1
