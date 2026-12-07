@@ -48,3 +48,11 @@ Differences from the design:
 Closed earlier deferred items:
 - "`a5.predictive_check` in `src/nsw_causal/a5.py` defaults to `seed=0`." Closed by Task 1 (the seed is keyword-only with no default, logged in `DEVIATIONS.md`).
 - "The freeze does not say which source governs if the code in `src/nsw_causal/` and the frozen text ever disagree." Closed by plan decision D4 (the frozen text wins).
+
+## nsw-benchmark-spec complete — 2026-12-07
+
+- After plan 2 retired, Lowell asked Claude to draft the comparison with Imbens and Xu (spec line 362). It is in `reports/nsw/REPORT.md`, section "Comparison with Imbens and Xu", with short blocks on page one, beside the blinded statement and in "Limitations", plus `BRIEF.md` and the README (PRs 15 to 21).
+- Their trimmed samples are 1:1 matched (163 treated and 163 CPS men, 80 and 80 PSID men), so every comparison sets the two studies side by side, each on its own population.
+- Lesson: their tutorial page and their stored data disagreed with a fetch summary on which sample Table B1 uses. The row counts of `trimmed.RData` settled it. Check summaries of outside work against the source.
+- The spec is marked COMPLETE in place, not moved to `specs/completed/`: results files cite it by path and line number. The deferred item for the comparison is ticked.
+
