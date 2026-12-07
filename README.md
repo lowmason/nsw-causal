@@ -44,7 +44,7 @@ Full report: [`reports/nsw/REPORT.md`](reports/nsw/REPORT.md). One-page brief: [
    8. `uv run python notebooks/nsw_08_psid.py`
 5. The simulation commands are in [`reports/nsw/sim/TABLE.md`](reports/nsw/sim/TABLE.md).
 
-The notebooks rewrite the result files in `reports/nsw/results/` and append rows to `reports/nsw/ACCESS_LOG.md`. Notebooks 07 and 08 load the experimental controls' 1978 earnings. Seeds, commands and digests are in the report's section "Reproducibility".
+The notebooks rewrite the result files in `reports/nsw/results/` and append rows to `reports/nsw/ACCESS_LOG.md`. Notebooks 07 and 08 load the experimental controls' 1978 earnings. Notebook 02 rewrites the frozen region files `data/processed/nsw/region_cps.parquet` and `region_placebo_cps.parquet`. Its fixed seeds reproduce them byte for byte, and the later notebooks refuse a region file whose digest differs from the freeze. If a later notebook stops with `RegionDigestError`, restore the files with `git checkout -- data/processed/nsw/`. Seeds, commands and digests are in the report's section "Reproducibility".
 
 ## Repository layout
 
