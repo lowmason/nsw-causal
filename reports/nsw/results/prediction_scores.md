@@ -139,7 +139,7 @@ Ruling (Lowell, L8, 2026-12-07): miss.
 - First part, A0 least trusted overall: hit. |$\hat b$| of A0 (\$4,016) is the largest of all seven arms.
 - Second part, A6 least trusted among the adjusted arms: miss. |$\hat b$| of A6 (\$193) is the second smallest of the six adjusted arms. A5 (\$1,488) has the largest, then A1 (\$737).
 
-G11 needs both parts, so the proposed score is a miss. Lowell may prefer to score the two parts separately.
+G11 needs both parts, so the proposed score is a miss. Lowell scored it as a whole.
 
 ### Observations (they do not change the score)
 
