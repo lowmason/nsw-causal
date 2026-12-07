@@ -255,7 +255,7 @@ def _hurdle_data(n: int, seed: int = 21):
 def test_predictive_check_flags_zero_mass():
   x, y = _hurdle_data(400)
   fit = _quick_fit(x, synthetic_phi(40, seed=22), y)
-  check = predictive_check(fit, x, y)
+  check = predictive_check(fit, x, y, seed=0)
   assert check['observed_share_zero'] == pytest.approx(float((y == 0).mean()))
   assert check['observed_share_zero'] > 0.5
   assert check['predicted_share_zero'] < check['observed_share_zero'] - 0.15
@@ -269,7 +269,7 @@ def test_predictive_check_matches_closed_form_and_observed_spread():
 
   phi_c, phi_t, y_c, _ = _linear_data(400, 40)
   fit = _quick_fit(phi_c, phi_t, y_c)
-  check = predictive_check(fit, phi_c, y_c)
+  check = predictive_check(fit, phi_c, y_c, seed=0)
   mu = fit.coef_draws @ phi_c.T
   closed = float(norm.cdf(-mu / fit.sigma_draws[:, None]).mean())
   assert check['predicted_share_zero'] == pytest.approx(closed, abs=0.02)
@@ -432,7 +432,7 @@ def test_normal_checks_refuse_a_two_part_fit():
   phi_c, phi_t, y_c, _ = _two_part_data(200, 20)
   fit = _quick_fit(phi_c, phi_t, y_c, model='two_part')
   with pytest.raises(ValueError, match='linear'):
-    predictive_check(fit, phi_c, y_c)
+    predictive_check(fit, phi_c, y_c, seed=0)
   with pytest.raises(ValueError, match='linear'):
     switch_to_two_part(fit, phi_c, y_c, seed=0)
 

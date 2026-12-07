@@ -389,14 +389,15 @@ def _normal_replicates(fit: A5Fit, phi_c_near: np.ndarray, seed: int) -> np.ndar
 
 
 def predictive_check(
-  fit: A5Fit, phi_c_near: np.ndarray, y_c_near: np.ndarray, seed: int = 0
+  fit: A5Fit, phi_c_near: np.ndarray, y_c_near: np.ndarray, *, seed: int
 ) -> dict:
   """Posterior predictive share of zeros and 0.9 / 0.99 quantiles against the observed values.
 
   The Normal model puts no mass on exact zeros, so the predicted share is the share of predicted
   outcomes at or below zero, averaged over draws. Predicted quantiles are averaged over draws.
-  `phi_c_near` is on the raw basis, so `coef` applies directly. Pre-freeze, use simulated
-  outcomes only. A check of the Normal model: a two-part fit raises ValueError.
+  `phi_c_near` is on the raw basis, so `coef` applies directly. The seed has no default:
+  DESIGN_FREEZE.md section 6.2 pins one for G4, so the caller passes it by name. Pre-freeze, use
+  simulated outcomes only. A check of the Normal model: a two-part fit raises ValueError.
   """
   y_obs = np.asarray(y_c_near, dtype=np.float64)
   y_rep = _normal_replicates(fit, phi_c_near, seed)
