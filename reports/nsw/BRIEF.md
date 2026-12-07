@@ -33,4 +33,12 @@ The survey comparison came close to the lottery's answer for these men. All figu
 - **The answer is narrow.** It covers one year of earnings, for men like the 154 kept. It says nothing about the men left out or about later years.
 - **A second survey gives a weaker check.** The same method was run on a second survey (PSID-1) after the lottery answer was known. It again came within the tolerance of the lottery answer on its own group of men. Its warning check on 1975 earnings gave no verdict, because too many of its repeated fits failed. That check is withheld, not passed.
 
+## Beside earlier work
+
+Imbens and Xu (2025) studied the same data with a similar design. They kept a slightly different group of men: 163 program men, each paired with one survey man. So their figures describe a different group, and the two studies are set side by side, not subtracted.
+
+- **The same direction.** Most of their survey methods also fell a few hundred dollars short of the lottery's answer for their group. Their lottery answer was about \$1,911.
+- **The same warning, judged by a different rule.** Their check on 1975 earnings found a gap that was too large to be chance, and they read it as a failure. This project's check found a similar gap. Its rule, set in advance, compared the gap with a margin, so it gave no verdict. Under their rule, this project's check would also fail.
+- **The second survey.** Both studies found the survey estimates negative beside a lottery answer near zero. Imbens and Xu say the methods fail there. This project's verdict was "agrees within the margin" only because the margin is wide.
+
 Full details and sources: [the report](REPORT.md).
