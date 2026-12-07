@@ -54,6 +54,12 @@ All values in the table are *estimate*s. The verdict rules are *assumption*s.
 - The two verdicts answer two pre-registered questions, one for each identifying assumption. No multiplicity correction is applied (spec §8.2).
 - The other arms get estimates and intervals but no verdict. A5's posterior interval is not on the footing of the shared bootstrap, so A5 never gets a verdict (spec §8.2).
 
+**Beside Imbens and Xu.** The verdicts above are this project's own, under its pre-registered rules. Imbens and Xu's analysis of the same data gives a second reading. Their trimmed sample holds different men: 163 treated men matched 1:1 to CPS men, not R. So their numbers sit beside these, not against them (section "Comparison with Imbens and Xu", *estimate*s).
+
+- **Benchmark agreement.** Most of their adjusted estimates also fall a few hundred dollars below their own benchmark, \$1,911.04. On R, the A2 b̂ is also negative, −\$112, and its verdict is "agrees within δ".
+- **Placebo.** Their trimmed placebo estimates differ from zero, and they read this as a failure. The A2 placebo's 95% interval here also excludes zero. The verdict "inconclusive" comes from the freeze §4 margin rule, not from a different estimate.
+- **PSID-1.** They conclude that the methods fail on PSID-1. This project's "agrees within δ" on R_psid holds only because δ is wide (section "PSID-1").
+
 ## Regions and who was trimmed
 
 Source: [`figures/design_tables.md`](figures/design_tables.md), sections "R: counts by sample and reason", "R_P: counts by sample and reason", "R: profile of retained and dropped men" and "R_P: profile of retained and dropped men". The freeze copies the counts (freeze §5.3). All counts and means are *estimate*s. The settings are *assumption*s.
