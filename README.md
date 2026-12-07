@@ -1,0 +1,58 @@
+# NSW benchmark
+
+Designed and directed by Lowell Mason; implemented with Claude Code. Design decisions, predictions and the blinded statement are Lowell's own.
+
+**Question.** Without the experiment, would covariate adjustment on a non-experimental comparison sample (CPS-SSA-1) have recovered the National Supported Work program's effect on 1978 earnings? And would the analyst have known whether to trust it?
+
+**Verdict** (spec §8.2). Region R holds 154 treated men, 204 experimental controls and 3,979 CPS-SSA-1 men. All values are *estimate*s in 1982 dollars.
+
+| | Point | 90% interval | 95% interval | Verdict |
+|---|---|---|---|---|
+| Experimental benchmark on R | \$2,037 | [\$816, \$3,433] | [\$593, \$3,624] | reference |
+| A2, the primary arm: bias b̂ | −\$112 | [−\$1,071, \$899] | [−\$1,259, \$1,050] | agrees within δ |
+| A6, conditional DiD: bias b̂ | \$193 | [−\$722, \$1,154] | [−\$900, \$1,305] | agrees within δ |
+
+- δ = \$3,400, fixed before the benchmark was opened. "Agrees within δ" means that the 90% interval of b̂ lies inside [−\$3,400, \$3,400].
+- The A2 estimate of the effect is \$1,925, with 95% interval [\$371, \$3,553].
+- Agreement within δ is not proof of the identifying assumption. Balance, model fit, the placebo and agreement among arms cannot prove it either.
+- The placebo on 1975 earnings was inconclusive. The 95% sensitivity interval for A2 contains 0 from Λ\* = 1.0752.
+
+Full report: [`reports/nsw/REPORT.md`](reports/nsw/REPORT.md). One-page brief: [`reports/nsw/BRIEF.md`](reports/nsw/BRIEF.md).
+
+## What is in the project
+
+- A design frozen before any outcome was seen: [`DESIGN_FREEZE.md`](reports/nsw/DESIGN_FREEZE.md), tag `nsw-design-freeze-v1`.
+- A bias estimand b̂ with its own bootstrap interval, so that agreement with the benchmark is a test.
+- Trimming by probit BART with a posterior overlap rule.
+- A sensitivity analysis for the odds weights, with a calibration against 1975 earnings.
+- Lowell's [blinded statement](reports/nsw/BLINDED_STATEMENT.md), written before the benchmark was opened, set beside the benchmark in the report.
+- Lowell's predictions, written before each result and scored after it.
+
+## How to reproduce
+
+1. Install [uv](https://docs.astral.sh/uv/). Then run `uv sync`. Python is pinned to 3.13 and every package version is locked in `uv.lock`.
+2. Check the data. The four raw files are in `data/raw/nsw/`. Run `(cd data/raw/nsw && shasum -a 256 -c SHA256SUMS)`. It must print `OK` four times. `scripts/nsw_download.sh` downloads the files again if needed.
+3. Run the tests: `uv run pytest`, `uv run ruff format --check .` and `uv run ruff check .`.
+4. Run the notebooks in order, from the repository root:
+   1. `uv run python notebooks/nsw_01_audit.py`
+   2. `uv run python notebooks/nsw_02_design.py`
+   3. `uv run python notebooks/nsw_03_placebo.py`
+   4. `uv run python notebooks/nsw_04_estimates.py`
+   5. `uv run python notebooks/nsw_05_a5.py`
+   6. `uv run python notebooks/nsw_06_sensitivity.py`
+   7. `uv run python notebooks/nsw_07_benchmark.py`
+5. The simulation commands are in [`reports/nsw/sim/TABLE.md`](reports/nsw/sim/TABLE.md).
+
+The notebooks rewrite the result files in `reports/nsw/results/` and append rows to `reports/nsw/ACCESS_LOG.md`. Notebook 07 loads the experimental controls' 1978 earnings. Seeds, commands and digests are in the report's section "Reproducibility".
+
+## Repository layout
+
+- `data/raw/nsw/`: the four Dehejia–Wahba files, unchanged, with `SHA256SUMS`.
+- `data/processed/nsw/`: the frozen region files and the near-treated set.
+- `src/nsw_causal/`: the loader that withholds outcomes, the estimators, the simulator, the sensitivity model and the verdict rules.
+- `notebooks/`: the analysis steps, as percent-format `.py` scripts.
+- `scripts/`: the download, the check of published figures and the simulation runner.
+- `tests/`: the test suite.
+- `reports/nsw/`: the audit, the memo, the freeze, the access log, the blinded statement, the deviations log, the report and the brief.
+- `reports/nsw/results/`, `reports/nsw/sim/` and `reports/nsw/figures/`: the result files of each step.
+- `specs/`: the project spec and its plans.

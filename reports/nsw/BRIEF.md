@@ -1,0 +1,36 @@
+# NSW benchmark: one-page brief
+
+Designed and directed by Lowell Mason; implemented with Claude Code. Design decisions, predictions and the blinded statement are Lowell's own.
+
+## The question
+
+The National Supported Work (NSW) program gave job-seekers a supervised job for 9 to 18 months. The men studied here were in it during 1976 and 1977. A lottery decided who got a place. So the program's effect on 1978 earnings is known from a fair comparison: the men who won the lottery against the men who lost it.
+
+This project asks a harder question. Suppose there had been no lottery. An analyst could compare NSW men with similar men from a national survey (the Current Population Survey, matched to Social Security earnings). Would that comparison give the right answer? And would the analyst know whether to trust it?
+
+## How the project tested this
+
+1. Before any 1978 earnings were looked at, every method and rule was fixed in writing. Lowell made and signed off each design decision.
+2. The survey comparison ran first, without the lottery's answer.
+3. Lowell then wrote down what he would tell a decision-maker. This is the [blinded statement](BLINDED_STATEMENT.md).
+4. Only then was the lottery's answer opened and compared.
+
+All comparisons use the same group of NSW men: the 154 program men who have similar men in the survey. The 31 program men left out all had no earnings in 1974 and 1975.
+
+## The answer
+
+The survey comparison came close to the lottery's answer for these men. All figures are statistical estimates, in 1982 dollars.
+
+- **The lottery's answer:** the program raised 1978 earnings by about \$2,037 per man. The likely range is \$593 to \$3,624.
+- **The survey comparison:** about \$1,925 per man, with a likely range of \$371 to \$3,553.
+- **The gap:** −\$112. Its likely range, −\$1,071 to \$899, lies inside the margin of ±\$3,400 that was set in advance. The margin is half the program's cost per trainee. So the verdict is "agrees within the margin".
+- **A second method,** which compares changes in earnings rather than levels, also agrees within the margin. Its gap is \$193.
+
+## How far to trust it
+
+- **Agreement here is not proof.** The survey comparison works only if the survey men and the NSW men differ in nothing that matters beyond the recorded facts. No data can prove that. Without the lottery, nobody could have known that the answer was close.
+- **The warning signs were real.** A check on 1975 earnings, before the program, did not pass and did not fail. A small hidden difference between the groups would have been enough to make the survey result uncertain in sign.
+- **The answer is narrow.** It covers one year of earnings, for men like the 154 kept. It says nothing about the men left out or about later years.
+- **One survey only.** A second survey (PSID-1) is pending. Lowell decides whether it runs.
+
+Full details and sources: [the report](REPORT.md).
