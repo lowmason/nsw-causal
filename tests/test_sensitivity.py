@@ -10,6 +10,7 @@ import polars as pl
 import pytest
 
 from nsw_causal import sensitivity
+from nsw_causal.basis import phi
 from nsw_causal.bootstrap import stratified_bootstrap
 from nsw_causal.design import CONFIG
 from nsw_causal.realdata import arm_stat, bootstrap_groups, retained_frame
@@ -24,7 +25,7 @@ from nsw_causal.sensitivity import (
   lambda_star,
   msm_bounds,
 )
-from nsw_causal.trim import LogisticConvergenceError
+from nsw_causal.trim import LogisticConvergenceError, fit_logistic
 from tests.test_realdata import DROPPED, SIZES, make_covariates, make_region, make_y
 
 LAMBDAS = (1.3, 2.0, 4.5)
@@ -344,3 +345,18 @@ def test_calibration_default_terms():
   )
   assert 're75' not in REDUCED_TERMS and 'u75' not in REDUCED_TERMS
   assert 're74' in REDUCED_TERMS
+
+
+def test_calibration_ratios_match_direct_logistic_fits():
+  gframe = gaussian_frame(3_000, 20)
+  full, reduced = ('age', 'educ', 're74', 're75'), ('age', 're74')
+  group = gframe.get_column('group').cast(pl.String)
+  s = group.eq('treated').to_numpy().astype(np.float64)
+  k = np.flatnonzero(group.eq('comparison').to_numpy())
+
+  def log_odds(terms):
+    basis = phi(gframe, terms)
+    return basis[k] @ fit_logistic(basis, s)
+
+  expected = np.exp(log_odds(full) - log_odds(reduced))
+  np.testing.assert_allclose(calibration_ratios(gframe, full, reduced), expected, rtol=1e-6)
