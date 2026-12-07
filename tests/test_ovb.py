@@ -230,22 +230,23 @@ def test_benchmark_one_k_zero_at_a_time() -> None:
 
 
 @pytest.mark.parametrize(
-  'kwargs',
+  ('kwargs', 'message'),
   [
-    {'se': 0.0},
-    {'se': -1.0},
-    {'dof': 1},
-    {'r2_dxj': 1.0},
-    {'r2_dxj': -0.1},
-    {'r2_yxj': 1.0},
-    {'r2_yxj': -0.1},
-    {'k_d': -1.0},
-    {'k_y': -1.0},
+    ({'se': 0.0}, 'se'),
+    ({'se': -1.0}, 'se'),
+    ({'dof': 1}, 'dof'),
+    ({'r2_dxj': 1.0}, 'r2_dxj'),
+    ({'r2_dxj': -0.1}, 'r2_dxj'),
+    ({'r2_yxj': 1.0}, 'r2_yxj'),
+    ({'r2_yxj': -0.1}, 'r2_yxj'),
+    ({'k_d': -1.0}, 'k_d'),
+    ({'k_y': -1.0}, 'k_y'),
   ],
 )
-def test_benchmark_rejects_invalid_inputs(kwargs: dict[str, float]) -> None:
+def test_benchmark_rejects_invalid_inputs(kwargs: dict[str, float], message: str) -> None:
+  # The message names the input, so a later failure (a math domain error) cannot stand in.
   args = {'estimate': ESTIMATE, 'se': SE, 'dof': DOF, 'r2_dxj': R2_D, 'r2_yxj': R2_Y} | kwargs
-  with pytest.raises(ValueError):
+  with pytest.raises(ValueError, match=message):
     benchmark_bounds(**args)
 
 
