@@ -328,7 +328,8 @@ print(f'benchmark R2_D {ovb.r2_dxj:.6g}, R2_Y {ovb.r2_yxj:.6g}; bounds {ovb_boun
 # %% [markdown]
 # ## Replicates: A2 refitted on step 3's draws
 #
-# `collect_replicates` raises if an A2 refit fails in any replicate, so no replicate is dropped.
+# `collect_replicates` counts a failed A2 refit (`reps.n_failed`) and leaves that replicate out of
+# CI_Lambda. Step 3 had no A2 failures on CPS (asserted above), so every replicate is kept here.
 
 # %%
 start = time.perf_counter()
