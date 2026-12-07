@@ -548,3 +548,28 @@ def test_near_treated_uses_linear_quantile():
   assert out.get_column('row').to_list() == [0, 1, 4]
   assert near_treated(fit, region, 'psid').get_column('row').to_list() == [0]
   assert near_treated(fit, region, 'cps', quantile=0.75).get_column('row').to_list() == [1]
+
+
+def test_arm_stat_rejects_bad_inputs(frame):
+  y = make_y(frame)
+  with pytest.raises(ValueError, match='A5'):
+    arm_stat(frame, y, arms=('A0', 'A5'))
+  with pytest.raises(ValueError, match='shape'):
+    arm_stat(frame, y[:-1])
+
+
+def test_near_treated_rejects_bad_inputs():
+  rows = pl.DataFrame(
+    {
+      'sample': pl.Series(['treated', 'control', 'cps'], dtype=nsw.SAMPLE_DTYPE),
+      'row': pl.Series([0, 0, 0], dtype=pl.UInt32),
+    }
+  )
+  mean = np.array([0.5, 0.5, 0.5])
+  fit = MembershipFit(draws=mean[None, :], mean=mean, rows=rows, settings={})
+  keep = rows.with_columns(pl.lit(True).alias('kept'), pl.lit('x').alias('reason'))
+  with pytest.raises(ValueError, match='comparison'):
+    near_treated(fit, Region(keep=keep, c=0.9, q=0.5, seed=1), 'control')
+  other = Region(keep=keep.with_columns(pl.col('row').add(1)), c=0.9, q=0.5, seed=1)
+  with pytest.raises(ValueError, match='same men'):
+    near_treated(fit, other, 'cps')
