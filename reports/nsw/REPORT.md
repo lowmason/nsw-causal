@@ -266,6 +266,16 @@ The statement opens: "The observational evidence suggests that NSW raised 1978 e
 
 The statement's other sentences concern trust and use, earnings years beyond 1978 and populations outside R. The benchmark gives no figure to set beside them.
 
+**Beside Imbens and Xu's reading.** Imbens and Xu read the same data after their own benchmark was known. Their reading gives a second point of reference for the statement's sentences on trust. Their numbers describe their trimmed LDW-CPS1 sample, 163 treated men matched 1:1 to CPS men, not R (see "Comparison with Imbens and Xu"). This table reports facts only. It does not score the statement.
+
+| Item | In the statement | Imbens and Xu, trimmed LDW-CPS1 | Source |
+|---|---|---|---|
+| Sign of the effect | NSW raised 1978 earnings | Their benchmark is \$1,911.04 (SE 737.71). Every adjusted estimate in Table B1 is positive. | tutorial Table B1 |
+| Confidence | "limited confidence in that causal conclusion" | Agreement on LDW-CPS "may have given researchers a false sense of confidence" | paper, "Estimating the ATT" |
+| Placebo | −\$1,379, inconclusive. It "raises concern about comparability". | Their trimmed placebo estimates "remain statistically different from zero". They read the placebo tests as failing to support unconfoundedness. | paper, "Validation Through Placebo Analyses"; tutorial Table B2 |
+
+All numbers are *estimate*s. Both readings treat agreement with the benchmark as weak evidence for the identifying assumption. The statement says the placebo "does not directly measure bias in the 1978 estimate". Imbens and Xu treat a failed placebo as evidence against unconfoundedness. The section "Comparison with Imbens and Xu" explains why the same pattern of placebo estimates gets an inconclusive verdict here and a failure there.
+
 ## A2 beside A6 (done-means 3a)
 
 Sources: [`results/benchmark.md`](results/benchmark.md), [`results/prediction_scores.md`](results/prediction_scores.md) and freeze §2. Region R. Both b̂ come from the same replicates.
