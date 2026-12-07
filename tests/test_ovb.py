@@ -255,13 +255,13 @@ def test_benchmark_rejects_invalid_inputs(kwargs: dict[str, float]) -> None:
 def make_data(
   n: int = 60, seed: int = 20261207
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[int]]:
-  """y, a, a basis with an intercept first and 5 more columns, and a 2-column group."""
+  """y, a, a basis (intercept, then 5 columns), and a group of 2 columns that are not adjacent."""
   rng = np.random.default_rng(seed)
   body = rng.normal(size=(n, 5))
   basis = np.column_stack([np.ones(n), body])
   a = (rng.normal(size=n) + 0.6 * body[:, 3] - 0.4 * body[:, 4] > 0.0).astype(np.float64)
   y = 1.0 + 2.0 * a + body @ np.array([0.5, -0.3, 0.8, 1.0, 0.4]) + rng.normal(size=n)
-  return y, a, basis, [4, 5]
+  return y, a, basis, [2, 5]
 
 
 def residuals(target: np.ndarray, design: np.ndarray) -> np.ndarray:
@@ -325,13 +325,15 @@ def test_fit_ovb_one_column_group_equals_t_statistic_form() -> None:
 
 def test_fit_ovb_group_order_does_not_matter() -> None:
   y, a, basis, _ = make_data()
-  assert fit_ovb(y, a, basis, [5, 4]) == fit_ovb(y, a, basis, [4, 5])
+  assert fit_ovb(y, a, basis, [5, 2]) == fit_ovb(y, a, basis, [2, 5])
 
 
 def test_fit_ovb_rejects_bad_inputs() -> None:
   y, a, basis, group = make_data()
   with pytest.raises(ValueError, match='intercept'):
     fit_ovb(y, a, basis, [0, 4])
+  with pytest.raises(ValueError, match='intercept'):
+    fit_ovb(y, a, basis, [4, 0])
   with pytest.raises(ValueError, match='group'):
     fit_ovb(y, a, basis, [])
   with pytest.raises(ValueError, match='group'):
