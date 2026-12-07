@@ -206,6 +206,29 @@ def test_benchmark_rejects_k_the_data_rule_out() -> None:
   assert benchmark_bounds(ESTIMATE, SE, DOF, R2_D, R2_Y, k_d=2.5).r2_dz_x == pytest.approx(0.625)
 
 
+def test_benchmark_zero_estimate_stays_zero() -> None:
+  # With no effect there is no direction to reduce, so the bias leaves the estimate at 0.
+  out = benchmark_bounds(0.0, SE, DOF, R2_D, R2_Y)
+  assert out.estimate == 0.0
+  assert out.t == 0.0
+  assert out.r2_dz_x == pytest.approx(0.25, rel=1e-13)
+
+
+def test_benchmark_one_k_zero_at_a_time() -> None:
+  # k_D = 0: the confounder is unrelated to the treatment given X, so R^2_{D~Z|X} = 0 and there
+  # is no bias, but the outcome bound is eta^2 f^2 with eta = sqrt(k_Y): k_Y * 0.25.
+  no_d = benchmark_bounds(ESTIMATE, SE, DOF, R2_D, R2_Y, k_d=0.0, k_y=1.0)
+  assert no_d.r2_dz_x == 0.0
+  assert no_d.r2_yz_dx == pytest.approx(0.25, rel=1e-13)
+  assert no_d.estimate == ESTIMATE
+  # k_Y = 0: eta = |f_{K_D} f_D| / sqrt(1 - f_{K_D}^2 f_D^2) = 0.25 / sqrt(0.9375), and the
+  # bound is eta^2 * 0.25 = 1/60. The bias is still positive.
+  no_y = benchmark_bounds(ESTIMATE, SE, DOF, R2_D, R2_Y, k_d=1.0, k_y=0.0)
+  assert no_y.r2_dz_x == pytest.approx(0.25, rel=1e-13)
+  assert no_y.r2_yz_dx == pytest.approx(1.0 / 60.0, rel=1e-13)
+  assert 0.0 < no_y.estimate < ESTIMATE
+
+
 @pytest.mark.parametrize(
   'kwargs',
   [
@@ -333,3 +356,22 @@ def test_fit_ovb_needs_a_residual_degree_of_freedom() -> None:
     fit_ovb(y, a, basis, group)
   y, a, basis, group = make_data(n=8)
   assert fit_ovb(y, a, basis, group).dof == 1
+
+
+def test_fit_ovb_group_may_hold_the_last_column() -> None:
+  y, a, basis, _ = make_data()
+  last = basis.shape[1] - 1
+  fit = fit_ovb(y, a, basis, [last])
+  assert 0.0 < fit.r2_dxj < 1.0 and 0.0 < fit.r2_yxj < 1.0
+  with pytest.raises(ValueError, match='group'):
+    fit_ovb(y, a, basis, [-1])
+
+
+def test_fit_ovb_rejects_other_bad_arrays() -> None:
+  y, a, basis, group = make_data()
+  with pytest.raises(ValueError, match='shape'):
+    fit_ovb(y, a[:-1], basis, group)
+  with pytest.raises(ValueError, match='shape'):
+    fit_ovb(y, a, basis[:, 0], group)
+  with pytest.raises(ValueError, match='finite'):
+    fit_ovb(y, a, np.where(basis == basis[2, 3], np.inf, basis), group)
