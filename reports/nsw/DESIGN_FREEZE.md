@@ -247,7 +247,7 @@ Spec §7.4 (spec line 274); `src/nsw_causal/bootstrap.py:stratified_bootstrap`.
 - The retained region is held fixed in every replicate. The nuisance models are refitted in each replicate.
 - The estimate, the benchmark and $\hat b$ come from the same replicate (spec §7.4).
 - Percentile intervals (`bootstrap.percentile_ci`): 95% and 90% for the verdicts of spec §8.2, and 90% for the placebo (section 4).
-- The coverage level $1 - \alpha$ of the sensitivity interval $\text{CI}_\Lambda$ (spec §9; memo "Interval" under "Sensitivity model for odds weights") is not set by any source. $\Lambda^*$ depends on it. Lowell sets it at L6 (section 9 item 5).
+- The coverage level $1 - \alpha$ of the sensitivity interval $\text{CI}_\Lambda$ (spec §9; memo "Interval" under "Sensitivity model for odds weights") is 95% ($\alpha = 0.05$), set by Lowell at L6 (section 9 item 5). $\Lambda^*$ depends on it.
 - Seeds for G4 (*assumption*, proposed by Claude; no source has chosen them yet; Lowell confirms them at L6, section 9). Each is passed directly as the `seed` argument:
   - `stratified_bootstrap(seed=20261209)` for every bootstrap on R: all arms' estimates, the benchmark, $\hat b$, A6, and the sensitivity analysis. They share one set of replicates (spec §7.4; memo "Λ\*, Λ_b and the grid").
   - `stratified_bootstrap(seed=20261209)` also for every bootstrap on $R_P$: the placebo and A6's pre-trend check (section 4; spec §8.2). Its retained men differ from R's, so its replicates are its own.
@@ -335,13 +335,13 @@ xarray-einstats   0.11.0
 
 ## 9. Items for Lowell to confirm at L6
 
-These values enter the freeze, but no Lowell decision records them yet. Each one stands as written unless Lowell changes it here, in the draft, before the rename. Item 5 has no value yet: Lowell fills its blank before the rename.
+These values entered the freeze without an earlier Lowell decision. At L6 (2026-12-06), Lowell confirmed items 1 to 4 as written and set item 5.
 
 1. **Two-part model priors** (D-4; implementer's choice in G2). Logit part: intercept Normal(0, 2.5) and each coefficient Normal(0, 1) per SD. Amount part: P1b carried to the log scale by the delta method (section 3.4). Source: `src/nsw_causal/a5.py:LOGIT_INTERCEPT_SCALE`, `LOGIT_BETA_SCALE` and `two_part_priors`.
 2. **Switch rule details** (D-4; implementer's choices in G2). (a) Both the observed and the predicted shares count outcomes at or below zero. On earnings, which are never negative, the observed share is the share of exact zeros. (b) The bounds of the 90% interval belong to the interval, so an observed share equal to a bound does not switch. Source: `src/nsw_causal/a5.py:switch_to_two_part` and `SwitchRule`.
 3. **Seeds and bootstrap group keys for G4** (*assumption*, proposed by Claude): 20261209 for every stratified bootstrap (R and $R_P$), 20261210 for the A5 fit, 20261211 for A5's Bayesian bootstrap, 20261212 for both `predictive_check` and the switch check, 20261213 for the two-part fit if the switch fires, and 20261214 for the two-part fit's `a5_control_mean`. Every bootstrap passes the three group keys `'treated'`, `'control'` and `'comparison'`, all three from spec §8.3 step 3 on. Each is passed directly, as section 6.2 lists, so no seed or group key of the CPS-SSA-1 analysis is left for a later document to choose. PSID-1 uses the same values: BART seeds 20261207 and 20261208 with the settings of section 5.1, the stability rule of section 5.5, and every seed and group key above. Only its $c$ changes (spec §8.4).
 4. **Placebo verdict rule.** Memo section 4's rule with $\delta_P$ = \$1,000 (section 4) replaces spec §8.2's table for the placebo. Spec §8.2's table, with δ = \$3,400, stays in force for A2's and A6's $\hat b$.
-5. **Coverage level of $\text{CI}_\Lambda$** (spec §9). No source sets it, and $\Lambda^*$ depends on it. Lowell sets it at L6. Level: ____ (Lowell)
+5. **Coverage level of $\text{CI}_\Lambda$** (spec §9). $\Lambda^*$ depends on it. Level: 95%, $\alpha = 0.05$ (Lowell, L6, 2026-12-06).
 
 ## 10. Outcome access before the freeze
 
@@ -370,3 +370,5 @@ Copied verbatim from spec §8.3 (spec lines 320–325 and 327). In step 4, "sect
 A failed placebo does not reopen the design. Any redesign after G3 is reported as exploratory.
 
 No outcome column was loaded during design. The only grant of `re78` before this freeze is the G0 reproduce row in section 10, which printed only pass or fail lines.
+
+G3 signed off (Lowell, 2026-12-06)
