@@ -38,7 +38,7 @@ Chosen settings (seeds, $c$, $q$, δ, priors, sampler settings) are *assumption*
 - `phi_d_terms` is A6's basis $\phi_D$: `phi_terms` without `re75`, `re75_2` and `u75`.
 - The placebo's basis drops `u75` (memo section 4, "The placebo's basis"). It lacks `re75`, `re75_2` and `u75`, the same terms as $\phi_D$.
 - The ruling on `re74_post` is not in force (memo section 4). The case stays in `config_for` as an unused switch.
-- Change to the defaults of spec §7.2: none (memo section 4). The basis, $c$, $q$ and probit BART were confirmed unchanged at L5 (memo "Design-stage revisions").
+- Change to the defaults of spec §7.2: one, the step-4 seed-stability rule (Lowell, L5; section 5.5). The basis, $c$, $q$ and probit BART were confirmed unchanged at L5 (memo "Design-stage revisions").
 
 ## 2. Estimation choices
 
@@ -117,6 +117,16 @@ The delta method is taken at the linear prior's center $m_a$: d log y = dy / $m_
 - Count: 142 CPS men, out of 3,979 in R (*estimate*).
 - `a5.predictive_check` and `a5.switch_to_two_part` use this set.
 
+**How to rebuild N25.** The region files hold `sample`, `row`, `kept` and `reason`, but no scores. So N25 cannot be read from a frozen file. Rebuild it from covariates only, as `notebooks/nsw_02_design.py` did:
+
+1. `frame = load_covariates(('treated', 'control', 'cps'))` (`nsw_causal.nsw`).
+2. `fit = fit_membership_bart(frame, CONFIG.bart_covariates, 20261207, ndpost=2000, nskip=2000, chains=4)` (`nsw_causal.trim`).
+3. `region = retained_region(fit, 0.9, 0.5)`. The score of each man is `fit.mean`, his posterior-mean membership probability.
+4. The cut is the 25th percentile of the retained NSW men's scores (treated and control, `s == 1` and `kept`), computed with Polars `Series.quantile(0.25, interpolation='linear')`. Polars' default interpolation is `'nearest'`, which can give a different cut.
+5. N25 is the retained CPS men with score at or above the cut.
+
+Accept the rebuild only if `region.keep`, sorted by `sample, row` and written to parquet, reproduces the digest of `region_cps.parquet` in section 5.4, and N25 has 142 men.
+
 ## 4. The placebo
 
 From memo section 4, "Placebo decision rule and tolerance" (§8.2, D6). The G4 placebo verdict uses this rule and $\delta_P$.
@@ -158,6 +168,7 @@ Source: `design_tables.md`, "BART settings and seeds"; memo "Design-stage revisi
 | R_P | bartz 0.15.0 | pbart | age, educ, black, hisp, married, nodegree, re74, u74 | 20261207 | 2000 | 2000 | 4 | 50 | 10 | 153.4 |
 | R_P | bartz 0.15.0 | pbart | age, educ, black, hisp, married, nodegree, re74, u74 | 20261208 | 2000 | 2000 | 4 | 50 | 10 | 148.6 |
 
+- `ndpost` and `nskip` are per chain, as `src/nsw_causal/trim.py:fit_membership_bart` defines them. Each of the 4 chains discards 2,000 burn-in iterations and keeps 2,000 draws. `fit_membership_bart` passes `ndpost * chains` = 8,000 to bartz's `mc_gbart`, because bartz counts `ndpost` over all chains. The memo's "per fit" means per chain in this sense.
 - The region files come from the first seed, 20261207, for each region (`design_tables.md`).
 - The 2,000/2,000 setting replaces the 1,000/1,000 default of plan Task 21 (Lowell, L5).
 - Fit on all 445 NSW men and the 15,992 CPS-SSA-1 men (spec §7.2, step 1).
@@ -231,13 +242,17 @@ Spec §7.4 (spec line 274); `src/nsw_causal/bootstrap.py:stratified_bootstrap`.
 
 - 2,000 replicates (`n_boot = 2000`, *assumption*).
 - Stratified: resample with replacement inside each of the three groups, retained treated, retained experimental controls and comparison men. Group sizes are kept in every replicate.
+- **Group keys.** Every real-data call passes `groups` with exactly the three keys `'treated'`, `'control'` and `'comparison'`, each holding the row indices of that group's retained men (*assumption*, proposed by Claude, section 9 item 3). `stratified_bootstrap` draws the groups in sorted key order (`'comparison'`, `'control'`, `'treated'`) from one generator per replicate (`src/nsw_causal/bootstrap.py`). So the replicates depend on the seed, the key names and which groups are present. The simulation calls it with two other keys, `'members'` and `'comparison'` (`src/nsw_causal/simrun.py`), so its keys do not carry over.
+- **All three groups from step 3 on.** Every bootstrap on R passes all three groups, from spec §8.3 step 3 on, including the control indices. The control men's outcomes stay unused until step 6. If step 3 passed only two groups, every draw would shift, and the replicates of steps 3, 4 and 6 would not be the same. The bootstrap on $R_P$ also passes all three groups, because the placebo runs on the experimental arms too (spec §8.3 step 2).
 - The retained region is held fixed in every replicate. The nuisance models are refitted in each replicate.
 - The estimate, the benchmark and $\hat b$ come from the same replicate (spec §7.4).
 - Percentile intervals (`bootstrap.percentile_ci`): 95% and 90% for the verdicts of spec §8.2, and 90% for the placebo (section 4).
+- The coverage level $1 - \alpha$ of the sensitivity interval $\text{CI}_\Lambda$ (spec §9; memo "Interval" under "Sensitivity model for odds weights") is not set by any source. $\Lambda^*$ depends on it. Lowell sets it at L6 (section 9 item 5).
 - Seeds for G4 (*assumption*, proposed by Claude; no source has chosen them yet; Lowell confirms them at L6, section 9). Each is passed directly as the `seed` argument:
-  - `stratified_bootstrap(seed=20261209)` for every bootstrap on R: all arms' estimates, the benchmark, $\hat b$, A6 and its pre-trend check, and the sensitivity analysis. They share one set of replicates (spec §7.4; memo "Λ\*, Λ_b and the grid").
-  - `stratified_bootstrap(seed=20261209)` also for the placebo on $R_P$. Its groups differ, so its replicates are its own.
-  - A5: `fit_a5(..., seed=20261210)`, `a5_control_mean(..., seed=20261211)`, `switch_to_two_part(..., seed=20261212)`. If the switch fires, `fit_a5(..., model='two_part', seed=20261213)`.
+  - `stratified_bootstrap(seed=20261209)` for every bootstrap on R: all arms' estimates, the benchmark, $\hat b$, A6, and the sensitivity analysis. They share one set of replicates (spec §7.4; memo "Λ\*, Λ_b and the grid").
+  - `stratified_bootstrap(seed=20261209)` also for every bootstrap on $R_P$: the placebo and A6's pre-trend check (section 4; spec §8.2). Its retained men differ from R's, so its replicates are its own.
+  - A5, Normal baseline: `fit_a5(..., seed=20261210)`, `a5_control_mean(..., seed=20261211)`, `predictive_check(..., seed=20261212)` and `switch_to_two_part(..., seed=20261212)`. The last two share a seed so that they use the same replicates (`switch_to_two_part` docstring). `predictive_check`'s default seed is 0, so the seed must be passed.
+  - A5, two-part model, if the switch fires: `fit_a5(..., model='two_part', seed=20261213)` and `a5_control_mean(..., seed=20261214)`.
 - Inside `stratified_bootstrap`, replicate $r$ uses child $r$ of `numpy.random.SeedSequence(seed).spawn(2000)` (`src/nsw_causal/bootstrap.py`).
 
 ## 7. Raw data digests
@@ -320,12 +335,13 @@ xarray-einstats   0.11.0
 
 ## 9. Items for Lowell to confirm at L6
 
-These values enter the freeze, but no Lowell decision records them yet. Each one stands as written unless Lowell changes it here, in the draft, before the rename.
+These values enter the freeze, but no Lowell decision records them yet. Each one stands as written unless Lowell changes it here, in the draft, before the rename. Item 5 has no value yet: Lowell fills its blank before the rename.
 
 1. **Two-part model priors** (D-4; implementer's choice in G2). Logit part: intercept Normal(0, 2.5) and each coefficient Normal(0, 1) per SD. Amount part: P1b carried to the log scale by the delta method (section 3.4). Source: `src/nsw_causal/a5.py:LOGIT_INTERCEPT_SCALE`, `LOGIT_BETA_SCALE` and `two_part_priors`.
 2. **Switch rule details** (D-4; implementer's choices in G2). (a) Both the observed and the predicted shares count outcomes at or below zero. On earnings, which are never negative, the observed share is the share of exact zeros. (b) The bounds of the 90% interval belong to the interval, so an observed share equal to a bound does not switch. Source: `src/nsw_causal/a5.py:switch_to_two_part` and `SwitchRule`.
-3. **Seeds for G4** (*assumption*, proposed by Claude): 20261209 for every stratified bootstrap (R and $R_P$), 20261210 for the A5 fit, 20261211 for A5's Bayesian bootstrap, 20261212 for the switch check, and 20261213 for the two-part fit if the switch fires. Each is passed directly, as section 6.2 lists, so nothing is left for a later document to choose.
+3. **Seeds and bootstrap group keys for G4** (*assumption*, proposed by Claude): 20261209 for every stratified bootstrap (R and $R_P$), 20261210 for the A5 fit, 20261211 for A5's Bayesian bootstrap, 20261212 for both `predictive_check` and the switch check, 20261213 for the two-part fit if the switch fires, and 20261214 for the two-part fit's `a5_control_mean`. Every bootstrap passes the three group keys `'treated'`, `'control'` and `'comparison'`, all three from spec §8.3 step 3 on. Each is passed directly, as section 6.2 lists, so no seed or group key of the CPS-SSA-1 analysis is left for a later document to choose.
 4. **Placebo verdict rule.** Memo section 4's rule with $\delta_P$ = \$1,000 (section 4) replaces spec §8.2's table for the placebo. Spec §8.2's table, with δ = \$3,400, stays in force for A2's and A6's $\hat b$.
+5. **Coverage level of $\text{CI}_\Lambda$** (spec §9). No source sets it, and $\Lambda^*$ depends on it. Lowell sets it at L6. Level: ____ (Lowell)
 
 ## 10. Outcome access before the freeze
 
