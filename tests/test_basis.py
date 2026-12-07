@@ -2,6 +2,7 @@
 
 import numpy as np
 import polars as pl
+import pytest
 
 from nsw_causal.basis import phi
 from nsw_causal.design import Q2_DECISION, config_for
@@ -110,3 +111,14 @@ def test_config_default_phi_d_excludes_re75():
   assert cfg.phi_d_terms is not None
   assert not set(RE75_TERMS) & set(cfg.phi_d_terms)
   assert Q2_DECISION == 'default'
+
+
+def test_phi_with_no_terms_is_the_intercept_only():
+  x = phi(synthetic_frame(), [])
+  assert x.shape == (3, 1)
+  assert np.all(x == 1.0)
+
+
+def test_config_for_rejects_an_unknown_case():
+  with pytest.raises(ValueError, match="unknown Q2 case: 'nope'"):
+    config_for('nope')  # type: ignore[arg-type]
