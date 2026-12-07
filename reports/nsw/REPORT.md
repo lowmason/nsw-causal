@@ -2,7 +2,7 @@
 
 Designed and directed by Lowell Mason; implemented with Claude Code. Design decisions, predictions and the blinded statement are Lowell's own.
 
-**Status.** Claude's draft of 2026-12-07, for Lowell's G5 review at Checkpoint L8. It reports spec §8.3 steps 1 to 6 for the CPS-SSA-1 comparison sample. The scores of real-data items 1 and 3 are Claude's proposals. Lowell rules on them at L8. The PSID-1 section is a placeholder.
+**Status.** Claude's draft of 2026-12-07, for Lowell's G5 review at Checkpoint L8. It reports spec §8.3 steps 1 to 6 for the CPS-SSA-1 comparison sample. The scores of real-data items 1 and 3 are Claude's proposals. Lowell rules on them at L8. The PSID-1 section reports the replication on PSID-1 (spec §8.4). It ran after the unblinding, so it is not blinded.
 
 **Sources.** Every number comes from a committed file, cited beside it. This report computes no new result. A difference or a ratio of reported numbers is marked "arithmetic". The spec is [`specs/nsw-benchmark-spec.md`](../../specs/nsw-benchmark-spec.md). The freeze is [`DESIGN_FREEZE.md`](DESIGN_FREEZE.md) and the memo is [`DESIGN_MEMO.md`](DESIGN_MEMO.md).
 
@@ -347,7 +347,77 @@ Source: [`results/prediction_scores.md`](results/prediction_scores.md). The read
 
 ## PSID-1
 
-PSID-1 (Task 11): pending. Lowell decides after the report draft whether it runs or is cut (spec §4 order).
+Source: [`results/psid.md`](results/psid.md), written by `notebooks/nsw_08_psid.py`. Lowell decided on 2026-12-07 that this step runs.
+
+**What changed.** PSID-1 went through the frozen pipeline. Only the threshold c changed: c = 0.8 for PSID-1, against 0.9 for CPS-SSA-1 (spec §8.4, freeze §1). The BART seeds and settings, q, the stability rule, phi, the arms, the bootstrap seed, the A5 priors and seeds and the verdict rules are the frozen ones (*assumption*s).
+
+**Not blinded.** This run came after the CPS-SSA-1 benchmark was opened (spec §8.3 step 6). The outcomes of the experimental controls had already been read. So no PSID-1 result is a blinded result. One outcome load was made, `treated, control, psid` with purpose `G5 PSID-1 run` ([`ACCESS_LOG.md`](ACCESS_LOG.md)).
+
+**Regions.** PSID-1 has its own regions. R_psid holds the estimates, the benchmark and the bias. R_P,psid holds the placebo and the pre-trend check. They are not the CPS-SSA-1 regions R and R_P. The two surveys trim different NSW men, so their benchmarks describe different populations. The tables below set the two surveys side by side. Each number belongs to its own region. A difference between a PSID-1 number and a CPS-SSA-1 number is not a measured quantity, and this report computes none.
+
+| Region | Sample | Kept | Dropped |
+|---|---|---|---|
+| R_psid | treated | 64 | 121 |
+| R_psid | control | 69 | 191 |
+| R_psid | PSID-1 | 857 | 1,633 |
+| R_P,psid | treated | 71 | 114 |
+| R_P,psid | control | 79 | 181 |
+| R_P,psid | PSID-1 | 1,051 | 1,439 |
+
+All counts are *estimate*s. A second BART seed changed the status of 1 NSW man in R_psid and of 0 in R_P,psid. The rule allows 5, so no fit was doubled (freeze §5.5). R_psid keeps 133 of 445 NSW men. R keeps 358. The dropped NSW men again had mostly no earnings in 1974 and 1975 (`psid.md`, profile tables). The region digests are in `psid.md` (*closed form*).
+
+**Diagnostics** (*estimate*s, `psid.md`).
+
+- The A2 weights on R_psid have a Kish effective sample size of 51.3 of 857 PSID men. The largest weight share is 0.0967.
+- A3 dropped no term, on the full groups or in any replicate.
+- A2 failed in 3 of 2,000 replicates on R_psid, and so did A4 and A6. The limit is 20 (plan G10), so the verdicts below stand. The failure count is beside each interval in `psid.md`.
+- A2 failed in 44 of 2,000 placebo replicates on R_P,psid. That is more than 20. So the placebo verdict is withheld for Lowell (see below).
+
+**Placebo and pre-trend check on R_P,psid** (*estimate*s, dollars of RE75).
+
+| Contrast | Region | Point | 90% interval | Failed replicates | Verdict |
+|---|---|---|---|---|---|
+| A2 placebo contrast, PSID-1 | R_P,psid | −\$2,762 | [−\$3,918, −\$1,585] | 44 of 2,000 | withheld (G10) |
+| A2 placebo contrast, CPS-SSA-1 | R_P | −\$1,379 | [−\$2,166, −\$687] | 0 of 2,000 | inconclusive |
+| Pre-trend contrast, PSID-1 (RE75 − RE74) | R_P,psid | −\$2,008 | [−\$3,228, −\$819] | 44 of 2,000 | none (spec §8.2) |
+| Pre-trend contrast, CPS-SSA-1 (RE75 − RE74) | R_P | −\$465 | [−\$1,074, \$159] | 0 of 2,000 | none (spec §8.2) |
+
+The PSID-1 placebo interval lies wholly below −δ_P = −\$1,000. The freeze §4 rule would read that as a material discrepancy. The verdict is withheld only because the failed replicates exceed the G10 limit. Lowell rules on it.
+
+**Benchmark, bias and verdicts** (*estimate*s, dollars of RE78). The verdict rules are spec §8.2 with δ = \$3,400 (*assumption*). No multiplicity correction is applied.
+
+| Quantity | Region | Point | 90% interval | 95% interval | Verdict |
+|---|---|---|---|---|---|
+| Benchmark, PSID-1 | R_psid | \$128 | [−\$1,616, \$2,011] | [−\$2,014, \$2,353] | none (reference) |
+| Benchmark, CPS-SSA-1 | R | \$2,037 | [\$816, \$3,433] | [\$593, \$3,624] | none (reference) |
+| A2 ATT, PSID-1 | R_psid | −\$848 | [−\$2,868, \$1,014] | [−\$3,248, \$1,391] | none |
+| A2 ATT, CPS-SSA-1 | R | \$1,925 | [\$655, \$3,340] | [\$371, \$3,553] | none |
+| A2 b̂, PSID-1 | R_psid | −\$976 | [−\$3,137, \$1,034] | [−\$3,560, \$1,382] | agrees within δ |
+| A2 b̂, CPS-SSA-1 | R | −\$112 | [−\$1,071, \$899] | [−\$1,259, \$1,050] | agrees within δ |
+| A6 b̂, PSID-1 | R_psid | \$266 | [−\$1,468, \$1,990] | [−\$1,794, \$2,324] | agrees within δ |
+| A6 b̂, CPS-SSA-1 | R | \$193 | [−\$722, \$1,154] | [−\$900, \$1,305] | agrees within δ |
+
+- The PSID-1 benchmark on R_psid is small, and its interval contains zero. The 133 retained NSW men are a different population from the 358 in R.
+- Both PSID-1 verdicts are "agrees within δ". Neither 95% interval excludes zero.
+- The other PSID-1 b̂ values on R_psid are: A0 −\$7,978, A1 −\$1,852, A3 −\$1,868 and A4 −\$1,497 (no verdict, `psid.md`).
+- The regression-adjusted benchmark on R_psid is \$12. Its gap to the benchmark is smaller than the benchmark's bootstrap SD of \$1,095, so the G9 flag does not apply.
+
+**A5 on R_psid** (no verdict, spec §8.2). The switch rule did not fire on PSID-1. Among the 72 near-treated PSID men (N25), the share of zeros was 0.333. The Normal model's 90% interval was [0.181, 0.361]. So the Normal baseline was kept. On CPS-SSA-1 the rule switched to the two-part model. The sampler had a largest R-hat of 1.00228 and no divergences.
+
+| Quantity | Region | Posterior mean | 90% interval | Label |
+|---|---|---|---|---|
+| A5 control mean, PSID-1 | R_psid | \$7,577 | [\$6,233, \$8,899] | *estimate* |
+| A5 ATT, PSID-1 | R_psid | −\$1,588 | [−\$3,340, \$173] | *exploratory* |
+| A5 b̂ line, PSID-1 | R_psid | −\$1,711 | [−\$3,033, −\$367] | *estimate*, no verdict |
+
+The b̂ line is the retained control mean on R_psid minus each control-mean draw.
+
+**Sensitivity of the A2 ATT on R_psid** (*estimate*s). The A2 refit failed in 3 of 2,000 replicates. Those replicates are left out of CI_Λ.
+
+- Λ\* = 1. CI_1, [−\$3,248, \$1,391], already contains 0. On CPS-SSA-1, Λ\* = 1.0752.
+- Λ_b = 1.1738. On CPS-SSA-1, Λ_b = 1.0225.
+
+**Reading.** On PSID-1, A2 and A6 both agree with the benchmark within δ. The benchmark on R_psid is close to zero and imprecise, and the A2 estimate has the opposite sign of the CPS-SSA-1 estimate on R. No adjusted arm on R_psid has a 95% interval that excludes zero (`psid.md`). The PSID-1 diagnostics are poorer: a placebo far below −δ_P, a negative pre-trend contrast, a small effective sample size and many failed placebo replicates (spec §8.4 asks for them even when poor).
 
 ## Deviations
 
