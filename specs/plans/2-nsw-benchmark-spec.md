@@ -12,6 +12,8 @@ All bootstraps on a region share one seed and one `groups` builder, so steps 3, 
 
 **Tech Stack:** Python 3.13, uv, Polars 2.1.0, NumPy 2.5.5, SciPy 1.18.1, JAX 0.12.1, NumPyro 0.22.0, ArviZ 1.3.0, matplotlib 3.11.2, bartz 0.15.0, pytest, ruff (versions as locked in `uv.lock`, `DESIGN_FREEZE.md` §8).
 
+**Plan review:** Approved by Lowell as written, defaults G1–G13 included, 2026-12-06.
+
 **Spec:** `specs/nsw-benchmark-spec.md` (version 1), read at `f82359d`. The frozen design is `reports/nsw/DESIGN_FREEZE.md` (cited "freeze §n"), `reports/nsw/DESIGN_MEMO.md` and `src/nsw_causal/`, all at tag `nsw-design-freeze-v1` (`4d753a9`). Where the freeze and the memo differ, the freeze wins (freeze line 5). Where the code and the freeze differ, the freeze wins (D4).
 
 ## Global Constraints
