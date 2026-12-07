@@ -57,3 +57,25 @@ def test_require_consistent_raises_on_an_inconsistent_count():
 def test_constants_match_smith_and_todd():
   assert EARLY_RA == {'treated': 108, 'control': 142}
   assert DW_SIZES == {'treated': 185, 'control': 260}
+
+
+def test_rejects_wrong_control_size_and_oversize_groups():
+  with pytest.raises(ValueError, match='control'):
+    early_assignment_counts(make_frame(10, 10, n_control=259))
+  with pytest.raises(ValueError, match='treated'):
+    early_assignment_counts(make_frame(10, 10, n_treated=186))
+
+
+def test_other_samples_are_ignored():
+  extra = pl.DataFrame({'sample': ['cps'] * 50, 'u74': [1] * 50}).with_columns(
+    pl.col('sample').cast(nsw.SAMPLE_DTYPE), pl.col('u74').cast(pl.Int8)
+  )
+  t, c = early_assignment_counts(pl.concat([make_frame(54, 65), extra]))
+  assert (t.n_re74_positive, c.n_re74_positive, t.n_dw, c.n_dw) == (54, 65, 185, 260)
+
+
+def test_boundary_cases():
+  t, c = early_assignment_counts(make_frame(treated_pos=108, control_pos=141))
+  assert (t.consistent, t.identified, t.n_early_zero) == (True, True, 0)
+  assert (c.consistent, c.identified, c.n_early_zero) == (True, False, 1)
+  assert not early_assignment_counts(make_frame(0, 143))[1].consistent
