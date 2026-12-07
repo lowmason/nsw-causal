@@ -29,3 +29,23 @@ Labels: every count, share and maximum is an *estimate* of the sample as it sits
 | treated | 185 | 60307.9 | 1 | 1 |
 | cps | 15992 | 25564.7 | 4145 | 4145 |
 | psid | 2490 | 121174 | 1 | 1 |
+
+## Step 6: the experimental controls (plan D2)
+
+Appended by `notebooks/nsw_07_benchmark.py` on 2026-12-07, run from the head `fce01f9`. Command: `uv run python notebooks/nsw_07_benchmark.py`. Outcome load: `control`, purpose `G5 step 6 RE78 audit`, with `allow_control=True`, after `BLINDED_STATEMENT.md` was on `refs/heads/main`. The load added one `granted` row to `reports/nsw/ACCESS_LOG.md`. It covers the full control sample (not the region), with the functions and units above.
+
+### Zeros in RE78, controls
+
+*estimate*. Columns as in the table above.
+
+| sample | n | n_zero | share |
+|---|---|---|---|
+| control | 260 | 92 | 0.353846 |
+
+### Ceiling check on RE78, controls (dollars)
+
+*estimate*. Columns as in the table above. One man at the maximum is no ceiling.
+
+| sample | n | maximum | n_at_max | n_within_1 |
+|---|---|---|---|---|
+| control | 260 | 39483.5 | 1 | 1 |

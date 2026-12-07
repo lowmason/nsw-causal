@@ -75,3 +75,19 @@ Labels: the bounds, intervals, Λ\*, the calibration ratios and the counts are *
 | retained CPS men in R | 3979 |
 | retained CPS men in R at the ceiling | 291 |
 | their share of the A2 point weights | 0.0101567 |
+
+## Λ_b after unblinding (spec §8.3 step 6)
+
+Appended by `notebooks/nsw_07_benchmark.py` on 2026-12-07, run from the head `fce01f9`. Command: `uv run python notebooks/nsw_07_benchmark.py`. The section "Λ_b" above was written before the unblinding and is left as it was.
+
+### Λ_b
+
+*estimate*. Λ_b is the smallest Λ at which the point bounds [nu_minus, nu_plus] on the A2 control mean contain the retained experimental control mean (`sensitivity.lambda_b`). It uses the full-group A2 odds on phi, as computed in `nsw_06_sensitivity.py`, and the rules of plan G7: 1 if the bounds at Λ = 1 already contain it, otherwise an upper bracket from 3 that doubles up to 96, then bisection to 0.001, reporting the bracket end where the bounds contain it. "> 96" would mean they still do not at Λ = 96. These are point bounds, with no sampling interval. The grid, cap and tolerance are *assumption*s.
+
+| quantity | value |
+|---|---|
+| retained control mean ybar_c, dollars | 4871.65 |
+| A2 point control mean (Λ = 1), dollars | 4983.53 |
+| Λ_b | 1.0225 |
+| nu_minus at Λ_b, dollars | 4871.64 |
+| nu_plus at Λ_b, dollars | 5096.52 |

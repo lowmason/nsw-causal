@@ -40,14 +40,14 @@ The project uses uv with the `uv_build` backend. Package `nsw_causal`, Python pi
 - `uv sync`: create or update the environment.
 - `uv run nsw-causal`: run the stub entry point.
 
-No dependencies, dev tools, tests or ruff configuration are declared yet. G0 adds the dependencies in spec §4 and locks them in `uv.lock`. Once pytest and ruff are dev dependencies:
+The dependencies of spec §4 are declared in `pyproject.toml` and locked in `uv.lock`. pytest and ruff are dev dependencies. `pytest` skips tests marked `slow` by default (`addopts = '-m "not slow"'`).
 
 - `uv run pytest`. One test: `uv run pytest tests/test_file.py::test_name`
 - `uv run ruff format --check .` and `uv run ruff check .`
 
 ## Planned layout (spec §6.2, §10)
 
-- `data/raw/nsw/`: the four Dehejia files, unchanged, with SHA-256 digests recorded at download. Source `https://users.nber.org/~rdehejia/data/`; the pages show upper-case names, so check that lower-case URLs resolve. Whether code can reach that host is untested.
+- `data/raw/nsw/`: the four Dehejia files, unchanged and tracked in git, with SHA-256 digests in `data/raw/nsw/SHA256SUMS`. Check them with `(cd data/raw/nsw && shasum -a 256 -c SHA256SUMS)`. `scripts/nsw_download.sh` fetches them from `https://users.nber.org/~rdehejia/data/`, trying lower-case names first and upper-case names second.
 - `data/processed/nsw/`: derived tables.
 - `src/nsw_causal/nsw.py`: the withholding loader. Estimators and simulator also live in `src/nsw_causal/`.
 - `scripts/nsw_g0_reproduce.py`: the pass/fail check above.
@@ -60,7 +60,7 @@ Gates: G0 data, audit, loader, tests → G1 design memo → G2 estimators and si
 
 - Label every number or fact *closed form*, *simulated truth*, *estimate* or *assumption*. Mark a fact taken from a secondary copy, a tool summary or memory as *confirm*; checking it is an audit task.
 - Same-population rule: within any contrast, the estimate, the benchmark and the bias use the same trimmed region (R, or R_P for the placebo). Never compare numbers with different target populations.
-- Style: ruff, two-space indentation, single quotes, Polars method-style expressions (`.eq()`, `.sub()`), lazy queries where natural. No tooling enforces this yet.
+- Style: ruff, two-space indentation, single quotes, Polars method-style expressions (`.eq()`, `.sub()`), lazy queries where natural. `ruff.toml` enforces the indentation, the quote style, line length 100 and the rule sets E, F, I, B and UP. It excludes Markdown.
 - Polars 2.x runs lazy queries on the streaming engine. Row order after `group_by`, joins and `unpivot` is not guaranteed, so sort explicitly.
 - NumPyro code uses `jax.random.key`, not the legacy `PRNGKey`.
 - ArviZ 1.x has a different API from 0.x. Read its documentation before writing arm A5.
@@ -69,6 +69,6 @@ Gates: G0 data, audit, loader, tests → G1 design memo → G2 estimators and si
 
 ## Where the work stands
 
-The spec is version 1, approved 2026-12-05, with no open questions (§11). Nothing is built: no data downloaded, no code beyond the `uv init` stub. Deadline: Monday 7 December 2026, with the cut order in spec §4 if time runs short.
+Gates G0 to G4 are signed off. The design freeze is the tag `nsw-design-freeze-v1`. G5 ran on 2026-12-07: the benchmark (`reports/nsw/results/benchmark.md`) and the PSID-1 replication (`reports/nsw/results/psid.md`). `reports/nsw/REPORT.md`, `BRIEF.md`, the README and the final `DEVIATIONS.md` are drafted.
 
-Next step: `writing-plans` in a fresh session, for gates G0–G3 only, ending at `DESIGN_FREEZE.md` and its tag. Plan G4–G5 after the freeze, because they depend on choices Lowell makes inside G0–G3: whether audit Q2 drops RE75 and A6 (checkpoint before G1), the primary arm A2 or A3 and c and q (set in the G1 memo), all frozen at G3. Claude drafts the scenario forms (b)–(g); Lowell approves them before writing his predictions. Lowell's tasks are checkpoints in the plan, not agent tasks.
+Open for Lowell: G5 sign-off, after which the comparison with Imbens and Xu opens (spec line 362).

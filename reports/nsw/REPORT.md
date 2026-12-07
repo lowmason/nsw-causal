@@ -1,0 +1,527 @@
+# NSW benchmark: report on CPS-SSA-1
+
+Designed and directed by Lowell Mason; implemented with Claude Code. Design decisions, predictions and the blinded statement are Lowell's own.
+
+**Status.** Claude's draft of 2026-12-07, for Lowell's G5 review at Checkpoint L8. It reports spec §8.3 steps 1 to 6 for the CPS-SSA-1 comparison sample. Lowell ruled on the scores of real-data items 1 and 3 at L8 (2026-12-07). The PSID-1 section reports the replication on PSID-1 (spec §8.4). It ran after the unblinding, so it is not blinded.
+
+**Sources.** Every number comes from a committed file, cited beside it. This report computes no new result. A difference or a ratio of reported numbers is marked "arithmetic". The spec is [`specs/nsw-benchmark-spec.md`](../../specs/nsw-benchmark-spec.md). The freeze is [`DESIGN_FREEZE.md`](DESIGN_FREEZE.md) and the memo is [`DESIGN_MEMO.md`](DESIGN_MEMO.md).
+
+**Labels.** The project labels apply to every number:
+
+- *estimate*: computed from the data files.
+- *closed form*: exact algebra, a fixed rule or a digest.
+- *simulated truth*: the known truth of a simulation.
+- *assumption*: a chosen setting, or a claim that these data do not test.
+- *exploratory*: a result that depends on a change made after the design freeze (spec §8.3).
+
+All dollars are 1982 dollars. Real-data figures are in dollars. Simulation figures are in \$1,000s, as in their source.
+
+## Page one: question, estimand, assumptions and verdicts
+
+**Question.** Without the experiment, would covariate adjustment on the CPS-SSA-1 comparison sample have recovered the National Supported Work (NSW) program's effect on 1978 earnings? And would the analyst have known whether to trust it?
+
+**Estimand.** τ_R is the average effect of assignment to NSW on 1978 earnings (RE78) for NSW men whose covariates fall in the retained region R (spec §6.3). R holds 154 treated men, 204 experimental controls and 3,979 CPS-SSA-1 men (*estimate*, freeze §5.3). Assignment was randomized within R, so the experimental contrast on R is the benchmark for τ_R (spec §8.2). Every contrast on this page uses R, except the placebo, which uses R_P.
+
+**Identifying assumptions, in plain words.**
+
+- Arms A0 to A5, including the primary arm A2, rest on one assumption: no unmeasured confounding. Among men with the same recorded covariates, CPS men earn on average in 1978 what the NSW men would have earned without the program (memo D1, *assumption*).
+- These arms also need overlap: every retained NSW man has comparable CPS men. Region R is built for this (spec §7.2).
+- Earnings must mean the same thing in the NSW interviews and in the Social Security records, for the outcome and for the earnings history (memo D1, threat rows 4 and 5, *assumption*).
+- Arm A6 rests on a different assumption: conditional parallel trends. Among men with the same covariates other than 1975 earnings, the change in earnings from 1975 to 1978 without the program is on average the same in both samples (spec §7.4, *assumption*).
+
+**Verdicts and intervals.** The verdict rules are spec §8.2 with δ = \$3,400, and freeze §4 for the placebo with δ_P = \$1,000 (*assumption*s). b̂ is an arm's estimate minus the benchmark. A positive b̂ means the arm overstates the effect.
+
+| Quantity | Region | Point | 90% interval | 95% interval | Verdict | Source |
+|---|---|---|---|---|---|---|
+| Benchmark: treated mean minus control mean | R | \$2,037 | [\$816, \$3,433] | [\$593, \$3,624] | none (it is the reference) | [`benchmark.md`](results/benchmark.md) |
+| A2 (primary arm) ATT | R | \$1,925 | [\$655, \$3,340] | [\$371, \$3,553] | none (verdicts use b̂) | [`estimates.md`](results/estimates.md) |
+| A2 bias b̂ | R | −\$112 | [−\$1,071, \$899] | [−\$1,259, \$1,050] | agrees within δ | [`benchmark.md`](results/benchmark.md) |
+| A6 bias b̂ | R | \$193 | [−\$722, \$1,154] | [−\$900, \$1,305] | agrees within δ | [`benchmark.md`](results/benchmark.md) |
+| A2 placebo contrast, outcome RE75 | R_P | −\$1,379 | [−\$2,166, −\$687] | [−\$2,334, −\$563] | inconclusive | [`placebo.md`](results/placebo.md) |
+
+All values in the table are *estimate*s. The verdict rules are *assumption*s.
+
+**Sensitivity.** No verdict rule was pre-registered for the sensitivity analysis (spec §9, freeze §9). It gives three numbers instead (*estimate*s, [`sensitivity.md`](results/sensitivity.md)):
+
+- Λ\* = 1.0752. This is the smallest Λ at which the 95% sensitivity interval CI_Λ for the A2 ATT contains 0. Λ bounds how far each CPS man's A2 odds weight can move, as a factor in [1/Λ, Λ].
+- CI_Λ at Λ = 1.25 is [−\$813, \$4,591].
+- Λ_b = 1.0225. This is the smallest Λ at which the point bounds on the A2 control mean contain the experimental control mean.
+
+**What these verdicts do and do not say.**
+
+- "Agrees within δ" means that the 90% interval of b̂ lies inside [−\$3,400, \$3,400]. It is not proof that b is zero, and it is not proof of the identifying assumption (spec §2, anti-goals).
+- Neither b̂ interval excludes zero, so neither arm is "inconsistent".
+- The two verdicts answer two pre-registered questions, one for each identifying assumption. No multiplicity correction is applied (spec §8.2).
+- The other arms get estimates and intervals but no verdict. A5's posterior interval is not on the footing of the shared bootstrap, so A5 never gets a verdict (spec §8.2).
+
+## Regions and who was trimmed
+
+Source: [`figures/design_tables.md`](figures/design_tables.md), sections "R: counts by sample and reason", "R_P: counts by sample and reason", "R: profile of retained and dropped men" and "R_P: profile of retained and dropped men". The freeze copies the counts (freeze §5.3). All counts and means are *estimate*s. The settings are *assumption*s.
+
+**The trimming rule** (spec §7.2, freeze §5.2). Probit BART models membership of the NSW sample. It is fit on all 445 NSW men and all 15,992 CPS-SSA-1 men. It does not use arm labels or outcomes.
+
+1. An NSW man is dropped if the posterior probability that his membership score is at least c = 0.9 reaches q = 0.5.
+2. A CPS man is dropped if his posterior-mean score is below the lowest score among retained NSW men.
+
+R uses the covariates `age, educ, black, hisp, married, nodegree, re74, re75, u74, u75`. R_P, the placebo region, uses the same list without `re75` and `u75`.
+
+**Counts.**
+
+| Region | Sample | Kept | Dropped |
+|---|---|---|---|
+| R | treated | 154 | 31 |
+| R | control | 204 | 56 |
+| R | CPS-SSA-1 | 3,979 | 12,013 |
+| R_P | treated | 154 | 31 |
+| R_P | control | 207 | 53 |
+| R_P | CPS-SSA-1 | 6,547 | 9,445 |
+
+**Who was dropped from R.**
+
+- The 31 dropped treated men and the 56 dropped controls are all Black, not Hispanic, unmarried and without a degree. All had zero earnings in both 1974 and 1975. Their mean scores are 0.9492 and 0.9474.
+- The 154 retained treated men have mean age 25.83 and mean education 10.52 years. The share Black is 0.8117. Their mean earnings were 2.517 in 1974 and 1.84 in 1975, in \$1,000s.
+- The 12,013 dropped CPS men are older and earned more than the 3,979 retained CPS men. Their mean age is 35.36 against 26.77. Their mean RE74 is 16.62 against 6.172, and their mean RE75 is 16.34 against 5.523, in \$1,000s.
+
+**Who was dropped from R_P.** The 31 dropped treated men and the 53 dropped controls are all Black, unmarried and without a degree, with zero 1974 earnings. The 9,445 dropped CPS men have mean age 37.26 and mean RE74 18.46 (\$1,000s).
+
+**What this means for the estimand.** τ_R describes NSW men like the 154 retained treated men. It does not describe the dropped NSW men, who had no earnings in 1974 and 1975. Every estimate, the benchmark and every b̂ in this report use R. The placebo and the pre-trend check use R_P (same-population rule, spec §6.3).
+
+**Design-stage checks** (*estimate*s, `design_tables.md` and freeze §5.5):
+
+- A second BART seed changed the status of 1 NSW man in R and of 0 in R_P. The rule allows 5.
+- A logistic membership model on phi would drop 93 NSW men from R, against 87 for BART ("R: BART region beside the logistic region").
+- The A2 weights on R have a Kish effective sample size of 156.2 of 3,979 CPS men. The largest weight share is 0.0304 ("R: weights of A1, A2 and A3").
+
+## The placebo
+
+Source: [`results/placebo.md`](results/placebo.md). The outcome is RE75 on R_P. The A2 odds weights use phi without `re75`, `re75_2` and `u75`. The bootstrap has 2,000 stratified replicates with seed 20261209 (*assumption*s, freeze §6.2).
+
+**The placebo is a pre-registered diagnostic, not a blinded test.** RE75 is a covariate, so its values were visible during design (spec §8.3 step 2). A failed placebo does not reopen the design (spec §8.3).
+
+| Contrast on R_P, dollars of RE75 | Point | 90% interval | 95% interval |
+|---|---|---|---|
+| A2 placebo contrast: treated mean minus A2-weighted CPS mean | −\$1,379 | [−\$2,166, −\$687] | [−\$2,334, −\$563] |
+| Experimental contrast: treated mean minus control mean | \$228 | [−\$348, \$807] | [−\$482, \$915] |
+
+All values are *estimate*s.
+
+- Verdict: **inconclusive** (freeze §4 rule, δ_P = \$1,000). The lower end, −\$2,166, is below −δ_P, so the pass rule fails. The upper end, −\$687, is above −δ_P, so the material-discrepancy rule fails.
+- The treated men's mean RE75 is \$1,774. The A2-weighted CPS mean is \$3,153 and the unweighted CPS mean is \$7,965.
+- The experimental contrast's intervals contain zero.
+
+**A6's pre-trend check** (source: [`results/pretrend.md`](results/pretrend.md)). The outcome is RE75 − RE74 on R_P, with A2 weights on phi_D without the RE74 terms. The contrast is −\$465, with 90% interval [−\$1,074, \$159] and 95% interval [−\$1,184, \$261] (*estimate*s). It gets no verdict, because R_P's trimming used RE74 and there is one pre-period (spec §8.2).
+
+## The estimates
+
+Source: [`results/estimates.md`](results/estimates.md). Region R. The outcome is RE78. The bootstrap has 2,000 stratified replicates with seed 20261209. Every nuisance model is refitted in each replicate. No replicate failed for any arm. A3 dropped no term (freeze §6.1).
+
+| Arm | Control-mean estimator | ATT | 90% interval | 95% interval | Kish ESS |
+|---|---|---|---|---|---|
+| A0 | unweighted CPS mean | −\$1,978 | [−\$3,087, −\$764] | [−\$3,279, −\$544] | equal weights |
+| A1 | linear outcome model on phi | \$1,300 | [\$84, \$2,534] | [−\$109, \$2,807] | 644.0 |
+| A2 | odds weights on phi (primary) | \$1,925 | [\$655, \$3,340] | [\$371, \$3,553] | 156.2 |
+| A3 | entropy-balancing calibration weights on phi | \$1,654 | [\$434, \$2,947] | [\$173, \$3,215] | 229.6 |
+| A4 | A1 plus the A2-weighted mean of A1 residuals | \$1,665 | [\$400, \$3,026] | [\$137, \$3,231] | A2's weights |
+| A6 | A2 odds weights on phi_D, outcome RE78 − RE75 | \$2,230 | [\$984, \$3,575] | [\$705, \$3,824] | 166.2 |
+
+All values are *estimate*s. A0 to A5 rest on the same identifying assumption, so their agreement is not evidence for it (spec §7.4). A1's implied weights are negative for 36.7% of the CPS men in R (`neg_share` 0.366926).
+
+**The CPS ceiling on RE78** (G4_SUMMARY open point 2, accepted by Lowell at L7). Sources: [`results/re78_audit.md`](results/re78_audit.md), [`results/sensitivity.md`](results/sensitivity.md) ("Memo row 6 check") and [`DESIGN_MEMO.md`](DESIGN_MEMO.md) threat row 6.
+
+- In the full CPS-SSA-1 file, 4,145 of 15,992 men sit at the maximum RE78 of \$25,564.7 (*estimate*). That is 25.9% (arithmetic). The treated, control and PSID-1 samples each have one man at their maximum.
+- The memo's simulation scenario (f) assumes a ceiling c_78 = 26.2 in \$1,000s, which is \$26,200 (*assumption*, memo line 674). The two ceilings differ by \$635.3 (arithmetic).
+- In R, 291 of the 3,979 retained CPS men sit at the cap. Their share of the A2 point weights is 0.0102 (0.0101567, *estimate*).
+- Mechanism (memo row 6, *closed form*): the cap lowers these men's recorded RE78. With positive weights, it pulls the A2 control mean down by their weight times the earnings cut off. That raises the A2 ATT. The files do not record the earnings above the cap, so the weight share does not bound the size of the shift.
+
+**RE78 zeros** (full samples, *estimate*s, `re78_audit.md`). 45 of 185 treated men, 92 of 260 controls and 2,172 of 15,992 CPS men had zero 1978 earnings.
+
+## Arm A5 under the Bayesian reporting rule
+
+Source: [`results/a5.md`](results/a5.md). Spec §4 asks A5 to list its causal assumptions, likelihood, prior and estimand separately. It also asks which conclusions the data inform and which rest on assumptions or the prior.
+
+**Causal assumptions** (*assumption*s):
+
+1. No unmeasured confounding on R, the same assumption as A0 to A4.
+2. Overlap on R.
+3. Consistency and no interference.
+4. The outcome model's mean structure, phi, is close enough to the CPS men's mean earnings given covariates, over the treated men's covariates.
+
+**Likelihood.** The Normal baseline is a linear model on phi for the 3,979 CPS men in R. The switch rule (freeze §3.3) checks the share of zero earnings among the 142 near-treated CPS men (N25). The observed share, 0.338, fell outside the model's 90% interval [0.169, 0.289] (*estimate*s). So the rule switched to the pre-specified two-part model: a logit for any earnings, and a log-normal amount when earnings are positive.
+
+**Prior** (*assumption*s, freeze §3.4). Logit part: intercept Normal(0, 2.5) and coefficients Normal(0, 1) per SD. Amount part: intercept Normal(2.6137, 0.6593), coefficients Normal(0, 0.1832) per SD, and residual SD HalfNormal(0.7326).
+
+**Estimand.** The ATT on R, for the population of treated men like the 154 retained treated men. The control mean is the treated men's mean earnings without the program.
+
+**Results.** Two-part model, NUTS with 4 chains of 1,000 draws, 4,000 posterior draws.
+
+| Quantity, region R | Posterior mean | 90% interval | 95% interval | Label |
+|---|---|---|---|---|
+| Control mean | \$6,360 | [\$5,667, \$7,105] | [\$5,542, \$7,273] | *estimate* |
+| ATT | \$560 | [−\$649, \$1,872] | [−\$876, \$2,131] | *exploratory* |
+| b̂: retained control mean minus each control-mean draw | −\$1,488 | [−\$2,233, −\$795] | [−\$2,401, −\$670] | *estimate*, no verdict |
+
+The b̂ row comes from [`benchmark.md`](results/benchmark.md). The refit in step 6 reproduced the G4 control mean at six significant digits. The ATT is *exploratory* because it depends on `a5_att`, added after the freeze (Lowell, L7, 2026-12-07, [`DEVIATIONS.md`](DEVIATIONS.md)).
+
+**What the interval includes.** It includes the posterior uncertainty of the outcome model and a Bayesian bootstrap over the treated men. It leaves out the uncertainty of R, the choice of N25, the switch decision, the choice of basis and any failure of the causal assumptions. The b̂ interval also leaves out the controls' sampling variance, because the control mean is held fixed.
+
+**What the data inform.** The data inform the regression of RE78 on phi among the CPS men in R. That this regression gives the treated men's untreated earnings rests on assumptions 1 to 4. The prior's weight was not measured: no prior sensitivity run was made. The claim that the likelihood dominates is an *assumption*, not checked. The sampler diagnostics (largest R-hat 1.00274, no divergences) and the predictive check test computation and fit. They are not evidence about identification (spec §4).
+
+## Sensitivity analysis
+
+Sources: [`results/sensitivity.md`](results/sensitivity.md) and [`results/paper_check.md`](results/paper_check.md). The model is the marginal sensitivity model of Zhao, Small and Bhattacharya (2019), adapted to A2's odds weights for the ATT (memo, "Sensitivity model for odds weights"). Region R. The replicates are those of the estimates. The grid, the 95% level, the seed and the bisection rules are *assumption*s.
+
+**Bounds on the A2 ATT and CI_Λ** (*estimate*s).
+
+| Λ | ATT lower bound | ATT upper bound | CI_Λ, 95% | Contains 0 |
+|---|---|---|---|---|
+| 1 | \$1,925 | \$1,925 | [\$371, \$3,553] | no |
+| 1.25 | \$748 | \$2,991 | [−\$813, \$4,591] | yes |
+| 1.5 | −\$271 | \$3,751 | [−\$1,873, \$5,303] | yes |
+| 2 | −\$2,026 | \$4,748 | [−\$3,647, \$6,232] | yes |
+| 3 | −\$4,626 | \$5,731 | [−\$6,209, \$7,133] | yes |
+
+- **Λ\* = 1.0752** (*estimate*). The 95% interval includes zero once each odds weight may move by a factor of about 1.075.
+- **Λ_b = 1.0225** (*estimate*, after unblinding). At this Λ the point bounds on the A2 control mean, [\$4,871.64, \$5,096.52], reach the experimental control mean, \$4,871.65. The A2 point control mean is \$4,983.53.
+- Λ_b is below Λ\* (arithmetic). Λ_b uses point bounds with no sampling interval.
+
+**Calibration** (informal, spec §9). For each retained CPS man, r_j is his A2 odds on the full phi over his odds on phi without `re75, re75_2, u75` (*estimate*s).
+
+| Quantile of r_j | 0.05 | 0.25 | 0.5 | 0.75 | 0.95 |
+|---|---|---|---|---|---|
+| r | 0.146 | 0.639 | 0.980 | 1.144 | 2.596 |
+
+| Λ | 1 | 1.25 | 1.5 | 2 | 3 |
+|---|---|---|---|---|---|
+| Share of r_j in [1/Λ, Λ] | 0 | 0.473 | 0.608 | 0.743 | 0.851 |
+
+At Λ = 1.25, about half of the CPS men's odds move by more than that factor when the 1975 earnings terms are dropped. An unmeasured factor need not relate to the covariates as RE75 does (*assumption*).
+
+**Caveats** (G4_SUMMARY open point 4, accepted by Lowell at L7):
+
+- The coverage of CI_Λ rests on the paper's theorem with adaptations. Two adaptations are *assumption*s that the paper does not prove: stratified resampling at fixed group sizes, and R held fixed in the bootstrap (`paper_check.md`, point 3).
+- Λ is relative to the best logistic fit, not to the true membership probability. So Λ absorbs misspecification of the logistic model together with unmeasured confounding (`paper_check.md`, point 3, adaptation 3).
+- The mean of r_j is 1.187 (*estimate*). If both odds models were right, its mean over comparison men would be 1 (`sensitivity.md`).
+- A3 is outside the paper's theorem as stated. No A3 bounds were computed.
+
+### Omitted-variable bias for a regression coefficient (optional)
+
+Source: [`results/ovb.md`](results/ovb.md). This is the analysis of Cinelli and Hazlett (2020), with the 1975 earnings terms as the benchmark covariates. Its target is the coefficient β of A in least squares of RE78 on A and phi. The regression covers the 154 retained treated men and the 3,979 retained CPS men on R. It describes β, not arm A2.
+
+- β = \$1,114, standard error \$593, t = 1.877 (*estimate*s).
+- Robustness value RV = 0.0288. With the α = 0.05 test, RV is 0 (*estimate*s).
+- With a confounder as strong as the 1975 earnings terms (k_D = k_Y = 1, *assumption*), the adjusted coefficient is −\$386, standard error \$571 (*estimate*s).
+
+**Caveats** (G4_SUMMARY open point 5, accepted by Lowell at L7):
+
+- β is the ATT only when three conditions hold (*assumption*s): unconfoundedness given phi, an effect on the treated that does not vary with phi, and a zero second term in the decomposition. The second term is zero when E[Y(0) | phi] or E[A | phi] is linear in phi.
+- If neither is linear, the second term need not be 0. `ovb.md` says "is not 0" at this point. The exact statement is "need not be 0".
+- The outcome-side bound for the group `re75, re75_2, u75` is an adaptation of the paper's single-covariate bound (*assumption*).
+
+## The benchmark and the verdicts
+
+Source: [`results/benchmark.md`](results/benchmark.md). Region R. This is spec §8.3 step 6, the first read of the experimental controls' 1978 earnings. `BLINDED_STATEMENT.md` was on `main` before the first load (`benchmark.md`, [`ACCESS_LOG.md`](ACCESS_LOG.md)).
+
+**The benchmark** (*estimate*s).
+
+| Quantity, region R | Point | 90% interval | 95% interval |
+|---|---|---|---|
+| Retained treated mean | \$6,909 | [\$5,817, \$8,075] | [\$5,677, \$8,325] |
+| Retained control mean | \$4,872 | [\$4,234, \$5,522] | [\$4,138, \$5,676] |
+| Benchmark: treated mean minus control mean | \$2,037 | [\$816, \$3,433] | [\$593, \$3,624] |
+| Regression-adjusted benchmark (check only) | \$1,991 | [\$711, \$3,374] | [\$493, \$3,691] |
+
+The two benchmarks differ by \$46. The bootstrap SD of the benchmark is \$802. The gap is smaller than the SD, so the freeze's flag does not apply (freeze §2, plan G9). Verdicts use the unadjusted benchmark.
+
+**Bias b̂ by arm** (*estimate*s). b̂ is the arm's ATT minus the benchmark, in the same replicate. So each b̂ interval includes the sampling variance of the controls.
+
+| Arm | b̂ | 90% interval | 95% interval | Verdict |
+|---|---|---|---|---|
+| A0 | −\$4,016 | [−\$4,693, −\$3,347] | [−\$4,814, −\$3,143] | none |
+| A1 | −\$737 | [−\$1,539, \$83] | [−\$1,687, \$263] | none |
+| A2 (primary) | −\$112 | [−\$1,071, \$899] | [−\$1,259, \$1,050] | agrees within δ |
+| A3 | −\$383 | [−\$1,280, \$538] | [−\$1,467, \$731] | none |
+| A4 | −\$372 | [−\$1,354, \$617] | [−\$1,587, \$807] | none |
+| A6 | \$193 | [−\$722, \$1,154] | [−\$900, \$1,305] | agrees within δ |
+| A5 (posterior, see above) | −\$1,488 | [−\$2,233, −\$795] | [−\$2,401, −\$670] | none (spec §8.2) |
+
+- A2: the 95% interval contains 0, so it is not "inconsistent". The 90% interval lies inside [−\$3,400, \$3,400], so it "agrees within δ".
+- A6: the same holds.
+- δ = \$3,400 is half of LaLonde's \$6,800 cost per non-AFDC trainee (freeze §2). δ is an *assumption*.
+- No multiplicity correction is applied. The two verdicts answer two pre-registered questions, one for each identifying assumption (spec §8.2).
+- The A5 interval is a posterior interval with the control mean held fixed. It is not on the footing of the other rows.
+
+## The blinded statement beside the benchmark
+
+Lowell wrote [`BLINDED_STATEMENT.md`](BLINDED_STATEMENT.md) after steps 1 to 4 and committed it before step 6. It is his text. This section quotes the two claims that the benchmark can be set against. It reports the comparison in facts only.
+
+The statement opens: "The observational evidence suggests that NSW raised 1978 earnings". It gives the primary estimate as "\$1,925 per treated man, with a 95% bootstrap interval of \$371 to \$3,553".
+
+| Item | In the statement | From the benchmark, region R | Source |
+|---|---|---|---|
+| Sign of the effect | NSW raised 1978 earnings | Benchmark \$2,037. Its 95% interval [\$593, \$3,624] lies above 0. | `benchmark.md` |
+| Primary estimate | A2 ATT \$1,925, 95% interval [\$371, \$3,553] | Benchmark \$2,037. A2 b̂ −\$112, 95% interval [−\$1,259, \$1,050], "agrees within δ". | `benchmark.md` |
+| Other adjusted estimates | range \$1,300 to \$2,230 | b̂ of A1, A3, A4 and A6 ranges from −\$737 to \$193 | `benchmark.md` |
+| Sensitivity | the 95% interval first includes 0 at Λ = 1.0752 | Λ_b = 1.0225 | `sensitivity.md` |
+| Placebo | −\$1,379, inconclusive | The benchmark does not test the placebo. The experimental RE75 contrast on R_P is \$228. | `placebo.md` |
+
+The statement's other sentences concern trust and use, earnings years beyond 1978 and populations outside R. The benchmark gives no figure to set beside them.
+
+## A2 beside A6 (done-means 3a)
+
+Sources: [`results/benchmark.md`](results/benchmark.md), [`results/prediction_scores.md`](results/prediction_scores.md) and freeze §2. Region R. Both b̂ come from the same replicates.
+
+**Two expectations, as recorded (plan G12).** This report does not pick one.
+
+1. Spec §5.1 expects A6 to be biased upward if the dip in pre-program earnings is real, and the levels arms to be biased downward. The downward expectation rests on unmeasured disadvantage (memo threat row 1), not on the dip (*assumption*).
+2. Lowell's threat-row-2 ruling expects b > 0 for the levels arms from the dip alone (freeze §2, *assumption*).
+
+**Where each b̂ fell** (*estimate*s).
+
+| Arm | b̂ | 95% interval | Side of 0 | Expectation 1 | Expectation 2 (dip alone) |
+|---|---|---|---|---|---|
+| A2 (levels) | −\$112 | [−\$1,259, \$1,050] | below, interval contains 0 | below (downward) | above (upward) |
+| A6 (change) | \$193 | [−\$900, \$1,305] | above, interval contains 0 | above (upward) | no statement for A6 |
+
+- The point values fall on the sides of expectation 1. A2's point value falls on the opposite side from expectation 2.
+- Both intervals contain 0. So neither side is established by these data.
+- A1, A3 and A4 also have negative point b̂, and their 95% intervals contain 0 as well.
+- The gap between A6's b̂ and A2's b̂ is \$305 (arithmetic on the point values). It equals the gap between their ATTs. No interval for this gap was computed.
+
+**What this implies about the dip and about stable differences.**
+
+- A dip would push A6 up. Stable level differences would move the levels arms but cancel in A6. The point values fit that pattern.
+- Both b̂ lie within about \$200 of zero, and both 95% intervals are over \$2,000 wide (arithmetic). So these data do not detect a dip effect or a stable-difference effect at this sample size.
+- A6's pre-trend check on R_P (−\$465, 95% interval contains 0) is on another region. It is not part of this contrast.
+
+## Simulation rows beside the predictions (done-means 3)
+
+Sources: [`sim/TABLE.md`](sim/TABLE.md), "Summary by scenario and arm", and memo section "Prediction scoring". Lowell wrote the predictions in memo section 5 before the simulation ran. The memo records each score as Claude's proposal, under a two-tier rule that Lowell chose. Lowell signed off G2 on 2026-12-06 (memo).
+
+The scenarios (memo, "Simulation scenarios", *assumption*s):
+
+- (a) both levels models correct.
+- (b) mass at zero and a nonlinear outcome mean.
+- (c) a membership interaction outside phi.
+- (d) both models mildly wrong.
+- (e) an unmeasured cause of membership and earnings.
+- (f) comparison outcomes capped at 26.2.
+- (g) a transitory shock to RE75.
+
+The simulation does not trim (plan 1 F5). Each cell gives the Monte Carlo bias (*estimate*, \$1,000s), the coverage of the 95% interval (*estimate*), Lowell's prediction and its score. The mean truth ATT is about 2.0 in every scenario (*simulated truth*). Prediction codes: U = approximately unbiased, + = biased upward, − = biased downward, ? = biased, direction uncertain.
+
+| Arm | (a) | (b) | (c) | (d) | (e) | (f) | (g) |
+|---|---|---|---|---|---|---|---|
+| A0 | −12.3040, 0.000, −: hit | −13.1821, 0.000, −: hit | −11.9051, 0.000, −: hit | −9.5995, 0.000, −: hit | −10.7821, 0.000, −: hit | −11.4121, 0.000, −: hit | −11.1757, 0.000, −: hit |
+| A1 | −0.0030, 0.960, U: hit | 1.9248, 0.002, ?: hit | −0.0056, 0.973, U: hit | 0.1990, 0.940, ?: hit | 1.5289, 0.000, +: hit | −0.1693, 0.919, ?: hit | 0.3534, 0.816, +: hit |
+| A2 | −0.0055, 0.959, U: hit | 0.0041, 0.973, U: hit | 0.0386, 0.968, ?: hit | 0.0148, 0.973, ?: miss | 1.7901, 0.001, +: hit | −0.0021, 0.960, +: miss | 0.2907, 0.893, +: hit |
+| A3 | −0.0036, 0.963, U: hit | 0.0066, 0.972, U: hit | −0.0063, 0.973, U: hit | 0.0603, 0.974, ?: hit | 1.7595, 0.001, +: hit | −0.0002, 0.962, +: miss | 0.3274, 0.875, +: hit |
+| A4 | −0.0036, 0.956, U: hit | 0.0063, 0.985, U: hit | −0.0063, 0.965, U: hit | 0.0734, 0.961, ?: hit | 1.7634, 0.001, +: hit | −0.0000, 0.956, +: miss | 0.3280, 0.858, +: hit |
+| A5 (Normal) | −0.0065, 0.950, U: hit | 2.0092, 0.010, ?: hit | not run | not run | not run | not run | not run |
+| A5B (two-part) | not run | 0.0521, 0.970, not scored | not run | not run | not run | not run | not run |
+| A6 | 0.3088, 0.834, +: hit | 0.2641, 0.857, +: hit | 0.3963, 0.791, +: hit | 0.1264, 0.938, ?: hit | 2.0734, 0.000, +: hit | 0.3150, 0.830, +: hit | 0.7199, 0.367, +: hit |
+
+Coverage is rounded to three decimals from TABLE.md. A0 to A4 and A6 have 1,000 replications per scenario. A5 and A5B have 200.
+
+**Where each arm works and where it fails** (from the table above):
+
+- A0 is biased downward by 9.6 to 13.2 (\$1,000s) in every scenario.
+- A1 works in (a) and (c). It fails in (b), (e) and (g), and has smaller biases in (d) and (f).
+- A2, A3 and A4 work in (a) to (d) and in (f), with biases under 0.08. They fail in (e), which has an unmeasured cause, and in (g), the transitory RE75 shock.
+- A5 with the Normal model works in (a) and fails in (b). The two-part model A5B, which the real data selected, has bias 0.0521 in (b) and was not scored. The memo's A5 predictions refer to the Normal model.
+- A6 is biased upward in every scenario, including (a). Lowell ruled that A6's bias in (a) is a property of the scenario, not an arm failure (freeze §4). Its bias is largest in (e) and (g).
+
+**Totals** (memo, "Prediction scoring"). 49 rows: 40 hits, 4 misses and 5 not scored. The misses are A2 in (d), and A2, A3 and A4 in (f). Of the 9 bundled claims, 7 are hits and 2 are partial. The 4 comparison claims C1 to C4 are hits.
+
+## Prediction scores on the real data
+
+Source: [`results/prediction_scores.md`](results/prediction_scores.md). The readings are the plan's default G11, which are Claude's proposals. All figures are *estimate*s.
+
+| Item | Lowell's prediction (memo section 5) | Figures | Score | Status |
+|---|---|---|---|---|
+| 1 | The unadjusted bias b̂ of A0 on R is negative | A0 b̂ −\$4,016, 95% interval [−\$4,814, −\$3,143] | hit | Lowell ruled hit at L8 (2026-12-07). |
+| 2 | The A2 placebo contrast on R_P is negative | −\$1,379, 95% interval [−\$2,334, −\$563] | hit | Lowell ruled hit at L7 (2026-12-07). |
+| 3 | A0 is the least-trusted arm overall, and A6 among the adjusted arms | Largest \|b̂\|: A0 \$4,016. Among A1 to A6: A5 \$1,488, then A1 \$737. A6 \$193 is second smallest. | miss (first part hit, second part miss) | Lowell ruled miss at L8 (2026-12-07). |
+
+- Item 3 needs both parts under G11. Lowell scored it as a whole.
+- Item 3's prediction is about trust in an assumption. The reading scores the size of one realized bias.
+
+## PSID-1
+
+Source: [`results/psid.md`](results/psid.md), written by `notebooks/nsw_08_psid.py`. Lowell decided on 2026-12-07 that this step runs.
+
+**What changed.** PSID-1 went through the frozen pipeline. Only the threshold c changed: c = 0.8 for PSID-1, against 0.9 for CPS-SSA-1 (spec §8.4, freeze §1). The BART seeds and settings, q, the stability rule, phi, the arms, the bootstrap seed, the A5 priors and seeds and the verdict rules are the frozen ones (*assumption*s).
+
+**Not blinded.** This run came after the CPS-SSA-1 benchmark was opened (spec §8.3 step 6). The outcomes of the experimental controls had already been read. So no PSID-1 result is a blinded result. One outcome load was made, `treated, control, psid` with purpose `G5 PSID-1 run` ([`ACCESS_LOG.md`](ACCESS_LOG.md)).
+
+**Regions.** PSID-1 has its own regions. R_psid holds the estimates, the benchmark and the bias. R_P,psid holds the placebo and the pre-trend check. They are not the CPS-SSA-1 regions R and R_P. The two surveys trim different NSW men, so their benchmarks describe different populations. The tables below set the two surveys side by side. Each number belongs to its own region. A difference between a PSID-1 number and a CPS-SSA-1 number is not a measured quantity, and this report computes none.
+
+| Region | Sample | Kept | Dropped |
+|---|---|---|---|
+| R_psid | treated | 64 | 121 |
+| R_psid | control | 69 | 191 |
+| R_psid | PSID-1 | 857 | 1,633 |
+| R_P,psid | treated | 71 | 114 |
+| R_P,psid | control | 79 | 181 |
+| R_P,psid | PSID-1 | 1,051 | 1,439 |
+
+All counts are *estimate*s. A second BART seed changed the status of 1 NSW man in R_psid and of 0 in R_P,psid. The rule allows 5, so no fit was doubled (freeze §5.5). R_psid keeps 133 of 445 NSW men. R keeps 358. The dropped NSW men again had mostly no earnings in 1974 and 1975 (`psid.md`, profile tables). The region digests are in `psid.md` (*closed form*).
+
+**Diagnostics** (*estimate*s, `psid.md`).
+
+- The A2 weights on R_psid have a Kish effective sample size of 51.3 of 857 PSID men. The largest weight share is 0.0967.
+- A3 dropped no term, on the full groups or in any replicate.
+- A2 failed in 3 of 2,000 replicates on R_psid, and so did A4 and A6. The limit is 20 (plan G10), so the verdicts below stand. The failure count is beside each interval in `psid.md`.
+- A2 failed in 44 of 2,000 placebo replicates on R_P,psid. That is more than 20. So the placebo verdict is withheld (see below).
+
+**Placebo and pre-trend check on R_P,psid** (*estimate*s, dollars of RE75).
+
+| Contrast | Region | Point | 90% interval | Failed replicates | Verdict |
+|---|---|---|---|---|---|
+| A2 placebo contrast, PSID-1 | R_P,psid | −\$2,762 | [−\$3,918, −\$1,585] | 44 of 2,000 | withheld (G10) |
+| A2 placebo contrast, CPS-SSA-1 | R_P | −\$1,379 | [−\$2,166, −\$687] | 0 of 2,000 | inconclusive |
+| Pre-trend contrast, PSID-1 (RE75 − RE74) | R_P,psid | −\$2,008 | [−\$3,228, −\$819] | 44 of 2,000 | none (spec §8.2) |
+| Pre-trend contrast, CPS-SSA-1 (RE75 − RE74) | R_P | −\$465 | [−\$1,074, \$159] | 0 of 2,000 | none (spec §8.2) |
+
+The PSID-1 placebo interval lies wholly below −δ_P = −\$1,000. The freeze §4 rule would read that as a material discrepancy. The verdict is withheld only because the failed replicates exceed the G10 limit. Ruling (Lowell, 2026-12-07): the verdict stays withheld.
+
+**Benchmark, bias and verdicts** (*estimate*s, dollars of RE78). The verdict rules are spec §8.2 with δ = \$3,400 (*assumption*). No multiplicity correction is applied.
+
+| Quantity | Region | Point | 90% interval | 95% interval | Verdict |
+|---|---|---|---|---|---|
+| Benchmark, PSID-1 | R_psid | \$128 | [−\$1,616, \$2,011] | [−\$2,014, \$2,353] | none (reference) |
+| Benchmark, CPS-SSA-1 | R | \$2,037 | [\$816, \$3,433] | [\$593, \$3,624] | none (reference) |
+| A2 ATT, PSID-1 | R_psid | −\$848 | [−\$2,868, \$1,014] | [−\$3,248, \$1,391] | none |
+| A2 ATT, CPS-SSA-1 | R | \$1,925 | [\$655, \$3,340] | [\$371, \$3,553] | none |
+| A2 b̂, PSID-1 | R_psid | −\$976 | [−\$3,137, \$1,034] | [−\$3,560, \$1,382] | agrees within δ |
+| A2 b̂, CPS-SSA-1 | R | −\$112 | [−\$1,071, \$899] | [−\$1,259, \$1,050] | agrees within δ |
+| A6 b̂, PSID-1 | R_psid | \$266 | [−\$1,468, \$1,990] | [−\$1,794, \$2,324] | agrees within δ |
+| A6 b̂, CPS-SSA-1 | R | \$193 | [−\$722, \$1,154] | [−\$900, \$1,305] | agrees within δ |
+
+- The PSID-1 benchmark on R_psid is small, and its interval contains zero. The 133 retained NSW men are a different population from the 358 in R.
+- Both PSID-1 verdicts are "agrees within δ". Neither 95% interval excludes zero.
+- The other PSID-1 b̂ values on R_psid are: A0 −\$7,978, A1 −\$1,852, A3 −\$1,868 and A4 −\$1,497 (no verdict, `psid.md`).
+- The regression-adjusted benchmark on R_psid is \$12. Its gap to the benchmark is smaller than the benchmark's bootstrap SD of \$1,095, so the G9 flag does not apply.
+
+**A5 on R_psid** (no verdict, spec §8.2). The switch rule did not fire on PSID-1. Among the 72 near-treated PSID men (N25), the share of zeros was 0.333. The Normal model's 90% interval was [0.181, 0.361]. So the Normal baseline was kept. On CPS-SSA-1 the rule switched to the two-part model. The sampler had a largest R-hat of 1.00228 and no divergences.
+
+| Quantity | Region | Posterior mean | 90% interval | Label |
+|---|---|---|---|---|
+| A5 control mean, PSID-1 | R_psid | \$7,577 | [\$6,233, \$8,899] | *estimate* |
+| A5 ATT, PSID-1 | R_psid | −\$1,588 | [−\$3,340, \$173] | *exploratory* |
+| A5 b̂ line, PSID-1 | R_psid | −\$1,711 | [−\$3,033, −\$367] | *estimate*, no verdict |
+
+The b̂ line is the retained control mean on R_psid minus each control-mean draw.
+
+**Sensitivity of the A2 ATT on R_psid** (*estimate*s). The A2 refit failed in 3 of 2,000 replicates. Those replicates are left out of CI_Λ.
+
+- Λ\* = 1. CI_1, [−\$3,248, \$1,391], already contains 0. On CPS-SSA-1, Λ\* = 1.0752.
+- Λ_b = 1.1738. On CPS-SSA-1, Λ_b = 1.0225.
+
+**Reading.** On PSID-1, A2 and A6 both agree with the benchmark within δ. The benchmark on R_psid is close to zero and imprecise. No adjusted arm on R_psid has a 95% interval that excludes zero (`psid.md`). The PSID-1 diagnostics are poorer: a placebo far below −δ_P, a negative pre-trend contrast, a small effective sample size and many failed placebo replicates (spec §8.4 asks for them even when poor).
+
+## Deviations
+
+Source: [`DEVIATIONS.md`](DEVIATIONS.md). Three rows are logged. Two are post-freeze code changes, both in `src/nsw_causal/a5.py`. The third records a withheld verdict. Each row gives its timing relative to the unblinding steps of spec §8.3.
+
+1. `predictive_check` requires its seed (after step 1, before step 2). Every G4 call passed the frozen seed, so no result depends on it.
+2. `a5_att` was added (during step 3, before the A5 fit). The A5 ATT and its intervals depend on it and are *exploratory*.
+3. The PSID-1 placebo verdict on R_P,psid is withheld under plan 2's rule G10 (after step 6, in the PSID-1 run). Freeze §4 alone would give a verdict. No estimate or interval changed.
+
+No frozen value changed after the tag. The freeze, the memo and the two region files are unchanged since `nsw-design-freeze-v1`.
+
+## Limitations
+
+**What the checks cannot establish (done-means 5).**
+
+- Balance on phi, the fit of the A5 model, the placebo and the agreement among A0 to A5 cannot establish the no-unmeasured-confounding assumption. All of A0 to A5 rest on that one assumption (spec §2, §7.4).
+- A passed placebo would not have proved the design valid. This placebo was inconclusive.
+- Agreement within δ between A2 and the benchmark is a property of this sample and region. It does not show that the assumption holds elsewhere.
+
+**What an analyst without the experiment could have concluded.** After steps 1 to 4, the analyst had these facts (*estimate*s):
+
+- a positive A2 estimate, \$1,925, with a 95% interval [\$371, \$3,553] that excludes 0.
+- adjusted arms ranging from \$1,300 to \$2,230.
+- an inconclusive placebo with a negative point value.
+- Λ\* = 1.0752: a small departure from the assumption puts 0 in the 95% interval.
+
+These facts support a positive effect if the assumption holds. They cannot show whether it holds. Lowell's [blinded statement](BLINDED_STATEMENT.md) records what this analyst concluded.
+
+**Other limitations.**
+
+- The outcome lock is an honor system (spec §6.4, §8.3). The raw files stay readable. [`ACCESS_LOG.md`](ACCESS_LOG.md) records each loader call that returned outcomes, but it cannot record a read outside the loader.
+- The intervals treat comparison men as independent draws, because the files carry no survey-design information. They also ignore the uncertainty in R, which is held fixed in every replicate (spec §7.4).
+- The placebo is a pre-registered diagnostic, not a blinded test. RE75 values were visible during design (spec §8.3 step 2).
+- The CI_Λ coverage rests on *assumption*s that the paper does not prove: stratified resampling and a fixed R. Λ also absorbs misspecification of the logistic model (see "Sensitivity analysis").
+- A3 is outside the sensitivity paper's theorem. The grouped outcome-side bound in the omitted-variable-bias analysis is an adaptation (*assumption*). Its β is the ATT only under conditions that these data do not test.
+- The CPS RE78 ceiling: 291 retained CPS men sit at \$25,564.7, with an A2 weight share of 0.0102. Their earnings above the cap are unknown, so the size of the upward push on the A2 ATT is unknown (memo row 6).
+- Results depend on the sample definition. The Dehejia–Wahba subsample has an irregular selection rule, and results are known to move with the sample definition (spec §5.1). LaLonde's full male sample was not run.
+- The retained samples differ from Imbens and Xu's (spec §7.2). This project trims with probit BART and its own thresholds. This report makes no comparison with their numbers.
+- τ_R describes the retained NSW men only, for one earnings year. It says nothing about the dropped men or about later years.
+- The A5 ATT is *exploratory*, and no prior sensitivity run was made for A5.
+
+## Reproducibility (done-means 7)
+
+**Environment.** Python 3.13.16 with uv (freeze §8). Package versions from [`uv.lock`](../../uv.lock), as the freeze and the run files record them:
+
+| Package | Version |
+|---|---|
+| jax | 0.12.1 |
+| numpyro | 0.22.0 |
+| polars | 2.1.0 |
+| arviz | 1.3.0 |
+| numpy | 2.5.5 |
+| scipy | 1.18.1 |
+| matplotlib | 3.11.2 |
+| bartz | 0.15.0 |
+
+`jax_enable_x64` stays off in every module. BART runs before anything turns it on (spec §4).
+
+**Data digests** (*closed form*, SHA-256, from `data/raw/nsw/SHA256SUMS`, freeze §5.4 and §7, `results/psid.md` for the PSID-1 files, and `shasum -a 256` on `near_treated_cps.parquet` as committed in `01bae90`):
+
+```
+e7b742fe0ff07a0f45e129b4ff108bb9611cd83d53604732c48a8a0a3e20eda3  data/raw/nsw/nswre74_treated.txt
+a1364cea459d953dc691a667d99194b4ad335d6d550354fe23a5d2dc58d729b5  data/raw/nsw/nswre74_control.txt
+dce640066f8bcdf447864b158b2cb0390bd3f8d6cbe3a27576a06926477d51f8  data/raw/nsw/cps_controls.txt
+73ffcdd8feb7f965f8e1de9bfdb80a095542c7a95ce7f56b2e2b2a9716e858cc  data/raw/nsw/psid_controls.txt
+ced6a3e2c43056d3b569d567256eece9fcbdec451c226f54aa399c027d8541a8  data/processed/nsw/region_cps.parquet
+481b4b574d786c77e30b35e164ee7a34abc208db02e7df64af1ddeb96044f2d1  data/processed/nsw/region_placebo_cps.parquet
+6ca7ea4c22fcddd3c0ed93a3fa50eed499c2d316c9350fab2f82d666d6cdac12  data/processed/nsw/near_treated_cps.parquet
+cfb70c1b6f93af014ce5698d50413c26ffc8c69beda360761eeef00f58f086be  data/processed/nsw/region_psid.parquet
+dc2b6cc92aa8f7991317b02c4d8f9ca53ae33bfe60449d8a2fe1802de80270d2  data/processed/nsw/region_placebo_psid.parquet
+9f6b685702b45204a6cde75b09262d22d1ed3dfc15f5a12f5faf5a588b73b42b  data/processed/nsw/near_treated_psid.parquet
+```
+
+Check the raw files with `(cd data/raw/nsw && shasum -a 256 -c SHA256SUMS)`. Each G4 and G5 run file records that check.
+
+**Tag.** The design freeze is the annotated tag `nsw-design-freeze-v1`, on commit `4d753a9`.
+
+**Commands and runs.** Each command runs from the repository root. "Head" is the commit the run started from, as its output file records. A dash means that the output file is the record.
+
+| Step | Command | Head | Output |
+|---|---|---|---|
+| G0 check of published figures | `uv run python scripts/nsw_g0_reproduce.py` | `f265f0d` | pass or fail lines only |
+| G0 audit | `uv run python notebooks/nsw_01_audit.py` | – | [`DATA_AUDIT.md`](DATA_AUDIT.md) |
+| G2 simulation | `uv run python scripts/nsw_sim.py ...` (7 runs), then `uv run python scripts/nsw_sim_table.py` | – | [`sim/TABLE.md`](sim/TABLE.md) |
+| G3 design | `uv run python notebooks/nsw_02_design.py` | – | [`figures/design_tables.md`](figures/design_tables.md) |
+| Step 2 placebo | `uv run python notebooks/nsw_03_placebo.py` | `fdb343d` | [`results/placebo.md`](results/placebo.md) |
+| Step 3 estimates | `uv run python notebooks/nsw_04_estimates.py` | `2615169` | [`results/estimates.md`](results/estimates.md), [`results/re78_audit.md`](results/re78_audit.md), [`results/pretrend.md`](results/pretrend.md) |
+| Step 3 A5 | `uv run python notebooks/nsw_05_a5.py` | `94f4754` | [`results/a5.md`](results/a5.md) |
+| Step 4 sensitivity | `uv run python notebooks/nsw_06_sensitivity.py` | `3d9bbf3` | [`results/sensitivity.md`](results/sensitivity.md), [`results/ovb.md`](results/ovb.md) |
+| Step 6 benchmark | `uv run python notebooks/nsw_07_benchmark.py` | `fce01f9` | [`results/benchmark.md`](results/benchmark.md) |
+| PSID-1 run | `uv run python notebooks/nsw_08_psid.py` | `ed7f800` | [`results/psid.md`](results/psid.md) |
+
+TABLE.md gives the full command, seed and head of each simulation run.
+
+**Seeds** (*assumption*s, freeze §5.1 and §6.2):
+
+- BART trimming: 20261207, with 20261208 for the stability check.
+- Every stratified bootstrap on R and R_P: 20261209, 2,000 replicates, group keys `treated`, `control` and `comparison`.
+- A5 Normal fit 20261210, its control mean 20261211, the predictive check and switch 20261212.
+- A5 two-part fit 20261213, its control mean and ATT 20261214.
+- Simulation: root seed 20261206.
+
+**Tests.** `uv run pytest`, `uv run ruff format --check .` and `uv run ruff check .`.
+
+**Access log.** [`ACCESS_LOG.md`](ACCESS_LOG.md) has 11 `granted` rows: one G0 row, seven G4 rows and three G5 rows (*closed form*, a count of rows). Only the G0 row, the two step-6 rows and the PSID-1 row name `control`.
+
+G5 signed off (Lowell, 2026-12-07)

@@ -8,3 +8,6 @@
 | 2026-12-07T06:16:48+00:00 | treated, cps | G4 step 4 sensitivity | granted | 65b8d39 |
 | 2026-12-07T06:18:27+00:00 | treated, cps | G4 step 4 sensitivity | granted | 8f9a754 |
 | 2026-12-07T06:33:05+00:00 | treated, cps | G4 step 4 sensitivity | granted | 3d9bbf3 |
+| 2026-12-07T12:26:34+00:00 | control | G5 step 6 RE78 audit | granted | fce01f9 |
+| 2026-12-07T12:26:34+00:00 | treated, control, cps | G5 step 6 benchmark | granted | fce01f9 |
+| 2026-12-07T13:16:40+00:00 | treated, control, psid | G5 PSID-1 run | granted | ed7f800 |
