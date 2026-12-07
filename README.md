@@ -41,14 +41,15 @@ Full report: [`reports/nsw/REPORT.md`](reports/nsw/REPORT.md). One-page brief: [
    5. `uv run python notebooks/nsw_05_a5.py`
    6. `uv run python notebooks/nsw_06_sensitivity.py`
    7. `uv run python notebooks/nsw_07_benchmark.py`
+   8. `uv run python notebooks/nsw_08_psid.py`
 5. The simulation commands are in [`reports/nsw/sim/TABLE.md`](reports/nsw/sim/TABLE.md).
 
-The notebooks rewrite the result files in `reports/nsw/results/` and append rows to `reports/nsw/ACCESS_LOG.md`. Notebook 07 loads the experimental controls' 1978 earnings. Seeds, commands and digests are in the report's section "Reproducibility".
+The notebooks rewrite the result files in `reports/nsw/results/` and append rows to `reports/nsw/ACCESS_LOG.md`. Notebooks 07 and 08 load the experimental controls' 1978 earnings. Seeds, commands and digests are in the report's section "Reproducibility".
 
 ## Repository layout
 
 - `data/raw/nsw/`: the four Dehejia–Wahba files, unchanged, with `SHA256SUMS`.
-- `data/processed/nsw/`: the frozen region files and the near-treated set.
+- `data/processed/nsw/`: the frozen CPS-SSA-1 region files. Later steps wrote the near-treated sets and the PSID-1 region files, and these are not frozen.
 - `src/nsw_causal/`: the loader that withholds outcomes, the estimators, the simulator, the sensitivity model and the verdict rules.
 - `notebooks/`: the analysis steps, as percent-format `.py` scripts.
 - `scripts/`: the download, the check of published figures and the simulation runner.

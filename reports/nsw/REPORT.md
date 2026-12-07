@@ -475,7 +475,7 @@ These facts support a positive effect if the assumption holds. They cannot show 
 
 `jax_enable_x64` stays off in every module. BART runs before anything turns it on (spec §4).
 
-**Data digests** (*closed form*, SHA-256, from `data/raw/nsw/SHA256SUMS`, freeze §5.4 and §7, and `results/psid.md` for the PSID-1 files):
+**Data digests** (*closed form*, SHA-256, from `data/raw/nsw/SHA256SUMS`, freeze §5.4 and §7, `results/psid.md` for the PSID-1 files, and `shasum -a 256` on `near_treated_cps.parquet` as committed in `01bae90`):
 
 ```
 e7b742fe0ff07a0f45e129b4ff108bb9611cd83d53604732c48a8a0a3e20eda3  data/raw/nsw/nswre74_treated.txt
@@ -484,6 +484,7 @@ dce640066f8bcdf447864b158b2cb0390bd3f8d6cbe3a27576a06926477d51f8  data/raw/nsw/c
 73ffcdd8feb7f965f8e1de9bfdb80a095542c7a95ce7f56b2e2b2a9716e858cc  data/raw/nsw/psid_controls.txt
 ced6a3e2c43056d3b569d567256eece9fcbdec451c226f54aa399c027d8541a8  data/processed/nsw/region_cps.parquet
 481b4b574d786c77e30b35e164ee7a34abc208db02e7df64af1ddeb96044f2d1  data/processed/nsw/region_placebo_cps.parquet
+6ca7ea4c22fcddd3c0ed93a3fa50eed499c2d316c9350fab2f82d666d6cdac12  data/processed/nsw/near_treated_cps.parquet
 cfb70c1b6f93af014ce5698d50413c26ffc8c69beda360761eeef00f58f086be  data/processed/nsw/region_psid.parquet
 dc2b6cc92aa8f7991317b02c4d8f9ca53ae33bfe60449d8a2fe1802de80270d2  data/processed/nsw/region_placebo_psid.parquet
 9f6b685702b45204a6cde75b09262d22d1ed3dfc15f5a12f5faf5a588b73b42b  data/processed/nsw/near_treated_psid.parquet
@@ -520,4 +521,4 @@ TABLE.md gives the full command, seed and head of each simulation run.
 
 **Tests.** `uv run pytest`, `uv run ruff format --check .` and `uv run ruff check .`.
 
-**Access log.** [`ACCESS_LOG.md`](ACCESS_LOG.md) has 10 `granted` rows: one G0 row, seven G4 rows and two G5 rows (*closed form*, a count of rows). Only the G0 row and the two step-6 rows name `control`.
+**Access log.** [`ACCESS_LOG.md`](ACCESS_LOG.md) has 11 `granted` rows: one G0 row, seven G4 rows and three G5 rows (*closed form*, a count of rows). Only the G0 row, the two step-6 rows and the PSID-1 row name `control`.
