@@ -324,3 +324,12 @@ def test_fit_ovb_rejects_bad_inputs() -> None:
   deficient = np.column_stack([basis, basis[:, 1] + basis[:, 2]])
   with pytest.raises(ValueError, match='rank'):
     fit_ovb(y, a, deficient, group)
+
+
+def test_fit_ovb_needs_a_residual_degree_of_freedom() -> None:
+  # 7 rows and 7 columns in [a, basis]: the fit is exact and dof = 0.
+  y, a, basis, group = make_data(n=7)
+  with pytest.raises(ValueError, match='degrees of freedom'):
+    fit_ovb(y, a, basis, group)
+  y, a, basis, group = make_data(n=8)
+  assert fit_ovb(y, a, basis, group).dof == 1
