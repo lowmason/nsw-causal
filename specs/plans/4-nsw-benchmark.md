@@ -34,6 +34,8 @@
 
 ## Decisions
 
+Plan approved by Lowell at plan review on 2026-12-07, for Subagent-Driven execution.
+
 - **D1** (Lowell, plan review, 2026-12-07): the R6 and R10 readings also cover R_N, the Stage 1 cell, as a fourth row beside R, R_psid and R_L. Applied in: Task 3, Task 7.
 - **D2** (Lowell, plan review, 2026-12-07): R8 uses the joint-replicate adaptation of De Bartolomeis et al.'s test: T± from the bias bounds over the bootstrap SD of the same per-replicate difference, α/2 in each tail. The paper's independent-sample variance is not used. Applied in: Task 4, Task 5.
 - **D3** (Lowell, plan review, 2026-12-07): R8 may load outcomes (`treated, cps`, then `treated, psid`) to repeat the frozen A2 refit in each replicate, with the same seed, asserted equal to the stored step-3 values. Applied in: Task 5.
