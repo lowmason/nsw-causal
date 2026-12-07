@@ -4,16 +4,18 @@ Synthetic data only. No real file is read.
 """
 
 import itertools
+import math
 
 import numpy as np
 import polars as pl
 import pytest
 
+from nsw_causal import arms as arm_module
 from nsw_causal import sensitivity
 from nsw_causal.basis import phi
 from nsw_causal.bootstrap import stratified_bootstrap
 from nsw_causal.design import CONFIG
-from nsw_causal.realdata import arm_stat, bootstrap_groups, retained_frame
+from nsw_causal.realdata import arm_stat, bootstrap_groups, retained_frame, summarize_boot
 from nsw_causal.sensitivity import (
   GRID,
   REDUCED_TERMS,
@@ -29,6 +31,7 @@ from nsw_causal.trim import LogisticConvergenceError, fit_logistic
 from tests.test_realdata import DROPPED, SIZES, make_covariates, make_region, make_y
 
 LAMBDAS = (1.3, 2.0, 4.5)
+REAL_A2_ODDS = arm_module.a2_odds
 
 
 @pytest.fixture(scope='module')
@@ -52,6 +55,19 @@ def tied_data(seed: int) -> tuple[np.ndarray, np.ndarray]:
   y = np.array([0.0, 0.0, 0.0, 2.5, 7.1, 25.5647, 25.5647, 4.0])
   rng.shuffle(y)
   return rng.uniform(0.2, 3.0, size=8), y
+
+
+def fail_a2_on(monkeypatch: pytest.MonkeyPatch, calls: set[int]) -> None:
+  """Make `a2_odds` raise `LogisticConvergenceError` on the calls numbered in `calls` (counting
+  from 0 since this call) and run the real fit on the others."""
+  seen = itertools.count()
+
+  def wrapper(*args, **kwargs):
+    if next(seen) in calls:
+      raise LogisticConvergenceError('synthetic failure')
+    return REAL_A2_ODDS(*args, **kwargs)
+
+  monkeypatch.setattr(sensitivity.arm_module, 'a2_odds', wrapper)
 
 
 def two_point_reps(ybar_t: float, n_boot: int = 3) -> MsmReplicates:
@@ -260,6 +276,7 @@ def test_collect_replicates_reproduces_arm_stat_replicates(frame):
   )
   assert len(reps.odds) == len(reps.y) == reps.ybar_t.size == n_boot
   assert step3.get_column('fail_A2').sum() == 0
+  assert reps.n_failed == 0 and reps.failed == ()
   np.testing.assert_allclose(reps.ybar_t, step3.get_column('ybar_t').to_numpy(), rtol=0, atol=1e-10)
   cm = np.array([msm_bounds(o, yk, 1.0)[0] for o, yk in zip(reps.odds, reps.y, strict=True)])
   np.testing.assert_allclose(cm, step3.get_column('cm_A2').to_numpy(), rtol=0, atol=1e-10)
@@ -267,13 +284,60 @@ def test_collect_replicates_reproduces_arm_stat_replicates(frame):
   assert all(o.shape == (n_comparison,) and (o > 0).all() for o in reps.odds)
 
 
-def test_collect_replicates_raises_on_failed_refit(frame, monkeypatch):
-  def failing(*args, **kwargs):
-    raise LogisticConvergenceError('synthetic failure')
+def test_collect_replicates_counts_failed_refits(frame, monkeypatch):
+  y = make_y(frame)
+  n_boot, seed, failing = 12, 20261209, {0, 5, 11}
+  fail_a2_on(monkeypatch, failing)
+  reps = collect_replicates(frame, y, seed=seed, n_boot=n_boot)
+  assert reps.n_failed == 3 and reps.failed == (0, 5, 11) and reps.n_boot == n_boot
+  assert len(reps.odds) == len(reps.y) == reps.ybar_t.size == n_boot - len(failing)
+  # Step 3 draws the same replicates, so the same calls fail there.
+  fail_a2_on(monkeypatch, failing)
+  step3 = stratified_bootstrap(
+    bootstrap_groups(frame), arm_stat(frame, y, ('A2',)), n_boot, seed=seed
+  )
+  failed_step3 = step3.get_column('fail_A2').to_numpy() == 1.0
+  assert np.flatnonzero(failed_step3).tolist() == list(reps.failed)
+  ok = ~failed_step3
+  # Each kept replicate has its own treated mean, odds and outcomes.
+  np.testing.assert_allclose(
+    reps.ybar_t, step3.get_column('ybar_t').to_numpy()[ok], rtol=0, atol=1e-10
+  )
+  cm = np.array([msm_bounds(o, yk, 1.0)[0] for o, yk in zip(reps.odds, reps.y, strict=True)])
+  np.testing.assert_allclose(cm, step3.get_column('cm_A2').to_numpy()[ok], rtol=0, atol=1e-10)
+  # CI at Lambda = 1 is the percentile interval of the non-NaN att_A2, as step 3 reports it.
+  row = summarize_boot({'att_A2': math.nan}, step3, ['att_A2']).row(0, named=True)
+  assert row['n_failed'] == reps.n_failed
+  lo, hi = ci_lambda(reps, 1.0)
+  assert lo == pytest.approx(row['lo95'], abs=1e-10)
+  assert hi == pytest.approx(row['hi95'], abs=1e-10)
+  # The intervals still nest in Lambda over the kept replicates.
+  lo2, hi2 = ci_lambda(reps, 2.0)
+  assert lo2 <= lo <= hi <= hi2
 
-  monkeypatch.setattr(sensitivity.arm_module, 'a2_odds', failing)
-  with pytest.raises(RuntimeError, match='replicate 0'):
-    collect_replicates(frame, make_y(frame), seed=1, n_boot=2)
+
+def test_collect_replicates_without_failures_reports_none(frame):
+  reps = collect_replicates(frame, make_y(frame), seed=3, n_boot=4)
+  assert reps.n_failed == 0 and reps.failed == () and reps.n_boot == 4
+
+
+@pytest.mark.parametrize('failing', [{0, 1, 2, 3}, {0, 1, 3}], ids=['all', 'one_left'])
+def test_collect_replicates_raises_when_too_few_refits_succeed(frame, monkeypatch, failing):
+  fail_a2_on(monkeypatch, failing)
+  with pytest.raises(ValueError, match='at least 2'):
+    collect_replicates(frame, make_y(frame), seed=1, n_boot=4)
+
+
+def test_ci_lambda_raises_when_too_few_replicates_are_kept():
+  one = MsmReplicates(
+    odds=[np.ones(2)], y=[np.array([0.0, 1.0])], ybar_t=np.array([0.5]), failed=(1, 2)
+  )
+  none = MsmReplicates(odds=[], y=[], ybar_t=np.array([]), failed=(0, 1))
+  for reps in (one, none):
+    with pytest.raises(ValueError, match='at least 2'):
+      ci_lambda(reps, 1.0)
+    with pytest.raises(ValueError, match='at least 2'):
+      lambda_star(reps)
 
 
 def test_collect_replicates_rejects_missing_outcomes(frame):

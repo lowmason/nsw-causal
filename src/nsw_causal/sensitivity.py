@@ -6,11 +6,13 @@ control mean sum(o h y) / sum(o h) then ranges over [nu-, nu+], which `msm_bound
 threshold rule (memo lines 496-508; the paper's Proposition 4.5). The ATT bounds are the treated
 mean minus nu+ and minus nu-. `ci_lambda` takes the percentile interval of those bounds over one
 shared set of bootstrap replicates (memo lines 518-522), so the intervals nest in Lambda and
-`lambda_star` can bisect. `lambda_b` applies the same rules to the point bounds after unblinding.
+`lambda_star` can bisect. The set holds the replicates whose A2 refit succeeded; `MsmReplicates`
+counts the others. `lambda_b` applies the same rules to the point bounds after unblinding.
 
 Outcomes are in $1,000s, as everywhere in the estimators.
 """
 
+import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
@@ -26,16 +28,42 @@ from nsw_causal.simrun import ARM_FAILURES
 
 GRID = (1.0, 1.25, 1.5, 2.0, 3.0)  # spec §9
 FIRST_BRACKET = 3.0  # plan G7: the upper bracket starts at the top of the grid and doubles
+MIN_REPLICATES = 2  # fewer successful refits cannot form an interval (`realdata.summarize_boot`)
 REDUCED_TERMS = tuple(t for t in CONFIG.phi_terms if t not in CONFIG.sensitivity_calibration_terms)
 
 
 @dataclass(frozen=True)
 class MsmReplicates:
-  """Per replicate: the A2 odds and outcomes of the drawn comparison men, and the treated mean."""
+  """Per successful replicate: the A2 odds and outcomes of the drawn comparison men, and the
+  treated mean. The three are aligned: entry i of each belongs to the same replicate.
+
+  `failed` holds the indices (0-based, in draw order) of the replicates whose A2 refit failed.
+  They are left out of `odds`, `y` and `ybar_t`, so `ci_lambda` never sees them.
+  """
 
   odds: list[np.ndarray]
   y: list[np.ndarray]
   ybar_t: np.ndarray
+  failed: tuple[int, ...] = ()
+
+  @property
+  def n_failed(self) -> int:
+    """The number of replicates whose A2 refit failed."""
+    return len(self.failed)
+
+  @property
+  def n_boot(self) -> int:
+    """The number of replicates drawn: the kept ones plus the failed ones."""
+    return len(self.odds) + len(self.failed)
+
+
+def _require_interval(n_kept: int, n_failed: int) -> None:
+  """Raise `ValueError` unless `n_kept` replicates are enough to form an interval."""
+  if n_kept < MIN_REPLICATES:
+    raise ValueError(
+      f'CI_Lambda needs at least {MIN_REPLICATES} replicates with a successful A2 refit; '
+      f'{n_kept} of {n_kept + n_failed} succeeded'
+    )
 
 
 def msm_bounds(odds: np.ndarray, y: np.ndarray, lam: float) -> tuple[float, float]:
@@ -72,8 +100,10 @@ def collect_replicates(
   """A2 refit on each stratified replicate of `bootstrap_groups(frame)` (freeze §6.2).
 
   The draws are those of `arm_stat` in step 3: the same resampler, seed and groups, and the A2
-  fit on phi(CONFIG.phi_terms). The control group is drawn but never read. Raises
-  `RuntimeError` naming the replicate when an A2 refit fails: no replicate is dropped.
+  fit on phi(CONFIG.phi_terms). The control group is drawn but never read. A replicate whose A2
+  refit raises one of `ARM_FAILURES` is recorded in `failed` and left out of the other fields;
+  every replicate is still drawn, so the kept ones are those of step 3. Raises `ValueError` when
+  fewer than `MIN_REPLICATES` refits succeed.
   """
   y = np.asarray(y, dtype=np.float64)
   if y.shape != (frame.height,):
@@ -85,21 +115,26 @@ def collect_replicates(
   basis = phi(frame, CONFIG.phi_terms)
   odds_list: list[np.ndarray] = []
   y_list: list[np.ndarray] = []
+  ybar_list: list[float] = []
+  failed: list[int] = []
 
   def stat(draw: dict[str, np.ndarray]) -> dict[str, float]:
     t, k = np.asarray(draw['treated']), np.asarray(draw['comparison'])
-    rep = len(odds_list)
+    rep = len(odds_list) + len(failed)
     try:
       fit = arm_module.a2_odds(basis[t], basis[k], y[k])
-    except ARM_FAILURES as error:
-      raise RuntimeError(f'the A2 refit failed in replicate {rep}: {error}') from error
+    except ARM_FAILURES:
+      failed.append(rep)
+      return {'ybar_t': math.nan}
     odds_list.append(np.exp(basis[k] @ fit.info['beta']))
     y_list.append(y[k])
-    return {'ybar_t': float(y[t].mean())}
+    ybar_list.append(float(y[t].mean()))
+    return {'ybar_t': ybar_list[-1]}
 
-  draws = stratified_bootstrap(groups, stat, n_boot, seed=seed)
+  stratified_bootstrap(groups, stat, n_boot, seed=seed)
+  _require_interval(len(odds_list), len(failed))
   return MsmReplicates(
-    odds=odds_list, y=y_list, ybar_t=draws.get_column('ybar_t').to_numpy().astype(np.float64)
+    odds=odds_list, y=y_list, ybar_t=np.array(ybar_list, dtype=np.float64), failed=tuple(failed)
   )
 
 
@@ -107,8 +142,12 @@ def ci_lambda(reps: MsmReplicates, lam: float, alpha: float = 0.05) -> tuple[flo
   """CI_Lambda = [Q_{alpha/2}(tau-_b), Q_{1-alpha/2}(tau+_b)] (memo lines 518-522).
 
   tau-_b = ybar_t_b - nu+_b and tau+_b = ybar_t_b - nu-_b, each with its own replicate's treated
-  mean. Quantiles use NumPy's default linear rule, as `bootstrap.percentile_ci` does.
+  mean. Quantiles use NumPy's default linear rule, as `bootstrap.percentile_ci` does. Only the
+  replicates in `reps` count, that is, those whose A2 refit succeeded: at Lambda = 1 this is the
+  percentile interval of the non-NaN `att_A2` draws. Raises `ValueError` when fewer than
+  `MIN_REPLICATES` replicates are kept.
   """
+  _require_interval(len(reps.odds), reps.n_failed)
   bounds = np.array(
     [msm_bounds(o, y, lam) for o, y in zip(reps.odds, reps.y, strict=True)], dtype=np.float64
   )
