@@ -247,13 +247,26 @@ def test_trim_drops_comparison_below_min_retained():
 
 def test_trim_raises_on_empty_region():
   fit = share_fit()
-  with pytest.raises(OverlapError):
-    retained_region(fit, c=0.0, q=0.5)  # every NSW man has all draws >= 0
+  # Every NSW man has all draws >= 0: 2 NSW and 2 comparison men, 2 dropped at step 2.
+  with pytest.raises(
+    OverlapError,
+    match=r'no NSW man is retained \(NSW 2, comparison 2; step 2 dropped 2 NSW men, '
+    r'step 3 dropped 0 comparison men; c=0\.0, q=0\.5\)',
+  ):
+    retained_region(fit, c=0.0, q=0.5)
   all_nsw_only = hand_fit(np.full((4, 2), 0.5), ['treated', 'control'])
-  with pytest.raises(OverlapError):
+  with pytest.raises(
+    OverlapError,
+    match=r'no comparison man is retained \(NSW 2, comparison 0; step 2 dropped 0 NSW men, '
+    r'step 3 dropped 0 comparison men; c=0\.9, q=0\.5\)',
+  ):
     retained_region(all_nsw_only, c=0.9, q=0.5)  # no comparison man to retain
   below = hand_fit(np.column_stack([np.full(4, 0.8), np.full(4, 0.1)]), ['treated', 'cps'])
-  with pytest.raises(OverlapError):
+  with pytest.raises(
+    OverlapError,
+    match=r'no comparison man is retained \(NSW 1, comparison 1; step 2 dropped 0 NSW men, '
+    r'step 3 dropped 1 comparison men; c=0\.9, q=0\.5\)',
+  ):
     retained_region(below, c=0.9, q=0.5)  # the only comparison man sits below the NSW minimum
 
 

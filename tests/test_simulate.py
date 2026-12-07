@@ -453,6 +453,25 @@ def test_interval_check_pairs_bootstrap_with_in_loop(frame3000):
   )
 
 
+def test_interval_check_records_bootstrap_a3_drops(frame3000, monkeypatch):
+  clean = interval_check(frame3000, 2, 4, SEED)
+  assert clean.filter(pl.col('arm').eq('A3')).get_column('n_boot_dropped').to_list() == [0, 0]
+  assert clean.filter(pl.col('arm').eq('A2')).get_column('n_boot_dropped').null_count() == 2
+  real = simrun.a3_calibration
+
+  def dropping(frame_t, frame_c, y_c, terms):
+    fit = real(frame_t, frame_c, y_c, terms)
+    return ArmFit('A3', fit.control_mean, fit.weights, fit.se_if, {'dropped': ['re75_2']})
+
+  monkeypatch.setattr(simrun, 'a3_calibration', dropping)
+  out = interval_check(frame3000, 2, 4, SEED)
+  a3 = out.filter(pl.col('arm').eq('A3'))
+  assert a3.get_column('n_boot_dropped').to_list() == [4, 4]  # every bootstrap refit dropped
+  assert a3.get_column('n_boot_failed').to_list() == [0, 0]
+  summary = summarize_interval_check(out)
+  assert summary.filter(pl.col('arm').eq('A3')).get_column('n_boot_dropped').item() == 8
+
+
 def test_workers_give_identical_output(frame3000):
   serial = run_scenario('b', frame3000, 4, SEED, ['A0', 'A2'], workers=1)
   parallel = run_scenario('b', frame3000, 4, SEED, ['A0', 'A2'], workers=2)
