@@ -158,7 +158,7 @@ Failed replicates and A3 drops (*estimate*, of 2000 replicates). No arm had a fa
 
 Source: `reports/nsw/results/a5.md`. A5 is posterior standardization in NumPyro (spec §7.4, freeze §3). The outcome is RE78 for the treated men and the CPS-SSA-1 men in R. A5 is never inside the stratified bootstrap (freeze §3.2). The source says its posterior interval is not on the same footing as the shared bootstrap, so A5 gets no verdict (spec §8.2). The sampler is NUTS with 1000 warmup and 1000 samples in each of 4 chains (*assumption*). The seeds and priors are *assumption*s.
 
-ATT and control mean of the selected model, in dollars of RE78 (*estimate*). The selected model is the two-part model, with 4,000 posterior draws. `mean` and `median` are the posterior mean and median. The posterior mean is the point estimate. `lo90`/`hi90` and `lo95`/`hi95` are central posterior intervals. Each draw carries its own Dirichlet(1, ..., 1) weights over the treated men.
+ATT and control mean of the selected model, in dollars of RE78. The ATT and its intervals are *exploratory*, because they depend on the post-freeze change `a5_att` (Lowell, L7, 2026-12-07). The other rows are *estimate*s. The selected model is the two-part model, with 4,000 posterior draws. `mean` and `median` are the posterior mean and median. The posterior mean is the point estimate. `lo90`/`hi90` and `lo95`/`hi95` are central posterior intervals. Each draw carries its own Dirichlet(1, ..., 1) weights over the treated men.
 
 | quantity | mean | median | sd | lo90 | hi90 | lo95 | hi95 |
 |---|---|---|---|---|---|---|---|
@@ -333,7 +333,7 @@ The 1x benchmark with `re75, re75_2, u75`. The benchmark strength k_D = k_Y = 1 
 
 ## 8. Cuts (plan decision D5)
 
-No cut was made. Lowell rules on any cut.
+No cut was made. Lowell ruled at L7 (2026-12-07): no cut now, and the PSID-1 cut (Task 11) is decided after Task 10.
 
 - A6 ran and is in section 3 (`estimates.md`: "A6: run (not cut)").
 - A5 ran and is in section 4 (`a5.md`).
@@ -390,21 +390,25 @@ Source: `reports/nsw/ACCESS_LOG.md`, rows copied.
 
 Each item is a fact with its source. Lowell rules on each one.
 
-1. **Item-2 score and cuts.** The proposed score of item 2 is "hit" (section 10, `prediction_scores.md`). Lowell rules on it. No cut was made (section 8). Lowell rules on any cut.
+1. **Item-2 score and cuts.** The proposed score of item 2 is "hit" (section 10, `prediction_scores.md`). No cut was made (section 8). Ruling (Lowell, L7, 2026-12-07): item 2 is a hit. No cut now. The PSID-1 cut is decided after Task 10.
 2. **The CPS RE78 ceiling** (`re78_audit.md`, `sensitivity.md` "Memo row 6 check", `DESIGN_MEMO.md`).
    - In the CPS-SSA-1 file, 4,145 of 15,992 men sit at the maximum RE78 of \$25,564.7. That is 25.9% (4,145 / 15,992 = 0.2592, arithmetic on the audit counts). The treated sample and the PSID-1 sample have one man each at their maximum (`re78_audit.md`).
    - The memo's scenario (f) assumes a ceiling c_78 = 26.2 in \$1,000s, which is \$26,200 (`DESIGN_MEMO.md`, line 674). It is the 1978 Social Security taxable maximum of \$17,700 in 1982 dollars, 17.7 x 96.5 / 65.2 = 26.1970859, rounded (*closed form*). The two ceilings differ by \$635.3 (26,200 - 25,564.7, arithmetic).
    - In R, 291 of the 3,979 retained CPS men sit at the cap. Their share of the A2 point weights is 0.0101567 (`sensitivity.md`).
    - The source states the mechanism of memo row 6: the cap lowers these men's recorded RE78, so with positive weights it pulls the A2 control mean down by their weight times the earnings cut off (*closed form*).
-3. **The label of the A5 ATT.** `a5.md` labels the A5 ATT *estimate*. The ATT uses `a5_att`, which was added after the freeze during step 3. The `DEVIATIONS.md` row of 2026-12-07 labels that change *exploratory*, and the file's rule is that results that depend on a change carry the label *exploratory*. Lowell rules on the label. No prior sensitivity run was made for A5 (`a5.md`).
+   - Ruling (Lowell, L7, 2026-12-07): accepted as recorded.
+3. **The label of the A5 ATT.** `a5.md` labels the A5 ATT *estimate*. The ATT uses `a5_att`, which was added after the freeze during step 3. The `DEVIATIONS.md` row of 2026-12-07 labels that change *exploratory*, and the file's rule is that results that depend on a change carry the label *exploratory*. No prior sensitivity run was made for A5 (`a5.md`). Ruling (Lowell, L7, 2026-12-07): the ATT and its intervals carry *exploratory*. `a5.md`, `nsw_05_a5.py` and section 4 now say so. The control mean stays *estimate*.
 4. **The sensitivity analysis** (`sensitivity.md`, `paper_check.md`).
    - The coverage of CI_Λ rests on the paper's theorem with adaptations (*assumption*, `sensitivity.md`). The adaptations that `paper_check.md` labels *assumption* are the stratified resampling and the fixed R (point 3, adaptations 1 and 2). The paper proves neither. It labels the two-group mapping of the bounds *closed form* (point 1).
    - Λ is relative to the best logistic fit, not to the true propensity. It absorbs the logistic model's misspecification together with unmeasured confounding (`paper_check.md`, point 3, adaptation 3).
    - The mean of r_j is 1.187 (`sensitivity.md`). The source says that if both models were right, r would have mean 1 over comparison men.
    - A3 is outside the paper's theorem as stated. No A3 bounds were computed (`paper_check.md`, point 3).
+   - Ruling (Lowell, L7, 2026-12-07): accepted as recorded. Its caveats go into `REPORT.md` (Task 10).
 5. **The omitted-variable-bias analysis** (`ovb.md`).
    - The outcome-side bound for the group `re75, re75_2, u75` is an adaptation of the paper's single-covariate bound. The source labels it *assumption*.
    - Minor wording point. In its section "When the coefficient is the ATT", `ovb.md` says the second term "is not 0" when neither E[Y(0) | phi] nor E[A | phi] is linear in phi. The exact statement is "need not be 0".
+   - Ruling (Lowell, L7, 2026-12-07): accepted as recorded. Its caveats go into `REPORT.md` (Task 10).
 6. **The access log** (`ACCESS_LOG.md`, section 12). It has 8 rows, all `granted`. Row 1 is the G0 row and is the only row that names `control`. The other 7 rows are the G4 loads: 3 in step 3 and 4 in step 4. Six of the 7 list `treated, cps`. The seventh, the step 3 audit row, lists `treated, cps, psid`. The purpose `G4 step 4 sensitivity` appears 4 times, at heads `6ce6d8d`, `65b8d39`, `8f9a754` and `3d9bbf3`. `sensitivity.md` says its own run added one row.
+   - Ruling (Lowell, L7, 2026-12-07): accepted as recorded.
 
 G4 signed off (Lowell, 2026-12-7)

@@ -6,7 +6,7 @@ The readings that turn each prediction into a hit or a miss are the plan's defau
 
 This version holds item 2, scored at G4 when the placebo ran. Items 1 and 3 are added later, when their figures exist. Lowell rules on item 2 at L7 and on items 1 and 3 at L8.
 
-## Item 2: observational placebo (Claude's proposal; Lowell rules at L7)
+## Item 2: observational placebo (Claude's proposal; Lowell ruled hit at L7)
 
 ### The prediction
 
@@ -45,6 +45,8 @@ All figures are *estimate*s in dollars of RE75 (1982 dollars). They come from `r
 | Its 95% interval | [-\$482, \$915] |
 
 ### Proposed score: hit
+
+Ruling (Lowell, L7, 2026-12-07): hit.
 
 The point estimate $\widehat\Delta_P$ is -\$1,379. It is below zero, so the sign prediction is a hit under G11.
 

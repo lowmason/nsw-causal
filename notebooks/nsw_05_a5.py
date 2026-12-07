@@ -412,9 +412,10 @@ REPORT.extend(
     "- Post-freeze change: `a5_att` was added in step 3 to apply freeze §3.2's interval to the "
     'ATT (`reports/nsw/DEVIATIONS.md`, row of 2026-12-07). No frozen value changed.',
     '',
-    'Labels: the ATT, the control mean, their intervals, the diagnostics and the check values '
-    'are *estimate*s. The digests are *closed form*. Priors, seeds, sampler settings and the '
-    'switch level are *assumption*s.',
+    'Labels: the ATT and its intervals are *exploratory*, because they depend on the '
+    'post-freeze change `a5_att` (Lowell, L7, 2026-12-07). The control mean, its intervals, '
+    'the diagnostics and the check values are *estimate*s. The digests are *closed form*. '
+    'Priors, seeds, sampler settings and the switch level are *assumption*s.',
     '',
   ]
 )
@@ -423,7 +424,8 @@ emit(
   'Result: ATT and control mean of the selected model (dollars of RE78), no verdict',
   results,
   note=(
-    f'*estimate*, 1982 dollars, from the {model_name[selected]} ({selected}), '
+    '*exploratory* for the ATT and its intervals (Lowell, L7), *estimate* for the other rows, '
+    f'1982 dollars, from the {model_name[selected]} ({selected}), '
     f'{cm_draws.size:,} posterior draws. `mean` and `median` are the posterior mean and median; '
     'the posterior mean is the point estimate. `lo90`/`hi90` and `lo95`/`hi95` are the central '
     '90% and 95% posterior intervals (equal-tailed quantiles). Each posterior draw carries its '
