@@ -523,3 +523,5 @@ TABLE.md gives the full command, seed and head of each simulation run.
 **Tests.** `uv run pytest`, `uv run ruff format --check .` and `uv run ruff check .`.
 
 **Access log.** [`ACCESS_LOG.md`](ACCESS_LOG.md) has 11 `granted` rows: one G0 row, seven G4 rows and three G5 rows (*closed form*, a count of rows). Only the G0 row, the two step-6 rows and the PSID-1 row name `control`.
+
+G5 signed off (Lowell, 2026-12-07)
