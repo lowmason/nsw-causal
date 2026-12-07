@@ -148,3 +148,13 @@ def test_main_writes_the_tables(tmp_path, monkeypatch):
   assert 'not supported by the pre-trend (44 of 2,000 failed; G10 limit 20)' in text
   assert 'withheld (G10); second reading not applied' in text
   assert '| R_L | A2 | inconsistent, agrees within delta | trivial difference |' in text
+
+
+def test_effect_in_ci_uses_the_95_percent_interval():
+  # R_L benchmark intervals (dollars 1,000s): 90% [0.178, 1.872], 95% [0.005, 2.070].
+  base = script.POINTS['R_L']
+  draws = script.load_draws('R_L')
+  for att, expected in ((0.1, True), (2.0, True), (0.0, False), (2.2, False)):
+    points = script.Points(base.bench, att, att, base.b_a2, base.b_a6)
+    rows = script.region_readings('R_L', points, draws)
+    assert rows.get_column('effect_in_ci').to_list() == [expected, expected]
