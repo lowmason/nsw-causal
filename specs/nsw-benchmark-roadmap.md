@@ -47,13 +47,13 @@ Questions answered by Lowell on 2026-12-07 (defaults approved): Q1, the R21 cut 
       Exit: the finding states yes or no with its source and prints no outcome; the third 2×2 cell is on record; the early-assignment run is on record or the report says R23 is dropped
       ROUTING: writing-plans
       > Stage 1: COMPLETE (2026-12-07) — implemented by plan 3 (specs/plans/completed/3-nsw-benchmark.md). Its Handoff section names what Stage 2 consumes.
-      > Next: resume the roadmap.
+      > Signed off by Lowell on 2026-12-07 (R4).
 
 - [ ] Stage 2: Second readings
       Objective: Add the second readings of existing results, with no new model fit.
       Spec: R5–R12, R26
       Gap closed: R5, R6, R7, R8, R9, R10, R11, R12, R26
-      Consumes: the stored replicates; Stage 1's results
+      Consumes: the stored replicates; Stage 1's results, as named in plan 3, Handoff (Resolved at resume, 2026-12-07)
       Produces: reading rules in code with tests; the R8 bound; the R6 readings reusable by Stages 3–6
       Exit: each reading is in the report beside its frozen verdict; tests on hand-made intervals pass; the scoring file exists; the deferred item exists
       ROUTING: writing-plans
