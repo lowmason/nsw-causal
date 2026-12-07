@@ -205,7 +205,7 @@ What the A5 interval includes and leaves out, from `a5.md`:
 
 ## 5. Pre-trend check for A6 on R_P (spec §8.3 step 3, §8.2)
 
-Source: `reports/nsw/results/pretrend.md`. This is a diagnostic with no verdict (spec §8.2). The trimming of R_P used RE74, and there is one pre-period. RE74 and RE75 are covariates, so no outcome was loaded. The statistic is the treated mean of (RE75 - RE74) minus the A2-weighted comparison mean of (RE75 - RE74), on R_P. The weights use phi without the RE74 terms (freeze §4). Retained men: 154 treated, 207 control, 6,547 comparison.
+Source: `reports/nsw/results/pretrend.md`. This is a diagnostic with no verdict (spec §8.2). The trimming of R_P used RE74, and there is one pre-period. RE74 and RE75 are covariates, so no outcome was loaded. The statistic is the treated mean of (RE75 - RE74) minus the A2-weighted comparison mean of (RE75 - RE74), on R_P. The weights use phi_D without the RE74 terms: `age, age2, educ, educ2, black, hisp, married, nodegree` and an intercept (freeze §4). Retained men: 154 treated, 207 control, 6,547 comparison.
 
 Pre-trend contrast, in dollars of RE75 - RE74 (*estimate*).
 
