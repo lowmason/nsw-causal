@@ -421,12 +421,13 @@ The b̂ line is the retained control mean on R_psid minus each control-mean draw
 
 ## Deviations
 
-Source: [`DEVIATIONS.md`](DEVIATIONS.md). Two post-freeze code changes are logged, both in `src/nsw_causal/a5.py`. Each row gives its timing relative to the unblinding steps of spec §8.3.
+Source: [`DEVIATIONS.md`](DEVIATIONS.md). Three rows are logged. Two are post-freeze code changes, both in `src/nsw_causal/a5.py`. The third records a withheld verdict. Each row gives its timing relative to the unblinding steps of spec §8.3.
 
 1. `predictive_check` requires its seed (after step 1, before step 2). Every G4 call passed the frozen seed, so no result depends on it.
 2. `a5_att` was added (during step 3, before the A5 fit). The A5 ATT and its intervals depend on it and are *exploratory*.
+3. The PSID-1 placebo verdict on R_P,psid is withheld under plan 2's rule G10 (after step 6, in the PSID-1 run). Freeze §4 alone would give a verdict. No estimate or interval changed.
 
-No frozen value or rule changed after the tag. The freeze, the memo and the two region files are unchanged since `nsw-design-freeze-v1`.
+No frozen value changed after the tag. The freeze, the memo and the two region files are unchanged since `nsw-design-freeze-v1`.
 
 ## Limitations
 
