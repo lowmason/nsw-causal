@@ -419,6 +419,103 @@ The b̂ line is the retained control mean on R_psid minus each control-mean draw
 
 **Reading.** On PSID-1, A2 and A6 both agree with the benchmark within δ. The benchmark on R_psid is close to zero and imprecise. No adjusted arm on R_psid has a 95% interval that excludes zero (`psid.md`). The PSID-1 diagnostics are poorer: a placebo far below −δ_P, a negative pre-trend contrast, a small effective sample size and many failed placebo replicates (spec §8.4 asks for them even when poor).
 
+## Comparison with Imbens and Xu (spec line 362)
+
+Spec line 362 asks for this comparison after G5: "Read only after G5: Imbens and Xu's LDW results and tutorial chapter 2. Then explain any differences from your numbers." Lowell signed off G5 on 2026-12-07. Claude drafted this section on 2026-12-07, at Lowell's request.
+
+**Sources** (read 2026-12-07).
+
+- Tutorial chapter 2, <https://yiqingxu.org/tutorials/lalonde/02-LDW.html>: Table B1 (outcome RE78) and Table B2 (outcome RE75). Each cell is an estimate with its robust SE in parentheses. Every number below from these tables was checked against a downloaded copy of the page.
+- The tutorial's code and data in <https://github.com/xuyiqing/lalonde>, `tutorial/02-LDW.Rmd` and `tutorial/data/`. The sample counts below are row counts of `trimmed.RData` and `lalonde.RData`. Table B1 loads `trimmed.RData` before it estimates (`02-LDW.Rmd`, line 153). Only row counts were read from these files.
+- The paper, arXiv 2406.00827v3, read as PDF text. Each quotation below was checked against that text. Its figures give no readable intervals, so none are used. The published version (doi 10.1257/jep.20251440) was not read.
+
+Their numbers are *estimate*s from their own runs. They are labeled "Imbens and Xu" below. A difference inside one column is marked "arithmetic". This section sets no number from one population against a number from another (same-population rule, spec §6.3).
+
+### The same data, with four printed discrepancies
+
+Imbens and Xu's LDW samples are the Dehejia–Wahba files that this project uses. Their `lalonde.RData` holds 445 men in the experimental sample, 185 of them treated, and 16,177 men in LDW-CPS1, which is 185 plus 15,992 (arithmetic). Their benchmark on the full experimental sample is \$1,794.34 (SE 670.82). This project's G0 check reproduces the same \$1,794 ([`DATA_AUDIT.md`](DATA_AUDIT.md)).
+
+Four printed figures disagree with the data:
+
+- The paper's text and the tutorial print 280 experimental controls. The paper's own Table 1 and Figure 1 print 260, and their data file holds 260 (445 − 185, arithmetic). So 280 is a misprint.
+- The paper prints 15,922 CPS-SSA-1 controls, in the text and in Table 1. The tutorial, their data file and `cps_controls.txt` have 15,992.
+- The paper prints 164 treated men in trimmed LDW-CPS (section 3.3 and Figure 1). The stored trimmed file has 163 (*confirm*: the paper may come from another run).
+- The paper's footnote 9 lists a placebo difference in means of −\$14,056 for one panel. Table B2 gives −\$1,456.55 for trimmed LDW-CPS1. One of the two is misprinted (*confirm*).
+
+### How their trimmed samples differ from R and R_psid
+
+Both projects trim on a model of membership in the NSW sample, with the same ten covariates and the same thresholds. The rest differs.
+
+| Step or count | This project (spec §7.2, freeze §5.2) | Imbens and Xu (paper §3.1, `02-LDW.Rmd`) |
+|---|---|---|
+| Membership model | Probit BART, fit on the 445 NSW men and the comparison sample | Generalized random forest (GRF), fit on the treated men, the experimental controls and the comparison sample |
+| Threshold c | 0.9 for CPS-SSA-1, 0.8 for PSID-1 | the same |
+| Rule for dropping NSW men | the posterior probability that the score is at least c reaches 0.5 | the estimated score is at least c |
+| Rule for comparison men | drop men below the lowest retained NSW score | re-estimate the score without the experimental controls, then match 1:1 |
+| Intervals | 2,000 stratified bootstrap replicates, all models refit, b̂ with its own interval | robust SEs, no interval for the gap to the benchmark |
+| CPS-SSA-1: treated, experimental controls, comparison men | 154, 204, 3,979 | 163, 223, 163 |
+| PSID-1: treated, experimental controls, comparison men | 64, 69, 857 | 80, 88, 80 |
+| CPS-SSA-1 placebo: treated, experimental controls, comparison men | 154, 207, 6,547 | 168, 233, 168 |
+| PSID-1 placebo: treated, experimental controls, comparison men | 71, 79, 1,051 | 76, 87, 76 |
+
+Their counts are row counts of `trimmed.RData`. So "trimmed LDW-CPS1" and R hold different NSW men, and so do "trimmed LDW-PSID1" and R_psid. Each benchmark below belongs to its own population.
+
+### CPS-SSA-1, each on its own population
+
+The rows pair each arm with its nearest counterpart in Table B1. The pairs share a method family. They are not the same estimator.
+
+| Quantity, outcome RE78 | This project, R (154 treated) | b̂ | Imbens and Xu, trimmed LDW-CPS1 (163 treated) | Estimate minus their benchmark (arithmetic) |
+|---|---|---|---|---|
+| Experimental benchmark | \$2,037, 95% [\$593, \$3,624] | (reference) | \$1,911.04 (737.71) | (reference) |
+| Unadjusted difference | A0 −\$1,978 | −\$4,016 | difference in means \$1,483.82 (824.44) | −\$427.22 |
+| Linear regression | A1 \$1,300 | −\$737 | regression \$1,751.16 (824.20) | −\$159.88 |
+| Propensity weighting | A2 \$1,925 (primary) | −\$112 | IPW-GRF \$1,343.01 (826.44) | −\$568.03 |
+| Entropy balancing | A3 \$1,654 | −\$383 | \$1,472.12 (812.92) | −\$438.92 |
+| Augmented weighting | A4 \$1,665 | −\$372 | AIPW-GRF \$1,426.58 (815.99) | −\$484.46 |
+
+Sources: [`benchmark.md`](results/benchmark.md), [`estimates.md`](results/estimates.md) and Table B1. Table B1's other trimmed CPS estimates have no counterpart here. Two of them lie above their benchmark: nearest-neighbor matching, \$2,137.90 (946.11), and DML-ElasticNet, \$1,912.25 (818.40). The A6 design (conditional difference in differences) has no counterpart in their tables.
+
+**Placebo, outcome RE75.**
+
+| Quantity | This project, R_P | Imbens and Xu, trimmed LDW-CPS1 (placebo trimming) |
+|---|---|---|
+| Experimental contrast | \$228, 95% [−\$482, \$915] | \$273.86 (334.27) |
+| Propensity weighting | A2 −\$1,379, 95% [−\$2,334, −\$563], verdict inconclusive | IPW-GRF −\$1,674.99 (500.00) |
+| Entropy balancing | not run | −\$1,231.01 (468.56) |
+
+Both projects trim the placebo region without RE75 and U75. Sources: [`placebo.md`](results/placebo.md) and Table B2.
+
+### PSID-1, each on its own population
+
+| Quantity, outcome RE78 | This project, R_psid (64 treated) | b̂ | Imbens and Xu, trimmed LDW-PSID1 (80 treated) | Estimate minus their benchmark (arithmetic) |
+|---|---|---|---|---|
+| Experimental benchmark | \$128, 95% [−\$2,014, \$2,353] | (reference) | \$306.29 (985.98) | (reference) |
+| Linear regression | A1 −\$1,724 | −\$1,852 | regression −\$1,939.59 (1154.45) | −\$2,245.88 |
+| Propensity weighting | A2 −\$848 (primary) | −\$976 | IPW-GRF −\$2,117.63 (1270.02) | −\$2,423.92 |
+| Entropy balancing | A3 −\$1,740 | −\$1,868 | −\$1,776.73 (1551.89) | −\$2,083.02 |
+| Augmented weighting | A4 −\$1,369 | −\$1,497 | AIPW-GRF −\$1,830.25 (1169.91) | −\$2,136.54 |
+| Placebo: experimental contrast (RE75) | −\$388 on R_P,psid | | −\$210.15 (693.12) | |
+| Placebo: propensity weighting (RE75) | A2 −\$2,762 on R_P,psid, verdict withheld | | IPW-GRF −\$4,199.29 (1022.62) | |
+
+Sources: [`psid.md`](results/psid.md), Tables B1 and B2. The b̂ column is this project's estimate minus its benchmark on R_psid.
+
+### What agrees
+
+Each statement below holds inside each project's own population.
+
+- **CPS-SSA-1, outcome RE78.** The four paired adjusted estimates fall below their benchmark in both projects: by \$160 to \$568 in Imbens and Xu's sample (arithmetic), and with b̂ from −\$737 to −\$112 on R. This fits spec §5.1's expectation of downward bias in the levels arms. Two of Imbens and Xu's unpaired estimates, nearest-neighbor matching and DML-ElasticNet, lie above their benchmark. No interval here excludes zero, so neither project establishes the sign.
+- **CPS-SSA-1 placebo.** In both projects the experimental contrast is near zero, and its interval contains zero. The weighted contrasts are negative, and their intervals exclude zero.
+- **PSID-1.** In both projects the benchmark's interval contains zero, and every levels estimate is negative. All ten of Imbens and Xu's trimmed PSID estimates lie below their benchmark, and so do this project's A1 to A4. The weighted placebo contrast is negative, and its interval excludes zero.
+
+### What differs, and why
+
+1. **Who was kept.** This project keeps 154 treated men on CPS-SSA-1, and Imbens and Xu keep 163. On PSID-1 the counts are 64 and 80. Two things differ at once: the model (BART against GRF) and the rule (a posterior probability against a point score). This report does not isolate which one drives the counts. Different men give different benchmarks: \$2,037 on R and \$1,911.04 on their sample. Each benchmark is for its own population, and this report does not test one against the other.
+2. **The comparison group.** Imbens and Xu match 1:1 after trimming, so their trimmed CPS-SSA-1 sample holds 163 CPS men, one for each treated man. R keeps 3,979 CPS men and leaves the adjustment to the arms. The A0 row shows the result. On R, the unweighted CPS mean is above the treated mean, so A0 is −\$1,978. In their matched sample, the difference in means is already \$1,483.82. Their adjusted estimates then start from a group that matching has made similar to the treated men.
+3. **The verdict rule.** Imbens and Xu test the placebo against zero. Their trimmed placebo estimates "remain statistically different from zero", and they read the placebo tests as failing to support unconfoundedness. This project's freeze §4 rule asks instead whether the 90% interval lies inside or wholly outside [−\$1,000, \$1,000]. The A2 placebo interval crosses −\$1,000, so the verdict is "inconclusive". The A2 95% interval, [−\$2,334, −\$563], also excludes zero. So under their test the result would fail. The two projects differ in the rule, not in the estimate.
+4. **The PSID-1 conclusion.** Imbens and Xu write that, with LDW-PSID, modern estimators "fail to recover the ATT". On their trimmed sample the estimates are negative, while the benchmark is positive and not significant. This project's A2 and A6 "agree within δ" on R_psid. The b̂ 90% intervals lie inside [−\$3,400, \$3,400] because δ is wide, not because the estimates are close: A2's b̂ is −\$976, and its 90% interval reaches −\$3,137. The two readings come from the same pattern, negative estimates beside a benchmark near zero.
+5. **Inference.** Imbens and Xu report a robust SE for each estimate and for the benchmark separately. This project bootstraps the benchmark and every arm in the same replicates. So b̂ gets its own interval, which includes the sampling variance of the experimental controls. Their tables give no interval for the gap to the benchmark, so no verdict of the spec §8.2 kind can be read from them.
+6. **What the agreement means.** Imbens and Xu write that agreement on LDW-CPS "may have given researchers a false sense of confidence". This report reaches a matching conclusion by another route. A2 agrees within δ, but the placebo is not a pass, and Λ\* = 1.0752 shows that a small departure from the assumption puts zero in the 95% interval (see "Sensitivity analysis" and "Limitations").
+
 ## Deviations
 
 Source: [`DEVIATIONS.md`](DEVIATIONS.md). Three rows are logged. Two are post-freeze code changes, both in `src/nsw_causal/a5.py`. The third records a withheld verdict. Each row gives its timing relative to the unblinding steps of spec §8.3.
@@ -455,7 +552,7 @@ These facts support a positive effect if the assumption holds. They cannot show 
 - A3 is outside the sensitivity paper's theorem. The grouped outcome-side bound in the omitted-variable-bias analysis is an adaptation (*assumption*). Its β is the ATT only under conditions that these data do not test.
 - The CPS RE78 ceiling: 291 retained CPS men sit at \$25,564.7, with an A2 weight share of 0.0102. Their earnings above the cap are unknown, so the size of the upward push on the A2 ATT is unknown (memo row 6).
 - Results depend on the sample definition. The Dehejia–Wahba subsample has an irregular selection rule, and results are known to move with the sample definition (spec §5.1). LaLonde's full male sample was not run.
-- The retained samples differ from Imbens and Xu's (spec §7.2). This project trims with probit BART and its own thresholds. This report makes no comparison with their numbers.
+- The retained samples differ from Imbens and Xu's (spec §7.2). This project trims with probit BART and a posterior rule, and Imbens and Xu match 1:1 after trimming, so the regions hold different men. The section "Comparison with Imbens and Xu" sets their numbers beside this project's, each on its own population.
 - τ_R describes the retained NSW men only, for one earnings year. It says nothing about the dropped men or about later years.
 - The A5 ATT is *exploratory*, and no prior sensitivity run was made for A5.
 
