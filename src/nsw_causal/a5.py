@@ -379,6 +379,21 @@ def a5_control_mean(fit: A5Fit, n_t: int, seed: int) -> np.ndarray:
   return np.einsum('dn,dn->d', weights, fit.mu_t_draws)
 
 
+def a5_att(fit: A5Fit, y_t: np.ndarray, seed: int) -> np.ndarray:
+  """Posterior draws of the ATT, sum_i w_di (y_i - mu_t,di), with freeze §3.2's interval.
+
+  `y_t` holds the treated men's outcomes in $1,000s, in the order of the `phi_t` the fit used.
+  The Dirichlet(1, ..., 1) weights are those `a5_control_mean` draws for the same `seed`, so the
+  ATT draws equal the weighted treated mean minus `a5_control_mean(fit, n_t, seed)`, draw by draw.
+  """
+  n_draws, n_t = fit.mu_t_draws.shape
+  y_t = np.asarray(y_t, dtype=np.float64)
+  if y_t.shape != (n_t,):
+    raise ValueError(f'y_t has shape {y_t.shape}; the fit used {n_t} treated men')
+  weights = np.random.default_rng(seed).dirichlet(np.ones(n_t), size=n_draws)
+  return np.einsum('dn,dn->d', weights, y_t[None, :] - fit.mu_t_draws)
+
+
 def _normal_replicates(fit: A5Fit, phi_c_near: np.ndarray, seed: int) -> np.ndarray:
   """(draws, n) replicated outcomes of the Normal model: phi @ coef + sigma * N(0, 1) per draw."""
   if fit.model != 'linear':
