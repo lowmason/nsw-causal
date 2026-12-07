@@ -31,6 +31,6 @@ The survey comparison came close to the lottery's answer for these men. All figu
 - **Agreement here is not proof.** The survey comparison works only if the survey men and the NSW men differ in nothing that matters beyond the recorded facts. No data can prove that. Without the lottery, nobody could have known that the answer was close.
 - **The warning signs were real.** A check on 1975 earnings, before the program, did not pass and did not fail. A small hidden difference between the groups would have been enough to make the survey result uncertain in sign.
 - **The answer is narrow.** It covers one year of earnings, for men like the 154 kept. It says nothing about the men left out or about later years.
-- **One survey only.** A second survey (PSID-1) is pending. Lowell decides whether it runs.
+- **A second survey gives a weaker check.** The same method was run on a second survey (PSID-1) after the lottery answer was known. It again came within the tolerance of the lottery answer on its own group of men. Its warning check on 1975 earnings gave no verdict, because too many of its repeated fits failed. That check is withheld, not passed.
 
 Full details and sources: [the report](REPORT.md).

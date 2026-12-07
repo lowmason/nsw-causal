@@ -371,7 +371,7 @@ All counts are *estimate*s. A second BART seed changed the status of 1 NSW man i
 - The A2 weights on R_psid have a Kish effective sample size of 51.3 of 857 PSID men. The largest weight share is 0.0967.
 - A3 dropped no term, on the full groups or in any replicate.
 - A2 failed in 3 of 2,000 replicates on R_psid, and so did A4 and A6. The limit is 20 (plan G10), so the verdicts below stand. The failure count is beside each interval in `psid.md`.
-- A2 failed in 44 of 2,000 placebo replicates on R_P,psid. That is more than 20. So the placebo verdict is withheld for Lowell (see below).
+- A2 failed in 44 of 2,000 placebo replicates on R_P,psid. That is more than 20. So the placebo verdict is withheld (see below).
 
 **Placebo and pre-trend check on R_P,psid** (*estimate*s, dollars of RE75).
 
@@ -382,7 +382,7 @@ All counts are *estimate*s. A second BART seed changed the status of 1 NSW man i
 | Pre-trend contrast, PSID-1 (RE75 − RE74) | R_P,psid | −\$2,008 | [−\$3,228, −\$819] | 44 of 2,000 | none (spec §8.2) |
 | Pre-trend contrast, CPS-SSA-1 (RE75 − RE74) | R_P | −\$465 | [−\$1,074, \$159] | 0 of 2,000 | none (spec §8.2) |
 
-The PSID-1 placebo interval lies wholly below −δ_P = −\$1,000. The freeze §4 rule would read that as a material discrepancy. The verdict is withheld only because the failed replicates exceed the G10 limit. Lowell rules on it.
+The PSID-1 placebo interval lies wholly below −δ_P = −\$1,000. The freeze §4 rule would read that as a material discrepancy. The verdict is withheld only because the failed replicates exceed the G10 limit. Ruling (Lowell, 2026-12-07): the verdict stays withheld.
 
 **Benchmark, bias and verdicts** (*estimate*s, dollars of RE78). The verdict rules are spec §8.2 with δ = \$3,400 (*assumption*). No multiplicity correction is applied.
 
