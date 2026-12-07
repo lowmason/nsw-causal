@@ -2,7 +2,7 @@
 
 Designed and directed by Lowell Mason; implemented with Claude Code. Design decisions, predictions and the blinded statement are Lowell's own.
 
-**Status.** Claude's draft of 2026-12-07, for Lowell's G5 review at Checkpoint L8. It reports spec §8.3 steps 1 to 6 for the CPS-SSA-1 comparison sample. Lowell ruled on the scores of real-data items 1 and 3 at L8 (2026-12-07). The PSID-1 section reports the replication on PSID-1 (spec §8.4). It ran after the unblinding, so it is not blinded. Lowell signed off G5 on 2026-12-07 (see the last line). After the sign-off, Claude added the comparison with Imbens and Xu at Lowell's request: the section "Comparison with Imbens and Xu" and short blocks on page one, beside the blinded statement and in "Limitations". Lowell has not reviewed those additions as part of G5.
+**Status.** Claude's draft of 2026-12-07, for Lowell's G5 review at Checkpoint L8. It reports spec §8.3 steps 1 to 6 for the CPS-SSA-1 comparison sample. Lowell ruled on the scores of real-data items 1 and 3 at L8 (2026-12-07). The PSID-1 section reports the replication on PSID-1 (spec §8.4). It ran after the unblinding, so it is not blinded. Lowell signed off G5 on 2026-12-07 (see the last line). After the sign-off, Claude added the comparison with Imbens and Xu at Lowell's request: the section "Comparison with Imbens and Xu", with one-line pointers to it on page one, beside the blinded statement and in "Limitations". Lowell has not reviewed those additions as part of G5.
 
 **Sources.** Every number of this project comes from a committed file, cited beside it. Imbens and Xu's numbers come from their tutorial, their repository's data files and their paper, cited in the section "Comparison with Imbens and Xu". This report computes no new result. A difference or a ratio of reported numbers is marked "arithmetic". The spec is [`specs/nsw-benchmark-spec.md`](../../specs/nsw-benchmark-spec.md). The freeze is [`DESIGN_FREEZE.md`](DESIGN_FREEZE.md) and the memo is [`DESIGN_MEMO.md`](DESIGN_MEMO.md).
 
@@ -54,11 +54,7 @@ All values in the table are *estimate*s. The verdict rules are *assumption*s.
 - The two verdicts answer two pre-registered questions, one for each identifying assumption. No multiplicity correction is applied (spec §8.2).
 - The other arms get estimates and intervals but no verdict. A5's posterior interval is not on the footing of the shared bootstrap, so A5 never gets a verdict (spec §8.2).
 
-**Beside Imbens and Xu.** The verdicts above are this project's own, under its pre-registered rules. Imbens and Xu's analysis of the same data gives a second reading. Their trimmed sample holds different men: 163 treated men matched 1:1 to CPS men, not R. So their numbers sit beside these, not against them (section "Comparison with Imbens and Xu", *estimate*s).
-
-- **Benchmark agreement.** Most of their adjusted estimates also fall a few hundred dollars below their own benchmark, \$1,911.04. On R, the A2 b̂ is also negative, −\$112, and its verdict is "agrees within δ".
-- **Placebo.** Their trimmed placebo estimates differ from zero, and they read this as a failure. The A2 placebo's 95% interval here also excludes zero. The verdict "inconclusive" comes from the freeze §4 margin rule, not from a different estimate.
-- **PSID-1.** They conclude that the methods fail on PSID-1. This project's "agrees within δ" on R_psid holds only because δ is wide (section "PSID-1").
+**Beside Imbens and Xu.** These verdicts are this project's own, under its pre-registered rules. The section "Comparison with Imbens and Xu" sets them beside Imbens and Xu's reading of the same data, each study on its own population.
 
 ## Regions and who was trimmed
 
@@ -272,15 +268,7 @@ The statement opens: "The observational evidence suggests that NSW raised 1978 e
 
 The statement's other sentences concern trust and use, earnings years beyond 1978 and populations outside R. The benchmark gives no figure to set beside them.
 
-**Beside Imbens and Xu's reading.** Imbens and Xu read the same data after their own benchmark was known. Their reading gives a second point of reference for the statement's sentences on trust. Their numbers describe their trimmed LDW-CPS1 sample, 163 treated men matched 1:1 to CPS men, not R (see "Comparison with Imbens and Xu"). This table reports facts only. It does not score the statement.
-
-| Item | In the statement | Imbens and Xu, trimmed LDW-CPS1 | Source |
-|---|---|---|---|
-| Sign of the effect | NSW raised 1978 earnings | Their benchmark is \$1,911.04 (SE 737.71). Every adjusted estimate in Table B1 is positive. | tutorial Table B1 |
-| Confidence | "limited confidence in that causal conclusion" | Agreement on LDW-CPS "may have given researchers a false sense of confidence" | paper, "Estimating the ATT" |
-| Placebo | −\$1,379, inconclusive. It "raises concern about comparability". | Their trimmed placebo estimates "remain statistically different from zero". They read the placebo tests as failing to support unconfoundedness. | paper, "Validation Through Placebo Analyses"; tutorial Table B2 |
-
-All numbers are *estimate*s. Both readings treat agreement with the benchmark as weak evidence for the identifying assumption. The statement says the placebo "does not directly measure bias in the 1978 estimate". Imbens and Xu treat a failed placebo as evidence against unconfoundedness. The section "Comparison with Imbens and Xu" explains why the same pattern of placebo estimates gets an inconclusive verdict here and a failure there.
+The section "Comparison with Imbens and Xu", part "Beside the blinded statement", sets these sentences beside Imbens and Xu's reading.
 
 ## A2 beside A6 (done-means 3a)
 
@@ -532,6 +520,25 @@ Each statement below holds inside each project's own population.
 5. **Inference.** Imbens and Xu report a robust SE for each estimate and for the benchmark separately. This project bootstraps the benchmark and every arm in the same replicates. So b̂ gets its own interval, which includes the sampling variance of the experimental controls. Their tables give no interval for the gap to the benchmark, so no verdict of the spec §8.2 kind can be read from them.
 6. **What the agreement means.** Imbens and Xu write that agreement on LDW-CPS "may have given researchers a false sense of confidence". This report reaches a matching conclusion by another route. A2 agrees within δ, but the placebo is not a pass, and Λ\* = 1.0752 shows that a small departure from the assumption puts zero in the 95% interval (see "Sensitivity analysis" and "Limitations").
 
+### Beside the blinded statement
+
+Imbens and Xu read the same data after their own benchmark was known. Their reading gives a second point of reference for the statement's sentences on trust. Their numbers describe their trimmed LDW-CPS1 sample, 163 treated men matched 1:1 to CPS men, not R. This table reports facts only. It does not score the statement.
+
+| Item | In the statement | Imbens and Xu, trimmed LDW-CPS1 | Source |
+|---|---|---|---|
+| Sign of the effect | NSW raised 1978 earnings | Their benchmark is \$1,911.04 (SE 737.71). Every adjusted estimate in Table B1 is positive. | tutorial Table B1 |
+| Confidence | "limited confidence in that causal conclusion" | Agreement on LDW-CPS "may have given researchers a false sense of confidence" | paper, "Estimating the ATT" |
+| Placebo | −\$1,379, inconclusive. It "raises concern about comparability". | Their trimmed placebo estimates "remain statistically different from zero". They read the placebo tests as failing to support unconfoundedness. | paper, "Validation Through Placebo Analyses"; tutorial Table B2 |
+
+All numbers are *estimate*s. Both readings treat agreement with the benchmark as weak evidence for the identifying assumption. The statement says the placebo "does not directly measure bias in the 1978 estimate". Imbens and Xu treat a failed placebo as evidence against unconfoundedness. "What differs, and why", item 3, explains why the same pattern of placebo estimates gets an inconclusive verdict here and a failure there.
+
+### Limits it shows
+
+- **The regions depend on the trimming design.** Both projects use the same ten covariates and the same thresholds, c = 0.9 and 0.8. Still, R keeps 154 treated men where their trimmed sample keeps 163, and R_psid keeps 64 where theirs keeps 80. This project ran one trimming design, so it cannot say how much its benchmark and its b̂ would move under another.
+- **δ is wide for PSID-1.** On R_psid the benchmark is \$128, and every levels arm is negative. Imbens and Xu read the same pattern on their sample as a failure. Here A2 and A6 "agree within δ", because δ = \$3,400 is wider than the gap. So "agrees within δ" does not separate a close estimate from an imprecise one.
+- **The placebo rule cannot flag a gap that a test against zero flags.** The freeze §4 rule called the A2 placebo "inconclusive". Its 95% interval, [−\$2,334, −\$563], excludes zero, and Imbens and Xu would read that as a failure. An analyst who saw only the verdict would miss that signal.
+- **The comparison rests on their published tables.** Their numbers were not rerun with this project's code. Their SEs are robust SEs, not bootstrap intervals, so no b̂ verdict can be read from them. Four printed figures in their materials disagree with their data.
+
 ## Deviations
 
 Source: [`DEVIATIONS.md`](DEVIATIONS.md). Three rows are logged. Two are post-freeze code changes, both in `src/nsw_causal/a5.py`. The third records a withheld verdict. Each row gives its timing relative to the unblinding steps of spec §8.3.
@@ -559,12 +566,7 @@ No frozen value changed after the tag. The freeze, the memo and the two region f
 
 These facts support a positive effect if the assumption holds. They cannot show whether it holds. Lowell's [blinded statement](BLINDED_STATEMENT.md) records what this analyst concluded.
 
-**What the comparison with Imbens and Xu shows** (section "Comparison with Imbens and Xu").
-
-- **The regions depend on the trimming design.** Both projects use the same ten covariates and the same thresholds, c = 0.9 and 0.8. Still, R keeps 154 treated men where their trimmed sample keeps 163, and R_psid keeps 64 where theirs keeps 80. This project ran one trimming design, so it cannot say how much its benchmark and its b̂ would move under another.
-- **δ is wide for PSID-1.** On R_psid the benchmark is \$128, and every levels arm is negative. Imbens and Xu read the same pattern on their sample as a failure. Here A2 and A6 "agree within δ", because δ = \$3,400 is wider than the gap. So "agrees within δ" does not separate a close estimate from an imprecise one.
-- **The placebo rule cannot flag a gap that a test against zero flags.** The freeze §4 rule called the A2 placebo "inconclusive". Its 95% interval, [−\$2,334, −\$563], excludes zero, and Imbens and Xu would read that as a failure. An analyst who saw only the verdict would miss that signal.
-- **The comparison rests on their published tables.** Their numbers were not rerun with this project's code. Their SEs are robust SEs, not bootstrap intervals, so no b̂ verdict can be read from them. Four printed figures in their materials disagree with their data (section "Comparison with Imbens and Xu").
+**What the comparison with Imbens and Xu shows.** It shows four limits of this project's design and verdict rules. They are listed in the section "Comparison with Imbens and Xu", part "Limits it shows".
 
 **Other limitations.**
 
