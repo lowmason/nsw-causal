@@ -17,6 +17,12 @@ Designed and directed by Lowell Mason; implemented with Claude Code. Design deci
 - Agreement within δ is not proof of the identifying assumption. Balance, model fit, the placebo and agreement among arms cannot prove it either.
 - The placebo on 1975 earnings was inconclusive. The 95% sensitivity interval for A2 contains 0 from Λ\* = 1.0752.
 
+**Beside Imbens and Xu (2025).** Their LDW analysis uses the same data with a similar trimming design. Their trimmed samples hold different men: 163 treated men matched 1:1 to CPS-SSA-1 men, against 154 treated men and 3,979 CPS-SSA-1 men in R. So the two studies are set side by side, each on its own population. Their figures are *estimate*s from their tutorial, chapter 2.
+
+- On CPS-SSA-1, most of their adjusted estimates also fall below their own benchmark of \$1,911, by a few hundred dollars.
+- Their placebo on 1975 earnings fails a test against zero. This project's A2 placebo interval also excludes zero. The freeze's margin rule calls it inconclusive. The rule differs, not the estimate.
+- On PSID-1, both studies find negative estimates beside a benchmark near zero. Imbens and Xu say the methods fail there. Here A2 and A6 agree within δ only because δ is wide.
+
 Full report: [`reports/nsw/REPORT.md`](reports/nsw/REPORT.md). One-page brief: [`reports/nsw/BRIEF.md`](reports/nsw/BRIEF.md).
 
 ## What is in the project
@@ -27,6 +33,7 @@ Full report: [`reports/nsw/REPORT.md`](reports/nsw/REPORT.md). One-page brief: [
 - A sensitivity analysis for the odds weights, with a calibration against 1975 earnings.
 - Lowell's [blinded statement](reports/nsw/BLINDED_STATEMENT.md), written before the benchmark was opened, set beside the benchmark in the report.
 - Lowell's predictions, written before each result and scored after it.
+- A comparison with Imbens and Xu's results, each study on its own population (report section "Comparison with Imbens and Xu").
 
 ## How to reproduce
 
