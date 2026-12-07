@@ -4,7 +4,7 @@ This file holds Claude's proposed scores for the three real-data predictions in 
 
 The readings that turn each prediction into a hit or a miss are the plan's default G11 (`specs/plans/2-nsw-benchmark-spec.md`). They are Claude's proposals too. Numbers carry the project labels *estimate*, *closed form* and *assumption*.
 
-This version holds item 2, scored at G4 when the placebo ran. Items 1 and 3 are added later, when their figures exist. Lowell rules on item 2 at L7 and on items 1 and 3 at L8.
+Item 2 was scored at G4, when the placebo ran. Lowell ruled on it at L7. Items 1 and 3 were scored at G5 step 6, when the benchmark ran. Lowell rules on them at L8.
 
 ## Item 2: observational placebo (Claude's proposal; Lowell ruled hit at L7)
 
