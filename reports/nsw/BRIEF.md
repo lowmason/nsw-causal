@@ -32,6 +32,7 @@ The survey comparison came close to the lottery's answer for these men. All figu
 - **The warning signs were real.** A check on 1975 earnings, before the program, did not pass and did not fail. A small hidden difference between the groups would have been enough to make the survey result uncertain in sign.
 - **The answer is narrow.** It covers one year of earnings, for men like the 154 kept. It says nothing about the men left out or about later years.
 - **A second survey gives a weaker check.** The same method was run on a second survey (PSID-1) after the lottery answer was known. It again came within the tolerance of the lottery answer on its own group of men. Its warning check on 1975 earnings gave no verdict, because too many of its repeated fits failed. That check is withheld, not passed.
+- **A different sample gives a weaker answer.** After the review, the method was rerun on LaLonde's original, larger group of program men, which lacks 1974 earnings. There the survey method fell about \$1,400 short of that group's lottery answer, more than chance explains, though still inside the margin. The method that compares changes in earnings came within about \$440. This check was added after Lowell's review, and he has not yet reviewed it.
 
 ## Beside earlier work
 

@@ -2,7 +2,7 @@
 
 Designed and directed by Lowell Mason; implemented with Claude Code. Design decisions, predictions and the blinded statement are Lowell's own.
 
-**Status.** Claude's draft of 2026-12-07, for Lowell's G5 review at Checkpoint L8. It reports spec §8.3 steps 1 to 6 for the CPS-SSA-1 comparison sample. Lowell ruled on the scores of real-data items 1 and 3 at L8 (2026-12-07). The PSID-1 section reports the replication on PSID-1 (spec §8.4). It ran after the unblinding, so it is not blinded. Lowell signed off G5 on 2026-12-07 (see the last line). After the sign-off, Claude added the comparison with Imbens and Xu at Lowell's request: the section "Comparison with Imbens and Xu", with one-line pointers to it on page one, beside the blinded statement and in "Limitations". Lowell reviewed those additions, with the matching text in `BRIEF.md` and the README, and signed them off on 2026-12-07.
+**Status.** Claude's draft of 2026-12-07, for Lowell's G5 review at Checkpoint L8. It reports spec §8.3 steps 1 to 6 for the CPS-SSA-1 comparison sample. Lowell ruled on the scores of real-data items 1 and 3 at L8 (2026-12-07). The PSID-1 section reports the replication on PSID-1 (spec §8.4). It ran after the unblinding, so it is not blinded. Lowell signed off G5 on 2026-12-07 (see the last line). After the sign-off, Claude added the comparison with Imbens and Xu at Lowell's request: the section "Comparison with Imbens and Xu", with one-line pointers to it on page one, beside the blinded statement and in "Limitations". Lowell reviewed those additions, with the matching text in `BRIEF.md` and the README, and signed them off on 2026-12-07. Later on 2026-12-07, at Lowell's request, Claude added two *exploratory* analyses: "LaLonde's full male sample" and, inside the comparison section, "Omitted-variable bias beside Figure B3". Lowell approved the omitted-variable-bias part on 2026-12-07. He has not reviewed the LaLonde section.
 
 **Sources.** Every number of this project comes from a committed file, cited beside it. Imbens and Xu's numbers come from their tutorial, their repository's data files and their paper, cited in the section "Comparison with Imbens and Xu". This report computes no new result. A difference or a ratio of reported numbers is marked "arithmetic". The spec is [`specs/nsw-benchmark-spec.md`](../../specs/nsw-benchmark-spec.md). The freeze is [`DESIGN_FREEZE.md`](DESIGN_FREEZE.md) and the memo is [`DESIGN_MEMO.md`](DESIGN_MEMO.md).
 
@@ -207,7 +207,7 @@ At Λ = 1.25, about half of the CPS men's odds move by more than that factor whe
 
 ### Omitted-variable bias for a regression coefficient (optional)
 
-Source: [`results/ovb.md`](results/ovb.md). This is the analysis of Cinelli and Hazlett (2020), with the 1975 earnings terms as the benchmark covariates. Its target is the coefficient β of A in least squares of RE78 on A and phi. The regression covers the 154 retained treated men and the 3,979 retained CPS men on R. It describes β, not arm A2.
+Source: [`results/ovb.md`](results/ovb.md). This is the analysis of Cinelli and Hazlett (2020), with the 1975 earnings terms as the benchmark covariates. Its target is the coefficient β of A in least squares of RE78 on A and phi. The regression covers the 154 retained treated men and the 3,979 retained CPS men on R. It describes β, not arm A2. After G5, the same analysis was set beside Imbens and Xu's Figure B3, with `re75` alone as a second benchmark ("Omitted-variable bias beside Figure B3").
 
 - β = \$1,114, standard error \$593, t = 1.877 (*estimate*s).
 - Robustness value RV = 0.0288. With the α = 0.05 test, RV is 0 (*estimate*s).
@@ -423,6 +423,49 @@ The b̂ line is the retained control mean on R_psid minus each control-mean draw
 
 **Reading.** On PSID-1, A2 and A6 both agree with the benchmark within δ. The benchmark on R_psid is close to zero and imprecise. No adjusted arm on R_psid has a 95% interval that excludes zero (`psid.md`). The PSID-1 diagnostics are poorer: a placebo far below −δ_P, a negative pre-trend contrast, a small effective sample size and many failed placebo replicates (spec §8.4 asks for them even when poor).
 
+## LaLonde's full male sample (added after the sign-off)
+
+Source: [`results/lalonde.md`](results/lalonde.md), written by `notebooks/nsw_10_lalonde.py`. Lowell approved the design on 2026-12-07, after he signed off G5. Claude ran it the same day. Lowell has not reviewed the results. Every number in this section is *exploratory* (`DEVIATIONS.md`, "After G5").
+
+**Why.** Spec §5.1 chose the Dehejia–Wahba subsample because the design needs two years of earnings history. LaLonde's male sample has a cleaner selection rule but only 1975 earnings. Results are known to move with the sample definition, so this run checks how far this design's answer moves (spec §10, stretch).
+
+**Design.** The changes from the freeze:
+
+- **Data.** `nsw_treated.txt` (297 men) and `nsw_control.txt` (425 men) from Dehejia's NBER page, in `data/raw/nsw_lalonde/` with their own digests. Row counts match Imbens and Xu's copy. CPS-SSA-1 is the comparison sample.
+- **No re74 terms.** They are dropped from phi, phi_D and the BART covariates. A6 then conditions on the demographic terms only.
+- **Arms.** Only A2 and A6 run. There is no placebo, because no earlier year of earnings exists.
+
+Everything else follows the freeze: c = 0.9, q = 0.5, the BART seeds and settings, the stability rule, 2,000 stratified replicates with seed 20261209, and δ = \$3,400.
+
+**Check.** The raw difference in mean RE78 on all 722 men is \$886.30, SE \$488.20 with unequal variances (*estimate*s). Dehejia (2005) gives \$886, SE 472 (*confirm*). The point estimate matches.
+
+**Region R_L.** R_L is a fourth population, not R, R_P or R_psid. Six NSW men changed status between the two seeds at 2,000/2,000, so the draws were doubled once. Five changed after the doubling, which the rule allows. All 77 dropped NSW men (30 treated, 47 controls) are Black and unmarried, and 87% of the dropped treated men and 89% of the dropped controls had no 1975 earnings (*estimate*s, from covariates only). The A2 weights balance all eight covariates to standardized differences of 0.07 or less (*estimate*s).
+
+| Group | In the files | Retained in R_L |
+|---|---|---|
+| Treated | 297 | 267 |
+| Controls | 425 | 378 |
+| CPS-SSA-1 | 15,992 | 7,951 |
+
+**Results on R_L** (dollars, *estimate*s, *exploratory*).
+
+| Quantity | Point | 90% interval | 95% interval | Verdict (spec §8.2) |
+|---|---|---|---|---|
+| Benchmark | 1,004 | [178, 1,872] | [5, 2,070] | reference |
+| A2 effect | −421 | [−1,351, 507] | [−1,531, 702] | |
+| A2 bias b̂ | −1,425 | [−2,192, −637] | [−2,320, −459] | inconsistent; agrees within δ |
+| A6 effect | 566 | [−403, 1,505] | [−548, 1,698] | |
+| A6 bias b̂ | −438 | [−1,225, 424] | [−1,396, 535] | agrees within δ |
+
+No replicate failed for either arm.
+
+**Reading.**
+
+- On R_L, A2 misses its benchmark. The 95% interval of b̂ excludes zero, so the verdict is "inconsistent". The 90% interval also lies inside ±\$3,400, so "agrees within δ" holds too. Because δ is wide, an estimate can agree within δ and still be detectably biased.
+- A6, which compares changes in earnings from 1975, comes within \$438 of the benchmark, and its interval contains zero.
+- The weights balance the recorded covariates, so the miss is not a balance failure. With one year of earnings history, levels weighting does not recover the benchmark here. Differencing does better. This fits spec §5.1's reason for needing two years of history. The run does not isolate the cause (*assumption*).
+- Side by side, not subtracted: on R, A2 agreed within δ and its b̂ interval contained zero. On R_L it does not contain zero. The verdict depends on the sample definition, as spec §5.1 warned.
+
 ## Comparison with Imbens and Xu (spec line 362)
 
 Spec line 362 asks for this comparison after G5: "Read only after G5: Imbens and Xu's LDW results and tutorial chapter 2. Then explain any differences from your numbers." Lowell signed off G5 on 2026-12-07. Claude drafted this section on 2026-12-07, at Lowell's request. Lowell reviewed it and signed it off the same day.
@@ -532,22 +575,56 @@ Imbens and Xu read the same data after their own benchmark was known. Their read
 
 All numbers are *estimate*s. Both readings treat agreement with the benchmark as weak evidence for the identifying assumption. The statement says the placebo "does not directly measure bias in the 1978 estimate". Imbens and Xu treat a failed placebo as evidence against unconfoundedness. "What differs, and why", item 3, explains why the same pattern of placebo estimates gets an inconclusive verdict here and a failure there.
 
+### Omitted-variable bias beside Figure B3 (added after the sign-off)
+
+Spec §9 (optional) asks for the analysis of Cinelli and Hazlett (2020) "for comparison with Imbens and Xu's appendix". Claude added this part on 2026-12-07, at Lowell's request and after he signed off the rest of this section. Lowell read and approved it the same day. After his approval, Claude narrowed one sentence in "What it adds" to the model and benchmark it holds for, and added the pointer to the scripts in "The rerun". This project's numbers in it are *exploratory* (`DEVIATIONS.md`, "After G5"). Sources: [`ovb_re75.md`](results/ovb_re75.md), [`ovb.md`](results/ovb.md), and tutorial chapter 2, Figure B3, with the code behind it (`02-LDW.Rmd`, lines 439 to 455, and `sens_ana` in `functions.R`).
+
+**Their analysis.**
+
+- **Sample.** It is not Table B1's matched sample. `sens_ana` receives the untrimmed LDW-CPS1 (185 treated men, 15,992 CPS men) or LDW-PSID1. It fits its own GRF probability forest (seed 1234, 4,000 trees, no experimental controls appended) and keeps the men whose score is strictly between 0.1 and 0.9. This is a third population, neither R nor their 163/163 sample.
+- **Model.** Least squares of RE78 on the treatment and the ten covariates, all linear. The benchmark is `re75` alone, with k_D = k_Y = k, at k = 1, 2, 3 for CPS and k = 1 for PSID.
+- **Figure.** The figure shows contours of the estimate and labels each benchmark point with its adjusted estimate. Read from the image: on CPS, 1,900 unadjusted (rounded in the label), 1,809.47 at 1×, 1,752.39 at 2× and 1,695.29 at 3×. On PSID, 2,600 unadjusted and −231.84 at 1×. The labels overlap in the image, so these readings are *confirm*.
+
+**The rerun.** Claude reran their steps with grf 2.6.1 and sensemakr 0.1.6 in R 4.6.1. Their package versions are not recorded. Two runs gave identical output. Their sample kept 453 men, 149 of them treated, on CPS, and 314 men, 146 treated, on PSID. The rerun is close to the figure but not equal to it. A different grf version that keeps slightly different men would explain that (*assumption*). Their reading holds in the rerun: on CPS the estimate stays positive at 3×, and on PSID it turns negative at 1×. This project's `ovb.py` gives sensemakr's numbers on the rerun samples to every printed digit. The rerun is `scripts/nsw_ix_figb3_rerun.R`, and the check of `ovb.py` is `scripts/nsw_ix_ovb_check.py`. Both read Imbens and Xu's `lalonde.RData`, not this project's raw files. The script header records the repository head and the file's digest.
+
+**Side by side, CPS-SSA-1, each on its own population.** The adjusted coefficient for a confounder k times as strong as the benchmark, in dollars (*estimate*s).
+
+| Source | Population | Basis and benchmark | Unadjusted | k = 1 | k = 2 | k = 3 |
+|---|---|---|---|---|---|---|
+| Their Figure B3 (*confirm*) | their score-trimmed LDW-CPS1 | linear, `re75` | 1,900 | 1,809.47 | 1,752.39 | 1,695.29 |
+| Rerun of their steps | 453 men, 149 treated | linear, `re75` | 1,906.57 | 1,870.99 | 1,835.40 | 1,799.81 |
+| This project | R: 154 treated, 3,979 CPS men | linear, `re75` | 1,004 | −61 | −1,140 | −2,232 |
+| This project | R | phi, `re75` alone | 1,114 | 898 | 682 | 466 |
+| This project | R | phi, group `re75, re75_2, u75` (`ovb.md`) | 1,114 | −386 | −1,913 | −3,469 |
+
+On PSID-1 the rerun gives 2,538.95 unadjusted and −271.13 at 1×. This project ran no omitted-variable-bias analysis on R_psid.
+
+**Why the readings differ.**
+
+1. **Population.** With the same model and benchmark, their sample stays positive at 3× and R turns negative at 1×. The difference is in how strongly `re75` predicts treatment. Its partial R² with the treatment, given the other covariates, is 0.00017 in the rerun sample and 0.0116 on R (*estimate*s). After their score trim, a third of the men are treated, and `re75` adds almost nothing to the other covariates as a predictor of treatment. R keeps 3,979 CPS men, among whom `re75` still separates the treated men. A benchmark that hardly predicts treatment implies a small bias, so their bound is small.
+2. **Benchmark and basis on R.** On phi, `re75` alone is weak: `re75_2` and `u75` carry most of what 1975 earnings say about treatment, and its partial R² with the treatment is 0.0031. The group of all three terms gives −\$386 at 1×. On the linear basis `re75` carries that information alone and gives −\$61. Spec §9 names "1975 earnings as the benchmark covariate", so the group is the closer reading here (*assumption*).
+3. **Target.** Both analyses describe a regression coefficient, not an arm. On R the coefficient is \$1,114, not A2's \$1,925. Their coefficient (about \$1,900) is not their Table B1 estimate either. `ovb.md` states when such a coefficient is the ATT.
+
+**What it adds.** Imbens and Xu find the CPS estimate "less sensitive to potential confounders" than the PSID estimate. On R, their model and benchmark (linear, `re75` alone) give a coefficient that a confounder as strong as `re75` brings to zero. So does the grouped benchmark on phi. Only `re75` alone on phi stays positive at 3×, and item 2 explains why that benchmark is weak. That agrees with this project's own sensitivity result, Λ\* = 1.0752. So the robustness in Figure B3 belongs to their trimmed sample. It does not carry over to R under their own model and benchmark.
+
 ### Limits it shows
 
 - **The regions depend on the trimming design.** Both projects use the same ten covariates and the same thresholds, c = 0.9 and 0.8. Still, R keeps 154 treated men where their trimmed sample keeps 163, and R_psid keeps 64 where theirs keeps 80. This project ran one trimming design, so it cannot say how much its benchmark and its b̂ would move under another.
 - **δ is wide for PSID-1.** On R_psid the benchmark is \$128, and every levels arm is negative. Imbens and Xu read the same pattern on their sample as a failure. Here A2 and A6 "agree within δ", because δ = \$3,400 is wider than the gap. So "agrees within δ" does not separate a close estimate from an imprecise one.
 - **The placebo rule cannot flag a gap that a test against zero flags.** The freeze §4 rule called the A2 placebo "inconclusive". Its 95% interval, [−\$2,334, −\$563], excludes zero, and Imbens and Xu would read that as a failure. An analyst who saw only the verdict would miss that signal.
-- **The comparison rests on their published tables.** Their numbers were not rerun with this project's code. Their SEs are robust SEs, not bootstrap intervals, so no b̂ verdict can be read from them. Four printed figures in their materials disagree with their data.
+- **The comparison rests on their published tables.** Their numbers were not rerun with this project's code. The one exception is Figure B3, which was rerun after the sign-off (see above). Their SEs are robust SEs, not bootstrap intervals, so no b̂ verdict can be read from them. Four printed figures in their materials disagree with their data.
 
 ## Deviations
 
-Source: [`DEVIATIONS.md`](DEVIATIONS.md). Three rows are logged. Two are post-freeze code changes, both in `src/nsw_causal/a5.py`. The third records a withheld verdict. Each row gives its timing relative to the unblinding steps of spec §8.3.
+Source: [`DEVIATIONS.md`](DEVIATIONS.md). Three rows are logged up to G5. Two are post-freeze code changes, both in `src/nsw_causal/a5.py`. The third records a withheld verdict. Each row gives its timing relative to the unblinding steps of spec §8.3.
 
 1. `predictive_check` requires its seed (after step 1, before step 2). Every G4 call passed the frozen seed, so no result depends on it.
 2. `a5_att` was added (during step 3, before the A5 fit). The A5 ATT and its intervals depend on it and are *exploratory*.
 3. The PSID-1 placebo verdict on R_P,psid is withheld under plan 2's rule G10 (after step 6, in the PSID-1 run). Freeze §4 alone would give a verdict. No estimate or interval changed.
 
 No frozen value changed after the tag. The freeze, the memo and the two region files are unchanged since `nsw-design-freeze-v1`.
+
+After the G5 sign-off, two *exploratory* analyses were logged in a separate part of `DEVIATIONS.md`, "After G5": the omitted-variable-bias analysis with `re75` alone, and LaLonde's full male sample. Neither changes a frozen value, a region file or a verdict above.
 
 ## Limitations
 
@@ -576,7 +653,7 @@ These facts support a positive effect if the assumption holds. They cannot show 
 - The CI_Λ coverage rests on *assumption*s that the paper does not prove: stratified resampling and a fixed R. Λ also absorbs misspecification of the logistic model (see "Sensitivity analysis").
 - A3 is outside the sensitivity paper's theorem. The grouped outcome-side bound in the omitted-variable-bias analysis is an adaptation (*assumption*). Its β is the ATT only under conditions that these data do not test.
 - The CPS RE78 ceiling: 291 retained CPS men sit at \$25,564.7, with an A2 weight share of 0.0102. Their earnings above the cap are unknown, so the size of the upward push on the A2 ATT is unknown (memo row 6).
-- Results depend on the sample definition. The Dehejia–Wahba subsample has an irregular selection rule, and results are known to move with the sample definition (spec §5.1). LaLonde's full male sample was not run.
+- Results depend on the sample definition. The Dehejia–Wahba subsample has an irregular selection rule, and results are known to move with the sample definition (spec §5.1). LaLonde's full male sample was run after the sign-off, as an *exploratory* analysis (section "LaLonde's full male sample"). There, A2's 95% b̂ interval excludes zero.
 - τ_R describes the retained NSW men only, for one earnings year. It says nothing about the dropped men or about later years.
 - The A5 ATT is *exploratory*, and no prior sensitivity run was made for A5.
 
@@ -610,7 +687,12 @@ ced6a3e2c43056d3b569d567256eece9fcbdec451c226f54aa399c027d8541a8  data/processed
 cfb70c1b6f93af014ce5698d50413c26ffc8c69beda360761eeef00f58f086be  data/processed/nsw/region_psid.parquet
 dc2b6cc92aa8f7991317b02c4d8f9ca53ae33bfe60449d8a2fe1802de80270d2  data/processed/nsw/region_placebo_psid.parquet
 9f6b685702b45204a6cde75b09262d22d1ed3dfc15f5a12f5faf5a588b73b42b  data/processed/nsw/near_treated_psid.parquet
+ab65cd58de17a78b692e66e4d714219259ac180428f24c42ddbb928cfb1820fe  data/raw/nsw_lalonde/nsw_treated.txt
+8fd745ed2c3426bb77e34b395fb84d456d346ba545af58a65b4963160b0699fd  data/raw/nsw_lalonde/nsw_control.txt
+1db7de9ecd52c8963a84cfd1e00b87a83c2e4b77f30ed60348f1a8f53f095911  data/processed/nsw/region_lalonde_cps.parquet
 ```
+
+The last three lines are for the *exploratory* LaLonde run after G5 (`data/raw/nsw_lalonde/SHA256SUMS`, `results/lalonde.md`).
 
 Check the raw files with `(cd data/raw/nsw && shasum -a 256 -c SHA256SUMS)`. Each G4 and G5 run file records that check.
 
@@ -630,6 +712,9 @@ Check the raw files with `(cd data/raw/nsw && shasum -a 256 -c SHA256SUMS)`. Eac
 | Step 4 sensitivity | `uv run python notebooks/nsw_06_sensitivity.py` | `3d9bbf3` | [`results/sensitivity.md`](results/sensitivity.md), [`results/ovb.md`](results/ovb.md) |
 | Step 6 benchmark | `uv run python notebooks/nsw_07_benchmark.py` | `fce01f9` | [`results/benchmark.md`](results/benchmark.md) |
 | PSID-1 run | `uv run python notebooks/nsw_08_psid.py` | `ed7f800` | [`results/psid.md`](results/psid.md) |
+| After G5, *exploratory*: OVB with `re75` alone | `uv run python notebooks/nsw_09_ovb_re75.py` | `43151d8` | [`results/ovb_re75.md`](results/ovb_re75.md) |
+| After G5, *exploratory*: LaLonde's male sample | `uv run python notebooks/nsw_10_lalonde.py` | `6f3f85a` | [`results/lalonde.md`](results/lalonde.md) |
+| After G5, *exploratory*: Figure B3 rerun | `Rscript --vanilla scripts/nsw_ix_figb3_rerun.R <lalonde.RData> <dir>`, then `uv run python scripts/nsw_ix_ovb_check.py <dir>` | – | printed only; reported in "Omitted-variable bias beside Figure B3" |
 
 TABLE.md gives the full command, seed and head of each simulation run.
 
@@ -643,7 +728,7 @@ TABLE.md gives the full command, seed and head of each simulation run.
 
 **Tests.** `uv run pytest`, `uv run ruff format --check .` and `uv run ruff check .`.
 
-**Access log.** [`ACCESS_LOG.md`](ACCESS_LOG.md) has 11 `granted` rows: one G0 row, seven G4 rows and three G5 rows (*closed form*, a count of rows). Only the G0 row, the two step-6 rows and the PSID-1 row name `control`.
+**Access log.** [`ACCESS_LOG.md`](ACCESS_LOG.md) has 14 `granted` rows: one G0 row, seven G4 rows, three G5 rows and three rows after G5 (*closed form*, a count of rows). The three after G5 are the omitted-variable-bias run (`treated, cps`) and the LaLonde run (`cps`, then `lalonde treated, lalonde control`). Only the G0 row, the two step-6 rows and the PSID-1 row name the Dehejia–Wahba `control` sample. The LaLonde row names LaLonde's own controls.
 
 G5 signed off (Lowell, 2026-12-07)
 
