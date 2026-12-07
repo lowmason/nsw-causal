@@ -34,7 +34,7 @@ Full report: [`reports/nsw/REPORT.md`](reports/nsw/REPORT.md). One-page brief: [
 - Lowell's [blinded statement](reports/nsw/BLINDED_STATEMENT.md), written before the benchmark was opened, set beside the benchmark in the report.
 - Lowell's predictions, written before each result and scored after it.
 - A comparison with Imbens and Xu's results, each study on its own population (report section "Comparison with Imbens and Xu").
-- Two *exploratory* analyses added after the G5 sign-off and not yet reviewed by Lowell: an omitted-variable-bias analysis set beside Imbens and Xu's Figure B3, and LaLonde's full male sample (297 treated men, no 1974 earnings). On LaLonde's sample, A2's bias interval excludes zero, while A6 agrees within δ (report sections "Omitted-variable bias beside Figure B3" and "LaLonde's full male sample").
+- Two *exploratory* analyses added after the G5 sign-off (Lowell approved the first, the second is not yet reviewed): an omitted-variable-bias analysis set beside Imbens and Xu's Figure B3, and LaLonde's full male sample (297 treated men, no 1974 earnings). On LaLonde's sample, A2's bias interval excludes zero, while A6 agrees within δ (report sections "Omitted-variable bias beside Figure B3" and "LaLonde's full male sample").
 
 ## How to reproduce
 
@@ -54,13 +54,13 @@ Full report: [`reports/nsw/REPORT.md`](reports/nsw/REPORT.md). One-page brief: [
    10. `uv run python notebooks/nsw_10_lalonde.py` (exploratory, after G5)
 5. The simulation commands are in [`reports/nsw/sim/TABLE.md`](reports/nsw/sim/TABLE.md).
 
-The notebooks rewrite the result files in `reports/nsw/results/` and append rows to `reports/nsw/ACCESS_LOG.md`. Notebooks 07 and 08 load the experimental controls' 1978 earnings. Notebook 02 rewrites the frozen region files `data/processed/nsw/region_cps.parquet` and `region_placebo_cps.parquet`. Its fixed seeds reproduce them byte for byte, and the later notebooks refuse a region file whose digest differs from the freeze. If a later notebook stops with `RegionDigestError`, restore the files with `git checkout -- data/processed/nsw/`. Seeds, commands and digests are in the report's section "Reproducibility".
+The notebooks rewrite the result files in `reports/nsw/results/` and append rows to `reports/nsw/ACCESS_LOG.md`. Notebooks 07 and 08 load the experimental controls' 1978 earnings, and notebook 10 loads those of LaLonde's controls. Notebook 02 rewrites the frozen region files `data/processed/nsw/region_cps.parquet` and `region_placebo_cps.parquet`. Its fixed seeds reproduce them byte for byte, and the later notebooks refuse a region file whose digest differs from the freeze. If a later notebook stops with `RegionDigestError`, restore the files with `git checkout -- data/processed/nsw/`. Seeds, commands and digests are in the report's section "Reproducibility".
 
 ## Repository layout
 
 - `data/raw/nsw/`: the four Dehejia–Wahba files, unchanged, with `SHA256SUMS`.
 - `data/raw/nsw_lalonde/`: LaLonde's male sample files from the same page, with their own `SHA256SUMS`. Used only by the exploratory notebook 10.
-- `data/processed/nsw/`: the frozen CPS-SSA-1 region files. Later steps wrote the near-treated sets and the PSID-1 region files, and these are not frozen.
+- `data/processed/nsw/`: the frozen CPS-SSA-1 region files. Later steps wrote the near-treated sets, the PSID-1 region files and the LaLonde region file (`region_lalonde_cps.parquet`), and these are not frozen.
 - `src/nsw_causal/`: the loader that withholds outcomes, the estimators, the simulator, the sensitivity model and the verdict rules.
 - `notebooks/`: the analysis steps, as percent-format `.py` scripts.
 - `scripts/`: the download, the check of published figures and the simulation runner.
