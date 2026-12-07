@@ -38,6 +38,7 @@
 - **D2** (Lowell, plan review, 2026-12-07): R8 uses the joint-replicate adaptation of De Bartolomeis et al.'s test: T± from the bias bounds over the bootstrap SD of the same per-replicate difference, α/2 in each tail. The paper's independent-sample variance is not used. Applied in: Task 4, Task 5.
 - **D3** (Lowell, plan review, 2026-12-07): R8 may load outcomes (`treated, cps`, then `treated, psid`) to repeat the frozen A2 refit in each replicate, with the same seed, asserted equal to the stored step-3 values. Applied in: Task 5.
 - **D4** (Lowell, plan review, 2026-12-07): the R7 reading is not applied to the withheld PSID-1 placebo. Applied in: Task 3, Task 7.
+- **D5** (Lowell, plan review, 2026-12-07): the R11 gate is applied to R_psid's pre-trend interval, with its 44 failed replicates and the G10 limit of 20 printed beside the gate. Applied in: Task 3, Task 7.
 
 ---
 
