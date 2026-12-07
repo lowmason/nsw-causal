@@ -1,6 +1,6 @@
 # NSW benchmark: design freeze (G3)
 
-**Status.** Drafted by Claude on 2026-12-06 over head `741786f`, for Lowell's G3 sign-off at Checkpoint L6. It becomes the freeze when Lowell's sign-off commit adds his line below and renames it from `DESIGN_FREEZE.draft.md` to `reports/nsw/DESIGN_FREEZE.md`. The rename opens the `re78` lock (spec §6.4, §8.3).
+**Status.** Drafted by Claude on 2026-12-06 over head `741786f`, for Lowell's G3 sign-off at Checkpoint L6. It becomes the freeze when Lowell's sign-off commit adds his line below, fills the blank in section 9 item 5, and renames it from `DESIGN_FREEZE.draft.md` to `reports/nsw/DESIGN_FREEZE.md`. The rename opens the `re78` lock (spec §6.4, §8.3).
 
 **What this file does.** It records the design choices before any outcome is loaded. The pre-registration is this file together with `reports/nsw/DESIGN_MEMO.md` and the code in `src/nsw_causal/`, all as they stand at the tag. The memo holds the full arm definitions A0–A6, A6's pre-trend check, and the sensitivity design of spec §9 (memo sections "Sensitivity model for odds weights" and "Λ\*, Λ_b and the grid": $\Lambda \in \{1, 1.25, 1.5, 2, 3\}$, $\Lambda^*$ by bisection over shared replicates). Where this file and the memo differ, this file wins, because it is later. After the rename, every design change goes to `reports/nsw/DEVIATIONS.md`, and its results are labeled exploratory (spec §8.3).
 
