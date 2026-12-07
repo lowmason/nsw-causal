@@ -163,3 +163,9 @@ def test_pretrend_gate_zero_edges_and_positive():
   assert pretrend_gate((0.1, 1.0)) == NOT_SUPPORTED
   with pytest.raises(ValueError):
     pretrend_gate((1.0, -1.0))
+
+
+def test_placebo_second_reading_zero_at_an_end_is_inconclusive():
+  # "excludes zero" is strict: an interval that touches zero and leaves +-delta_P is not detected
+  assert placebo_second_reading((0.0, 1.5)) == INCONCLUSIVE
+  assert placebo_second_reading((-1.5, 0.0)) == INCONCLUSIVE
