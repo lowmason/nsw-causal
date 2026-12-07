@@ -20,11 +20,15 @@
 #   to an absolute 1e-10.
 # - Memo threat row 6 (`DESIGN_MEMO.md:187`): the retained CPS men at the RE78 ceiling and their
 #   share of the A2 point weights.
+# - Omitted-variable bias (optional, spec §9; Cinelli and Hazlett 2020): least squares of y on
+#   [1, A, phi] over the retained treated and CPS men on R, with the 1975-earnings terms as the
+#   grouped benchmark. It reuses the loaded `y`, so it adds no second load, and it reads no
+#   control outcome. Its text goes to its own file and leaves `sensitivity.md` as it was.
 #
 # Everything that needs no outcome runs before the load. No file is written until the log check
 # and the replicate checks have passed. Estimators work in $1,000s. The report prints dollars.
 #
-# Output: `reports/nsw/results/sensitivity.md`.
+# Output: `reports/nsw/results/sensitivity.md` and `reports/nsw/results/ovb.md`.
 #
 # Run: `uv run python notebooks/nsw_06_sensitivity.py`
 
@@ -37,11 +41,13 @@ from importlib.metadata import version
 
 import numpy as np
 import polars as pl
+from scipy import stats
 
 from nsw_causal import arms
 from nsw_causal.basis import phi
 from nsw_causal.design import CONFIG
 from nsw_causal.nsw import ACCESS_LOG, FILES, RAW_DIR, REPO_ROOT, SAMPLES, load_covariates
+from nsw_causal.ovb import benchmark_bounds, fit_ovb, partial_r2, robustness_value
 from nsw_causal.realdata import (
   EARNINGS_SCALE,
   REGION_DIGESTS,
@@ -68,6 +74,8 @@ EXPECTED_SIZES = {'treated': 154, 'control': 204, 'comparison': 3979}  # freeze 
 N_BOOT = 2000  # freeze §6.2
 SEED = 20261209  # freeze §6.2
 ALPHA = 0.05  # freeze §9 item 5: CI_Λ at 95%
+OVB_ALPHA = 0.05  # spec §9: the t-test level of the adjusted robustness value
+OVB_Q = 1.0  # the share of the estimate that counts as a problem: all of it
 TOL = 1e-3  # plan G7
 CAP = 96.0  # plan G7
 REPLICATE_ATOL = 1e-10
@@ -78,6 +86,7 @@ COMMAND = 'uv run python notebooks/nsw_06_sensitivity.py'
 RESULTS = REPO_ROOT / 'reports/nsw/results'
 STEP3_FILE = RESULTS / 'boot_r_cps_step3.parquet'
 AUDIT_FILE = RESULTS / 're78_audit.md'
+OVB_FILE = RESULTS / 'ovb.md'
 log_path = REPO_ROOT / ACCESS_LOG
 log_before = log_path.read_bytes()
 log_lines_before = log_before.decode().splitlines()
@@ -111,19 +120,26 @@ def md_table(body: pl.DataFrame) -> list[str]:
 
 
 REPORT: list[str] = []
+OVB_REPORT: list[str] = []
 
 
-def emit(title: str, body: pl.DataFrame | str, note: str | None = None) -> None:
-  """Print a table or text and append it to the report, held in memory until the end."""
+def emit(
+  title: str, body: pl.DataFrame | str, note: str | None = None, into: list[str] | None = None
+) -> None:
+  """Print a table or text and append it to a report, held in memory until the end.
+
+  `into` is the report's line list: `REPORT` (`sensitivity.md`) unless `OVB_REPORT` is given.
+  """
+  report = REPORT if into is None else into
   print(f'\n== {title}')
   if note:
     print(note)
   print(body)
-  REPORT.extend([f'## {title}', ''])
+  report.extend([f'## {title}', ''])
   if note:
-    REPORT.extend([note, ''])
-  REPORT.extend(md_table(body) if isinstance(body, pl.DataFrame) else [body])
-  REPORT.append('')
+    report.extend([note, ''])
+  report.extend(md_table(body) if isinstance(body, pl.DataFrame) else [body])
+  report.append('')
 
 
 def check_new_log_rows() -> list[str]:
@@ -272,6 +288,42 @@ cm_point = float(point_weights @ y[k])
 point_bounds = {lam: msm_bounds(point_odds, y[k], lam) for lam in GRID}
 assert abs(point_bounds[1.0][0] - cm_point) <= 1e-10
 assert abs(point_bounds[1.0][1] - cm_point) <= 1e-10
+
+# %% [markdown]
+# ## Omitted-variable bias for a least-squares coefficient (optional, spec §9)
+#
+# Least squares of y on [1, A, phi] over the retained treated and CPS men on R. `phi` already
+# holds the intercept, so none is added. The controls are not in the regression and their `y` is
+# NaN, so it is never read. The benchmark X_j is the group of the 1975-earnings terms in phi
+# (`CONFIG.sensitivity_calibration_terms`), taken at k_D = k_Y = 1. The notebook checks that
+# dropping those columns from phi leaves exactly `phi` on `REDUCED_TERMS`.
+
+# %%
+ovb_rows = np.sort(np.concatenate([t, k]))
+ovb_y = y[ovb_rows]
+ovb_a = frame.get_column('a').to_numpy().astype(np.float64)[ovb_rows]
+assert np.isfinite(ovb_y).all(), 'y is not finite for some treated or CPS man'
+assert int(ovb_a.sum()) == t.size and ovb_a.size == t.size + k.size
+ovb_basis = basis[ovb_rows]
+group_columns = [1 + CONFIG.phi_terms.index(term) for term in CONFIG.sensitivity_calibration_terms]
+np.testing.assert_array_equal(
+  np.delete(ovb_basis, group_columns, axis=1), phi(frame, REDUCED_TERMS)[ovb_rows]
+)
+ovb = fit_ovb(ovb_y, ovb_a, ovb_basis, group_columns)
+lstsq_coef = np.linalg.lstsq(np.column_stack([ovb_a, ovb_basis]), ovb_y, rcond=None)[0][0]
+assert abs(lstsq_coef - ovb.estimate) <= 1e-8 * max(1.0, abs(lstsq_coef)), (lstsq_coef, ovb)
+ovb_r2_yd = partial_r2(ovb.t, ovb.dof)
+ovb_rv = robustness_value(ovb.t, ovb.dof, q=OVB_Q)
+ovb_rv_alpha = robustness_value(ovb.t, ovb.dof, q=OVB_Q, alpha=OVB_ALPHA)
+ovb_bounds = benchmark_bounds(ovb.estimate, ovb.se, ovb.dof, ovb.r2_dxj, ovb.r2_yxj)
+print(
+  f'coefficient of A: {ovb.estimate * EARNINGS_SCALE:.2f} dollars '
+  f'(se {ovb.se * EARNINGS_SCALE:.2f}), t = {ovb.t:.4f}, dof = {ovb.dof}'
+)
+print(
+  f'partial R2 of A with y: {ovb_r2_yd:.6g}; RV(q=1) {ovb_rv:.6g}; RV(q=1, α) {ovb_rv_alpha:.6g}'
+)
+print(f'benchmark R2_D {ovb.r2_dxj:.6g}, R2_Y {ovb.r2_yxj:.6g}; bounds {ovb_bounds}')
 
 # %% [markdown]
 # ## Replicates: A2 refitted on step 3's draws
@@ -466,14 +518,192 @@ emit(
 )
 
 # %% [markdown]
+# ## OVB report: `ovb.md`
+#
+# The text of the optional analysis goes to its own list, so `sensitivity.md` keeps its lines.
+
+# %%
+dollars = EARNINGS_SCALE
+n_ovb = int(ovb_rows.size)
+group_text = ', '.join(CONFIG.sensitivity_calibration_terms)
+phi_text = ', '.join(CONFIG.phi_terms)
+adjusted = ovb_bounds.estimate * dollars
+t_critical = float(stats.t.ppf(1.0 - OVB_ALPHA / 2.0, ovb.dof - 1))
+same_sign = bool(np.sign(ovb_bounds.estimate) == np.sign(ovb.estimate))
+bounds_pair = (ovb_bounds.r2_dz_x, ovb_bounds.r2_yz_dx)
+below_rv = bool(max(bounds_pair) < ovb_rv)
+below_rv_alpha = bool(max(bounds_pair) < ovb_rv_alpha)
+OVB_REPORT.extend(
+  [
+    '# Omitted-variable bias for the coefficient of A (spec §9, optional)',
+    '',
+    f'Written by `notebooks/nsw_06_sensitivity.py` on {date.today().isoformat()}. This is the '
+    'omitted-variable-bias analysis of Cinelli and Hazlett (2020), with 1975 earnings as the '
+    'benchmark covariate. Its target is a regression coefficient, not an arm. The conditions '
+    'under which that coefficient is the ATT are in the next section. The experimental controls '
+    'are not in the regression, and their outcomes were not loaded. This file gives no verdict.',
+    '',
+    '- Paper: Cinelli, C. and Hazlett, C. (2020), "Making sense of sensitivity: extending omitted '
+    'variable bias", JRSS-B 82(1), 39-67, doi 10.1111/rssb.12348. "(n)" is an equation of the '
+    'article and "S(n)" an equation of its on-line supplement. The bias and the standard error '
+    'are (12) and (13) (§4.1). The robustness value is (18) and its form with a t-test level is '
+    '(19) and (20) (§4.3.1). The bounds from an observed covariate are (21) and (22) (§4.4), '
+    'derived in S(59) to S(84). The partial R² from a t-statistic is S(28).',
+    f'- Command: `{COMMAND}`, run from the head `{sha}` (the notebook and these results are '
+    'committed on top of it).',
+    f'- Outcome load: the same single load as `sensitivity.md`: `{", ".join(LOAD[0])}`, purpose '
+    f'`{LOAD[1]}`. The OVB section reuses that frame and adds no load.',
+    f'- Region: `{REGION_FILE}`, SHA-256 `{REGION_DIGESTS[REGION_FILE]}` (freeze §5.4). The '
+    f'regression has {n_ovb:,} men: {t.size:,} retained treated men and {k.size:,} retained '
+    'CPS-SSA-1 men (freeze §5.3). The retained controls are not in it.',
+    f'- Regression: least squares of RE78 on A and phi of `{phi_text}`, where phi holds an '
+    f'intercept. It has {n_ovb - ovb.dof:,} columns and {ovb.dof:,} residual '
+    'degrees of freedom. The standard error is the classical least-squares one, which is what '
+    "the paper's equation (9) assumes (*assumption*).",
+    f'- Benchmark X_j: the group of the 1975-earnings terms, `{group_text}`, at k_D = k_Y = 1 '
+    '(*assumption*: the unobserved confounder explains no more of the treatment and the outcome '
+    'than those terms do). The confounder is taken as orthogonal to the covariates, as in the '
+    'paper (*assumption*).',
+    f'- Packages: {packages}.',
+    '',
+    'Labels: the coefficient, its standard error and t, the partial R² values, the robustness '
+    'values and the adjusted results are *estimate*s. The degrees of freedom are *closed form*. '
+    'The benchmark strength k, the level α and the share q are *assumption*s.',
+    '',
+    '## When the coefficient is the ATT (spec §9)',
+    '',
+    'The coefficient of A is the ATT on region R under two groups of conditions '
+    '(*assumption*s). First, unconfoundedness given phi: the untreated outcome is independent of '
+    'treatment given the covariates in phi. This is the condition that the sensitivity analysis '
+    'probes. Second, either the treatment effect is constant, or the linear model for the '
+    'outcome in A and phi is correct and the effect has no heterogeneity in phi. Outside these '
+    'conditions the coefficient need not be the ATT. This file does not say what it estimates '
+    'then. The numbers below describe the coefficient of this regression. They do not describe '
+    'arm A2 or any other arm.',
+    '',
+  ]
+)
+emit(
+  'The regression (dollars of RE78)',
+  pl.DataFrame(
+    {
+      'quantity': [
+        'coefficient of A, dollars',
+        'standard error, dollars',
+        't-statistic of A',
+        'residual degrees of freedom',
+        'men in the regression',
+      ],
+      'value': [
+        f'{ovb.estimate * dollars:.6g}',
+        f'{ovb.se * dollars:.6g}',
+        f'{ovb.t:.6g}',
+        str(ovb.dof),
+        str(n_ovb),
+      ],
+      'label': ['estimate', 'estimate', 'estimate', 'closed form', 'closed form'],
+    }
+  ),
+  note='1982 dollars. The coefficient and its standard error are in $1,000s inside the code and '
+  'multiplied by 1,000 here. The t-statistic and the degrees of freedom have no unit.',
+  into=OVB_REPORT,
+)
+emit(
+  'Robustness of the coefficient',
+  pl.DataFrame(
+    {
+      'quantity': [
+        'partial R² of A with y given phi, t² / (t² + dof)',
+        'RV, q = 1',
+        f'RV, q = 1, α = {OVB_ALPHA:g}',
+      ],
+      'value': [f'{ovb_r2_yd:.6g}', f'{ovb_rv:.6g}', f'{ovb_rv_alpha:.6g}'],
+      'label': ['estimate', 'estimate', 'estimate'],
+    }
+  ),
+  note=(
+    f'All three are unitless. RV (equation (18)) is the partial R², with both A and y, of a '
+    f'confounder that would bring the coefficient to zero: a confounder with both partial R² '
+    f'values below {ovb_rv:.4g} cannot do it. The α form (equations (19) and (20)) is the '
+    f'strength at which the {1 - OVB_ALPHA:.0%} t-test, with the loss of one degree of freedom, '
+    f'no longer rejects a zero coefficient. It is {ovb_rv_alpha:.4g}. The two-sided critical '
+    f'value at that level, with {ovb.dof - 1:,} degrees of freedom, is {t_critical:.4f}, and '
+    f'|t| of A is {abs(ovb.t):.4f}. '
+    + (
+      'The t-statistic is below the critical value, so the coefficient is not significant before '
+      'any confounder acts, and equation (19) gives 0.'
+      if abs(ovb.t) < t_critical
+      else 'The t-statistic is above the critical value.'
+    )
+  ),
+  into=OVB_REPORT,
+)
+emit(
+  f'The 1x benchmark: {group_text}',
+  pl.DataFrame(
+    {
+      'quantity': [
+        'benchmark partial R² with treatment: R²(A ~ group, given the other phi columns)',
+        'benchmark partial R² with outcome: R²(y ~ group, given A and the other phi columns)',
+        'k_D, k_Y',
+        'confounder partial R² with treatment, R²(D ~ Z, given X): k_D f², S(64)',
+        'upper bound on the confounder partial R² with outcome, R²(Y ~ Z, given D and X): '
+        'eta² f², S(84)',
+        'adjusted coefficient, dollars',
+        'adjusted standard error, dollars',
+        'adjusted t-statistic',
+      ],
+      'value': [
+        f'{ovb.r2_dxj:.6g}',
+        f'{ovb.r2_yxj:.6g}',
+        '1, 1',
+        f'{ovb_bounds.r2_dz_x:.6g}',
+        f'{ovb_bounds.r2_yz_dx:.6g}',
+        f'{adjusted:.6g}',
+        f'{ovb_bounds.se * dollars:.6g}',
+        f'{ovb_bounds.t:.6g}',
+      ],
+      'label': [
+        'estimate',
+        'estimate',
+        'assumption',
+        'estimate',
+        'estimate',
+        'estimate',
+        'estimate',
+        'estimate',
+      ],
+    }
+  ),
+  note=(
+    'The adjusted coefficient is the coefficient after the largest bias that a confounder at '
+    'most as strong as the benchmark can cause, in the direction of zero (equation (13)). The '
+    'adjusted standard error is equation (12). '
+    f'The two bounds ({bounds_pair[0]:.4g} and {bounds_pair[1]:.4g}) are '
+    f'{"both" if below_rv else "not both"} below RV at q = 1 ({ovb_rv:.4g}) and '
+    f'{"both" if below_rv_alpha else "not both"} below RV at α = {OVB_ALPHA:g} '
+    f'({ovb_rv_alpha:.4g}). The adjusted coefficient '
+    f'{"keeps" if same_sign else "does not keep"} the sign of the coefficient. For a group of '
+    'covariates the paper derives the treatment bound (S(66) to S(69)) and gives the outcome '
+    "bound for one covariate (S(73) to S(84)). The group's partial R² values stand in for the "
+    "single covariate's in the outcome bound, as the paper's remark on extending to several "
+    'covariates suggests. That step is an adaptation (*assumption*).'
+  ),
+  into=OVB_REPORT,
+)
+
+# %% [markdown]
 # ## Save, and check the access log again
 #
-# Nothing is written before this cell. Only the one expected row may be new.
+# Nothing is written before this cell. Only the one expected row may be new. The cell writes
+# `sensitivity.md` first and `ovb.md` second.
 
 # %%
 check_new_log_rows()
 (RESULTS / 'sensitivity.md').write_text('\n'.join(REPORT))
 print('saved reports/nsw/results/sensitivity.md')
+OVB_FILE.write_text('\n'.join(OVB_REPORT))
+print('saved reports/nsw/results/ovb.md')
 granted_after = sum('granted' in line for line in log_path.read_text().splitlines())
 assert granted_after == granted_before + 1, (granted_before, granted_after)
 print(f'ACCESS_LOG.md: granted rows {granted_before} -> {granted_after}; no row lists control')
