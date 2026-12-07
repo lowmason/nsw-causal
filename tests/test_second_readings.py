@@ -58,3 +58,93 @@ def test_psid_placebo_not_read():
 def test_placebo_interval_matches_record():
   lo, hi = script.placebo_ci90(script.load_placebo_draws())
   assert (lo, hi) == pytest.approx((-2.16622, -0.686959), abs=5e-6)
+
+
+def _arm(region: str, arm: str) -> dict:
+  rows = script.region_readings(region, script.POINTS[region], script.load_draws(region))
+  return rows.filter(pl.col('arm').eq(arm)).row(0, named=True)
+
+
+def test_net_margin_verdicts():
+  assert _arm('R_psid', 'A2')['verdict_net'] == 'inconclusive'
+  assert _arm('R_L', 'A2')['verdict_net'] == 'inconsistent'
+  assert _arm('R', 'A6')['verdict_net'] == 'agrees within delta'
+
+
+def test_sign_margin_equals_bench_size():
+  for region, points in script.POINTS.items():
+    for arm in ('A2', 'A6'):
+      assert _arm(region, arm)['delta_sign'] == pytest.approx(abs(points.bench))
+  assert _arm('R_L', 'A6')['verdict_sign'] == 'inconclusive'
+  assert _arm('R_N', 'A2')['verdict_sign'] == 'agrees within delta'
+
+
+def test_correspondence_labels():
+  assert _arm('R_L', 'A2')['correspondence'] == 'trivial difference'
+  assert _arm('R', 'A2')['correspondence'] == 'equivalence'
+
+
+def test_effect_in_ci_by_region():
+  assert _arm('R_L', 'A2')['effect_in_ci'] is False
+  assert _arm('R_L', 'A6')['effect_in_ci'] is True
+  assert _arm('R', 'A2')['effect_in_ci'] is True
+
+
+def test_std_diff_values_and_agreement():
+  rl = _arm('R_L', 'A2')
+  assert rl['std_diff'] == pytest.approx(-3.02, abs=0.01)
+  assert rl['std_diff_agrees'] is False
+  assert rl['n_used'] == 2000
+  assert _arm('R_N', 'A6')['std_diff'] == pytest.approx(1.51, abs=0.01)
+  assert _arm('R_N', 'A6')['std_diff_agrees'] is True
+
+
+def test_n_used_counts_finite_draws_per_region():
+  for region in script.POINTS:
+    draws = script.load_draws(region)
+    for arm in ('A2', 'A6'):
+      finite = draws.get_column(f'b_{arm}').is_finite().sum()
+      assert _arm(region, arm)['n_used'] == finite
+
+
+def test_draws_belong_to_their_region():
+  for region, points in script.POINTS.items():
+    draws = script.load_draws(region)
+    assert draws.get_column('bench').median() == pytest.approx(points.bench, abs=0.4)
+    assert draws.get_column('att_A6').median() == pytest.approx(points.att_a6, abs=0.4)
+
+
+def test_pretrend_gate_text():
+  assert _arm('R_psid', 'A6')['pretrend'] == (
+    'not supported by the pre-trend (44 of 2,000 failed; G10 limit 20)'
+  )
+  assert _arm('R_psid', 'A6')['pretrend_failed'] == 44
+  assert _arm('R', 'A6')['pretrend'] == 'pre-trend interval contains zero'
+  assert _arm('R', 'A6')['pretrend_failed'] == 0
+  assert _arm('R_L', 'A6')['pretrend'] == 'no pre-trend contrast'
+  assert _arm('R_N', 'A6')['pretrend'] == 'no pre-trend contrast'
+  assert _arm('R_psid', 'A2')['pretrend'] is None
+
+
+def test_bracketing_rows():
+  rows = script.bracketing_rows()
+  assert rows.get_column('region').to_list() == ['R', 'R_psid', 'R_L', 'R_N']
+  assert rows.get_column('brackets').to_list() == [True, True, False, True]
+
+
+def test_placebo_frozen_label_stays():
+  rows = script.placebo_rows(script.load_placebo_draws())
+  assert rows.filter(pl.col('region').eq('R_P')).item(0, 'frozen') == 'inconclusive'
+  assert rows.filter(pl.col('region').eq('R_P,psid')).item(0, 'frozen') == (
+    'withheld (G10); second reading not applied'
+  )
+
+
+def test_main_writes_the_tables(tmp_path, monkeypatch):
+  monkeypatch.setattr(script, 'OUTPUT', tmp_path / 'out.md')
+  script.main()
+  text = (tmp_path / 'out.md').read_text()
+  assert '*exploratory*' in text
+  assert 'not supported by the pre-trend (44 of 2,000 failed; G10 limit 20)' in text
+  assert 'withheld (G10); second reading not applied' in text
+  assert '| R_L | A2 | inconsistent, agrees within delta | trivial difference |' in text

@@ -352,7 +352,7 @@ def main() -> None:
     ]
   )
   OUTPUT.write_text(text.rstrip() + '\n')
-  print(f'wrote {OUTPUT.relative_to(ROOT)}')
+  print(f'wrote {OUTPUT}')
 
 
 if __name__ == '__main__':
