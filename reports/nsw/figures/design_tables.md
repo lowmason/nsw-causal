@@ -466,4 +466,4 @@ settings are *assumption*s (chosen settings).
 
 ## D-3 proposal (Claude, for Lowell at L5)
 
-Proposal: N25 (142 CPS men in R). It is defined by the frozen BART scores, blind to arm labels, and keeps enough men to estimate a share of zeros, where N50 thins the group and W90 depends on the A2 odds model rather than on the region model.
+Proposal: N25 (142 CPS men in R). It is defined by the BART scores of R, blind to arm labels, and keeps enough men to estimate a share of zeros, where N50 thins the group and W90 depends on the A2 odds model rather than on the region model.

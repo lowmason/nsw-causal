@@ -18,7 +18,8 @@
 # Outputs: figures and `design_tables.md` in `reports/nsw/figures/`, and the two regions in
 # `data/processed/nsw/`. Lowell reviews them at Checkpoint L5.
 #
-# Run: `uv run python notebooks/nsw_02_design.py` (about 5 minutes; four BART fits).
+# Run: `uv run python notebooks/nsw_02_design.py` (about 10 minutes; four BART fits, eight
+# if the stability rule doubles them).
 
 # %%
 import time
@@ -738,7 +739,7 @@ emit(
 n25 = candidates[0]['n']
 emit(
   'D-3 proposal (Claude, for Lowell at L5)',
-  f'Proposal: N25 ({n25} CPS men in R). It is defined by the frozen BART scores, blind to arm '
+  f'Proposal: N25 ({n25} CPS men in R). It is defined by the BART scores of R, blind to arm '
   'labels, and keeps enough men to estimate a share of zeros, where N50 thins the group and '
   'W90 depends on the A2 odds model rather than on the region model.',
 )
