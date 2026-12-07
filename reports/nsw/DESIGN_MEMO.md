@@ -1112,3 +1112,5 @@ The three real-data predictions in section 5 ("Real data", items 1 to 3) are not
 - **A6 in (a), a second item for Lowell's ruling at L4 (spec §8.1).** The spec says "An arm that fails scenario (a) is fixed before G3." A6's bias in (a) is 0.3088 (MC SE 0.0104), with coverage 0.834. Scenario (a) violates A6's own assumption by construction (section 5, the (a) paragraph on A6). Lowell rules on one of two options: A6's (a) bias is a property of the scenario and not an arm failure under §8.1, or A6 must be changed before G3.
 
 Lowell reviews the table and approves or disputes each score at Checkpoint L4.
+
+G2 signed off (Lowell, 2026-12-6)
