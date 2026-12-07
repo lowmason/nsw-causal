@@ -2,7 +2,7 @@
 
 Designed and directed by Lowell Mason; implemented with Claude Code. Design decisions, predictions and the blinded statement are Lowell's own.
 
-**Status.** Claude's draft of 2026-12-07, for Lowell's G5 review at Checkpoint L8. It reports spec §8.3 steps 1 to 6 for the CPS-SSA-1 comparison sample. Lowell ruled on the scores of real-data items 1 and 3 at L8 (2026-12-07). The PSID-1 section reports the replication on PSID-1 (spec §8.4). It ran after the unblinding, so it is not blinded. Lowell signed off G5 on 2026-12-07 (see the last line). After the sign-off, Claude added the comparison with Imbens and Xu at Lowell's request: the section "Comparison with Imbens and Xu", with one-line pointers to it on page one, beside the blinded statement and in "Limitations". Lowell reviewed those additions, with the matching text in `BRIEF.md` and the README, and signed them off on 2026-12-07. Later on 2026-12-07, at Lowell's request, Claude added two *exploratory* analyses: "LaLonde's full male sample" and, inside the comparison section, "Omitted-variable bias beside Figure B3". Lowell approved the omitted-variable-bias part and the LaLonde section on 2026-12-07.
+**Status.** Claude's draft of 2026-12-07, for Lowell's G5 review at Checkpoint L8. It reports spec §8.3 steps 1 to 6 for the CPS-SSA-1 comparison sample. Lowell ruled on the scores of real-data items 1 and 3 at L8 (2026-12-07). The PSID-1 section reports the replication on PSID-1 (spec §8.4). It ran after the unblinding, so it is not blinded. Lowell signed off G5 on 2026-12-07 (see the last line). After the sign-off, Claude added the comparison with Imbens and Xu at Lowell's request: the section "Comparison with Imbens and Xu", with one-line pointers to it on page one, beside the blinded statement and in "Limitations". Lowell reviewed those additions, with the matching text in `BRIEF.md` and the README, and signed them off on 2026-12-07. Later on 2026-12-07, at Lowell's request, Claude added three *exploratory* analyses: "LaLonde's full male sample", "The 2×2 sample decomposition" and, inside the comparison section, "Omitted-variable bias beside Figure B3". Lowell approved the omitted-variable-bias part and the LaLonde section on 2026-12-07. The 2×2 section awaits his review.
 
 **Sources.** Every number of this project comes from a committed file, cited beside it. Imbens and Xu's numbers come from their tutorial, their repository's data files and their paper, cited in the section "Comparison with Imbens and Xu". This report computes no new result. A difference or a ratio of reported numbers is marked "arithmetic". The spec is [`specs/nsw-benchmark-spec.md`](../../specs/nsw-benchmark-spec.md). The freeze is [`DESIGN_FREEZE.md`](DESIGN_FREEZE.md) and the memo is [`DESIGN_MEMO.md`](DESIGN_MEMO.md).
 
@@ -466,6 +466,29 @@ No replicate failed for either arm.
 - The weights balance the recorded covariates, so the miss is not a balance failure. With one year of earnings history, levels weighting does not recover the benchmark here. Differencing does better. This fits spec §5.1's reason for needing two years of history. The run does not isolate the cause (*assumption*).
 - Side by side, not subtracted: on R, A2 agreed within δ and its b̂ interval contained zero. On R_L it does not contain zero. The verdict depends on the sample definition, as spec §5.1 warned.
 
+## The 2×2 sample decomposition (added after the sign-off)
+
+Source: [`results/dw_no74.md`](results/dw_no74.md), [`results/lalonde.md`](results/lalonde.md) and [`results/early_assignment.md`](results/early_assignment.md), and the frozen A2 and A6 rows of [`results/benchmark.md`](results/benchmark.md) (lines 59–60). The new run is logged in `DEVIATIONS.md` ("After G5", the last row). It is requirement 22 of `specs/nsw-benchmark.md`. Every number in this section is *exploratory*, except cell 1, which is the frozen run. Dollars are *estimate*s, and counts are *closed form*.
+
+**The three cells.** Cell 2 is new: the Dehejia–Wahba subsample (185 treated men, 260 controls) with CPS-SSA-1, with the 1974 terms dropped from phi, phi_D and the BART covariates. Its region R_N is built as R_L was built. Only A2 and A6 run, with no placebo. All other settings follow the freeze.
+
+| Cell | Sample | 1974 terms | Region | Retained treated / controls / comparison | Benchmark | A2 b̂ [95% interval] | A6 b̂ [95% interval] | Verdicts (A2; A6) |
+|---|---|---|---|---|---|---|---|---|
+| 1 (frozen) | Dehejia–Wahba, 185 + 260 | yes | R | 154 / 204 / 3,979 | 2,037 | −112 [−1,259, 1,050] | 193 [−900, 1,305] | agrees within δ; agrees within δ |
+| 2 | Dehejia–Wahba, 185 + 260 | no | R_N | 161 / 217 / 5,230 | 2,073 | −507 [−1,624, 636] | 785 [−240, 1,813] | agrees within δ; agrees within δ |
+| 3 | LaLonde, 297 + 425 | no | R_L | 267 / 378 / 7,951 | 1,004 | −1,425 [−2,320, −459] | −438 [−1,396, 535] | inconsistent, agrees within δ; agrees within δ |
+
+Each benchmark and each b̂ uses its own region (same-population rule). A positive b̂ means the arm overstates the effect.
+
+**Reading.** The two contrasts differ in what they change. Each region is a different population, so the cells are set side by side and nothing is subtracted.
+
+- **Contrast 1, cell 1 against cell 2 (R against R_N).** The 1974 terms leave phi, phi_D and the BART covariates. This changes where the 1974 terms enter, the arms and the trim together. The run cannot separate the three. On R_N both b̂ intervals contain zero and both verdicts are "agrees within δ", as on R.
+- **Contrast 2, cell 2 against cell 3 (R_N against R_L).** Only the sample changes. Both cells drop the 1974 terms. On R_L the A2 interval of b̂ excludes zero, so its verdict is "inconsistent" and also "agrees within δ". The A6 interval still contains zero.
+
+**Note on failed replicates.** The R_N and R_L runs count a replicate as failed for an arm when the arm raises `LinAlgError`, `CalibrationError` or `LogisticConvergenceError`. The frozen R run counted only the last two. The failed counts are 0 for A2 and 0 for A6 on R (`benchmark.md`, line 59–60) and 0 for A2 and 0 for A6 on R_N (`dw_no74.md`, verdict table). The R_L counts are also 0 and 0 (`lalonde.md`). A `LinAlgError` would have stopped the frozen run (`specs/deferred_items.md:17`), and that run finished all 2,000 replicates, so no replicate on R raised one. The zeros on R therefore mean the same as the zeros on R_N and R_L.
+
+**Requirement 23 (the early-assignment subsample).** The early-assignment subsample cannot be run: the raw files do not identify the early assignees ([`results/early_assignment.md`](results/early_assignment.md)). The files have no date or site column. The documentation does not supply one (`DATA_AUDIT.md:156`, `:163`). Requirement 23 is dropped.
+
 ## Comparison with Imbens and Xu (spec line 362)
 
 Spec line 362 asks for this comparison after G5: "Read only after G5: Imbens and Xu's LDW results and tutorial chapter 2. Then explain any differences from your numbers." Lowell signed off G5 on 2026-12-07. Claude drafted this section on 2026-12-07, at Lowell's request. Lowell reviewed it and signed it off the same day.
@@ -624,7 +647,7 @@ Source: [`DEVIATIONS.md`](DEVIATIONS.md). Three rows are logged up to G5. Two ar
 
 No frozen value changed after the tag. The freeze, the memo and the two region files are unchanged since `nsw-design-freeze-v1`.
 
-After the G5 sign-off, two *exploratory* analyses were logged in a separate part of `DEVIATIONS.md`, "After G5": the omitted-variable-bias analysis with `re75` alone, and LaLonde's full male sample. Neither changes a frozen value, a region file or a verdict above.
+After the G5 sign-off, three *exploratory* analyses were logged in a separate part of `DEVIATIONS.md`, "After G5": the omitted-variable-bias analysis with `re75` alone, LaLonde's full male sample, and the Dehejia–Wahba subsample without the 1974 terms. None changes a frozen value, a region file or a verdict above.
 
 ## Limitations
 
@@ -690,9 +713,10 @@ dc2b6cc92aa8f7991317b02c4d8f9ca53ae33bfe60449d8a2fe1802de80270d2  data/processed
 ab65cd58de17a78b692e66e4d714219259ac180428f24c42ddbb928cfb1820fe  data/raw/nsw_lalonde/nsw_treated.txt
 8fd745ed2c3426bb77e34b395fb84d456d346ba545af58a65b4963160b0699fd  data/raw/nsw_lalonde/nsw_control.txt
 1db7de9ecd52c8963a84cfd1e00b87a83c2e4b77f30ed60348f1a8f53f095911  data/processed/nsw/region_lalonde_cps.parquet
+f1b9b9b23101a4cf098ec48ca6d115e6f54d9d8f2ce7e014f9a48cf6bec38e58  data/processed/nsw/region_dw_no74_cps.parquet
 ```
 
-The last three lines are for the *exploratory* LaLonde run after G5 (`data/raw/nsw_lalonde/SHA256SUMS`, `results/lalonde.md`).
+The last four lines are for the *exploratory* runs after G5. The first three belong to the LaLonde run (`data/raw/nsw_lalonde/SHA256SUMS`, `results/lalonde.md`). The last one belongs to the subsample run without the 1974 terms (`results/dw_no74.md`).
 
 Check the raw files with `(cd data/raw/nsw && shasum -a 256 -c SHA256SUMS)`. Each G4 and G5 run file records that check.
 
@@ -714,6 +738,8 @@ Check the raw files with `(cd data/raw/nsw && shasum -a 256 -c SHA256SUMS)`. Eac
 | PSID-1 run | `uv run python notebooks/nsw_08_psid.py` | `ed7f800` | [`results/psid.md`](results/psid.md) |
 | After G5, *exploratory*: OVB with `re75` alone | `uv run python notebooks/nsw_09_ovb_re75.py` | `43151d8` | [`results/ovb_re75.md`](results/ovb_re75.md) |
 | After G5, *exploratory*: LaLonde's male sample | `uv run python notebooks/nsw_10_lalonde.py` | `6f3f85a` | [`results/lalonde.md`](results/lalonde.md) |
+| After G5, *exploratory*: DW subsample without the 1974 terms | `uv run python notebooks/nsw_11_dw_no74.py` | `89248eb` | [`results/dw_no74.md`](results/dw_no74.md) |
+| After G5, *exploratory*: early-assignment check (requirement 23) | `uv run python scripts/nsw_early_assignment_check.py` | – | [`results/early_assignment.md`](results/early_assignment.md) |
 | After G5, *exploratory*: Figure B3 rerun | `Rscript --vanilla scripts/nsw_ix_figb3_rerun.R <lalonde.RData> <dir>`, then `uv run python scripts/nsw_ix_ovb_check.py <dir>` | – | printed only; reported in "Omitted-variable bias beside Figure B3" |
 
 TABLE.md gives the full command, seed and head of each simulation run.
@@ -728,7 +754,7 @@ TABLE.md gives the full command, seed and head of each simulation run.
 
 **Tests.** `uv run pytest`, `uv run ruff format --check .` and `uv run ruff check .`.
 
-**Access log.** [`ACCESS_LOG.md`](ACCESS_LOG.md) has 14 `granted` rows: one G0 row, seven G4 rows, three G5 rows and three rows after G5 (*closed form*, a count of rows). The three after G5 are the omitted-variable-bias run (`treated, cps`) and the LaLonde run (`cps`, then `lalonde treated, lalonde control`). Only the G0 row, the two step-6 rows and the PSID-1 row name the Dehejia–Wahba `control` sample. The LaLonde row names LaLonde's own controls.
+**Access log.** [`ACCESS_LOG.md`](ACCESS_LOG.md) has 15 `granted` rows: one G0 row, seven G4 rows, three G5 rows and four rows after G5 (*closed form*, a count of rows). The four after G5 are the omitted-variable-bias run (`treated, cps`), the LaLonde run (`cps`, then `lalonde treated, lalonde control`) and the run on the Dehejia–Wahba subsample without the 1974 terms (`treated, control, cps`). Only the G0 row, the two step-6 rows, the PSID-1 row and the last row (the subsample run) name the Dehejia–Wahba `control` sample. The LaLonde row names LaLonde's own controls.
 
 G5 signed off (Lowell, 2026-12-07)
 

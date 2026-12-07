@@ -1,6 +1,8 @@
 # Stage 1: Sample-Definition Checks Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: implement this plan task-by-task via subagent-driven-development (the default) — or executing-plans when your human partner chose inline execution at the handoff. Steps use checkbox (`- [ ]`) syntax for tracking.
+**Status: COMPLETE (2026-12-07)** — executed via subagent-driven-development; deferred items in specs/deferred_items.md
+
+> **For agentic workers:** REQUIRED SUB-SKILL: implement this plan task-by-task via subagent-driven-development (the default) — or executing-plans when your human partner chose inline execution at the handoff. Steps use checkbox (`- [x]`) syntax for tracking.
 
 > Roadmap: specs/nsw-benchmark-roadmap.md, Stage 1 — on plan completion, tick the
 > stage and re-validate later stages against what shipped.
@@ -53,7 +55,7 @@
 
 The logic. Smith and Todd state the DW rule: every man assigned January to April 1976, plus later men only with zero earnings in months 13 to 24 before assignment. So every DW man with RE74 > 0 is an early assignee. The early assignees with RE74 = 0 cannot be told from the late ones. The files identify the early sample only if no early assignee has RE74 = 0.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_counts_on_a_hand_made_frame():
@@ -78,21 +80,23 @@ def test_real_covariates_are_consistent():
   assert all(k.consistent for k in counts)
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `uv run pytest tests/test_sampledef.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'nsw_causal.sampledef'`.
 
-- [ ] **Step 3: Implement `EarlyAssignmentCount` and `early_assignment_counts` in `src/nsw_causal/sampledef.py`**
+- [x] **Step 3: Implement `EarlyAssignmentCount` and `early_assignment_counts` in `src/nsw_causal/sampledef.py`**
 
 `n_re74_positive` is the count of `u74 == 0` in the group.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
+
+> Deviation: `test_real_covariates_are_consistent` was dropped. `tests/conftest.py` blocks `np.loadtxt` on `data/raw/nsw` by design. Instead `require_consistent` in `sampledef.py` is tested on synthetic counts, and the Step 6 script calls it on the real counts (ledger ruling).
 
 Run: `uv run pytest tests/test_sampledef.py -v`
 Expected: PASS. If `test_real_covariates_are_consistent` fails, stop: the reading of the DW rule is wrong, and the finding cannot rest on it. Report to Lowell.
 
-- [ ] **Step 5: Gather the documentation evidence (no code)**
+- [x] **Step 5: Gather the documentation evidence (no code)**
 
 1. Field counts of the six raw files, values never printed: for each file in `data/raw/nsw/` and `data/raw/nsw_lalonde/`, `len(first_line.split())` and the line count. Expected: 10 fields in each DW file, 9 in each LaLonde file. No file has a date or site column.
 2. Dehejia's data page `https://users.nber.org/~rdehejia/data/` and its linked file descriptions (use the `web-fetch` agent): does any file there carry an assignment month or an early-RA flag?
@@ -101,7 +105,7 @@ Expected: PASS. If `test_real_covariates_are_consistent` fails, stop: the readin
 
 If item 2 or 3 finds a public file with an assignment month, record its URL in the finding. Do not download or adopt it: adopting a new raw file is Lowell's decision.
 
-- [ ] **Step 6: Write `scripts/nsw_early_assignment_check.py`**
+- [x] **Step 6: Write `scripts/nsw_early_assignment_check.py`**
 
 It loads covariates through `nsw.load_covariates(('treated', 'control'))`, computes the field counts of Step 5 item 1 and `early_assignment_counts`, and writes `reports/nsw/results/early_assignment.md`. The file states, in order:
 
@@ -114,14 +118,16 @@ It loads covariates through `nsw.load_covariates(('treated', 'control'))`, compu
 Run: `uv run python scripts/nsw_early_assignment_check.py`
 Expected: the file is written; stdout shows only counts. `grep -c re78 reports/nsw/results/early_assignment.md` prints `0`.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add src/nsw_causal/sampledef.py tests/test_sampledef.py scripts/nsw_early_assignment_check.py reports/nsw/results/early_assignment.md
 git commit -m "feat(sampledef): check whether the files identify early assignees (R23)"
 ```
 
-- [ ] **Step 8: Checkpoint with Lowell**
+- [x] **Step 8: Checkpoint with Lowell**
+
+> Deviation: the controller took the checkpoint. The answer was no (54 and 65 RE74 > 0 men against 108 and 142 early assignees, so the early zeros cannot be told apart), and the plan's own rule then drops R23.
 
 Show the finding. If the answer is yes, or Step 5 found an outside file with an assignment month: stop. Lowell decides, and the plan is amended with an early-assignment run before Task 3. If the answer is no, R23 is dropped and Task 3 says so.
 
@@ -143,7 +149,7 @@ Show the finding. If the answer is yes, or Step 5 found an outside file with an 
 - Produces: `a2_a6_stat(basis: np.ndarray, basis_d: np.ndarray, y: np.ndarray, re75: np.ndarray) -> Callable[[dict[str, np.ndarray]], dict[str, float]]`. The returned function takes a draw with keys `treated`, `control`, `comparison` (index arrays) and returns the keys of `nsw_10_lalonde.stat`: `ybar_t`, `ybar_c`, `bench`, and for each of `A2`, `A6`: `cm_`, `att_`, `b_`, `fail_`. Same formulas as `nsw_10_lalonde.stat` (lines 337–356). An exception in `FAILURES` gives NaN for that arm and `fail_ = 1.0`.
 - Produces for Stage 2: `boot_r_dw_no74.parquet`, one row per replicate, with the same columns as `boot_r_lalonde.parquet`. Region R_N in `region_dw_no74_cps.parquet`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_no_re74_terms():
@@ -164,19 +170,19 @@ def test_failed_fit_gives_nan(monkeypatch):
   assert math.isnan(out['b_A2']) and out['fail_A2'] == 1.0 and not math.isnan(out['b_A6'])
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `uv run pytest tests/test_sampledef.py -v`
 Expected: the three new tests FAIL with `ImportError`.
 
-- [ ] **Step 3: Implement the term tuples, `FAILURES` and `a2_a6_stat` in `src/nsw_causal/sampledef.py`**
+- [x] **Step 3: Implement the term tuples, `FAILURES` and `a2_a6_stat` in `src/nsw_causal/sampledef.py`**
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `uv run pytest tests/test_sampledef.py -v`
 Expected: PASS.
 
-- [ ] **Step 5: Add the DEVIATIONS row and commit it before any outcome load**
+- [x] **Step 5: Add the DEVIATIONS row and commit it before any outcome load**
 
 One row at the end of the "After G5" table, dated 2026-12-07 or the run date: the DW subsample (185 treated, 260 controls) with CPS-SSA-1, with the re74 terms dropped from phi, phi_D and the BART covariates. Region R_N rebuilt (D1). A2 and A6 only (D2). Settings as Global Constraints. `LinAlgError` counts as a failed replicate, as in the R_L run. The frozen R run did not count it. New files as listed above. One outcome load, `treated, control, cps`. Reason: spec R22, the third cell of the 2×2 (critique C45). Label *exploratory*.
 
@@ -185,7 +191,9 @@ git add src/nsw_causal/sampledef.py tests/test_sampledef.py reports/nsw/DEVIATIO
 git commit -m "feat(sampledef): A2/A6 replicate statistic; log the R22 run before its outcome load"
 ```
 
-- [ ] **Step 6: Write `notebooks/nsw_11_dw_no74.py`**
+- [x] **Step 6: Write `notebooks/nsw_11_dw_no74.py`**
+
+> Deviation: the notebook's runtime asserts have no mutants. The Step 7 run is their proof (ledger ruling). `test_failed_fit_gives_nan` fakes `a2_odds` only on the A2-width basis, because `a6_cdid` calls `a2_odds` too. The plan's assertions are unchanged.
 
 Follow `nsw_10_lalonde.py` section by section. Differences only:
 
@@ -196,12 +204,12 @@ Follow `nsw_10_lalonde.py` section by section. Differences only:
 - No Dehejia \$886 check. Instead assert, before the arms, that the raw difference in means on all 185 treated men and 260 controls rounds to \$1,794, the DW experimental difference (`scripts/nsw_g0_reproduce.py:67`, passed at G0 per `reports/nsw/DATA_AUDIT.md:92`).
 - Write `boot_r_dw_no74.parquet` and `dw_no74.md`, titled "The Dehejia–Wahba subsample without the 1974 terms (after G5, *exploratory*)", with the same sections as `lalonde.md` except the Dehejia check. Its opening paragraph names the population R_N and says no number is compared with R or R_L by subtraction.
 
-- [ ] **Step 7: Run the notebook in the background**
+- [x] **Step 7: Run the notebook in the background**
 
 Run: `uv run python notebooks/nsw_11_dw_no74.py` (background; four BART fits of about 100 s each, up to eight if the draws double).
 Expected: exit 0, `wrote reports/nsw/results/dw_no74.md`, failed replicates at most 20 per arm, and a verdict line for A2 and A6.
 
-- [ ] **Step 8: Commit the outputs**
+- [x] **Step 8: Commit the outputs**
 
 ```bash
 git add notebooks/nsw_11_dw_no74.py data/processed/nsw/region_dw_no74_cps.parquet reports/nsw/results/dw_no74.md reports/nsw/results/boot_r_dw_no74.parquet reports/nsw/ACCESS_LOG.md
@@ -218,7 +226,7 @@ git commit -m "feat(nsw): R22 cell, DW subsample without the 1974 terms (explora
 **Interfaces:**
 - Consumes: `reports/nsw/results/early_assignment.md`, `dw_no74.md`, `lalonde.md`, and the frozen A2 and A6 rows of `reports/nsw/results/benchmark.md` (lines 59–60).
 
-- [ ] **Step 1: Write the subsection "The 2×2 sample decomposition (added after the sign-off)"**
+- [x] **Step 1: Write the subsection "The 2×2 sample decomposition (added after the sign-off)"**
 
 Content, in this order, every number *exploratory* except the frozen cell:
 
@@ -228,17 +236,19 @@ Content, in this order, every number *exploratory* except the frozen cell:
 4. One note: the R and R_N runs count failed replicates differently (`LinAlgError`), and state the failed counts of both.
 5. R23: "The early-assignment subsample cannot be run: the raw files do not identify the early assignees" with a link to `results/early_assignment.md`. Requirement 23 is dropped. (Change this line if Task 1's checkpoint went the other way.)
 
-- [ ] **Step 2: Run the full checks**
+- [x] **Step 2: Run the full checks**
 
 Run: `uv run pytest && uv run ruff format --check . && uv run ruff check .`
 Expected: all pass.
 
-- [ ] **Step 3: Check that the frozen record is unchanged**
+- [x] **Step 3: Check that the frozen record is unchanged**
 
 Run: `git diff nsw-design-freeze-v1 -- reports/nsw/DESIGN_FREEZE.md reports/nsw/DESIGN_MEMO.md` → empty.
 Run: `git diff main --stat -- data/processed/nsw/ notebooks/nsw_10_lalonde.py src/nsw_causal/design.py src/nsw_causal/trim.py src/nsw_causal/arms.py src/nsw_causal/simrun.py src/nsw_causal/verdicts.py src/nsw_causal/realdata.py` → only `region_dw_no74_cps.parquet` added.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
+
+> Deviation: the final review added a fix round that edited three more places in `REPORT.md` (the access-log count, the failed-replicate note, the run index and digest list), which the plan did not list.
 
 ```bash
 git add reports/nsw/REPORT.md
@@ -247,4 +257,10 @@ git commit -m "docs(report): the 2x2 sample decomposition and the R23 finding (e
 
 - [ ] **Step 5: Checkpoint: Lowell signs off Stage 1**
 
+> Skipped: the sign-off is Lowell's to give (roadmap exit R4) → deferred
+
 Lowell reviews the subsection and the two results files. His sign-off is the roadmap exit (R4) before Stage 2.
+
+## Handoff to later stages
+
+- **Stage 2 (second readings)** consumes "Stage 1's results". As built: `reports/nsw/results/boot_r_dw_no74.parquet` (2,000 replicates, the columns of `boot_r_lalonde.parquet`, 0 failed per arm) and region R_N in `data/processed/nsw/region_dw_no74_cps.parquet` (161 treated, 217 controls, 5,230 comparison men). The cells sit in `REPORT.md`, "The 2×2 sample decomposition". `sampledef.a2_a6_stat` gives the same statistic as `nsw_10_lalonde.stat`, and `sampledef.FAILURES` counts `LinAlgError` as a failed replicate. R23 is dropped: the raw files do not identify the early assignees (`results/early_assignment.md`). Trap: `tests/conftest.py` blocks reading `data/raw/nsw` in pytest, so a test cannot read the real files. Contrast 1 (R against R_N) changes the terms, the arms and the trim together, as D1 chose. Deferred into this stage: none.

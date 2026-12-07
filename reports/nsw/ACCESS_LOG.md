@@ -14,3 +14,4 @@
 | 2026-12-07T15:59:46+00:00 | treated, cps | post-G5 exploratory OVB re75 | granted | 43151d8 |
 | 2026-12-07T16:12:39+00:00 | cps | post-G5 exploratory LaLonde sample | granted | 6f3f85a |
 | 2026-12-07T16:12:39+00:00 | lalonde treated, lalonde control | post-G5 exploratory LaLonde sample | granted | 6f3f85a |
+| 2026-12-07T21:21:15+00:00 | treated, control, cps | post-G5 exploratory DW subsample without re74 (R22) | granted | 89248eb |
