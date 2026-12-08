@@ -29,6 +29,13 @@ ARMS = ('A2', 'A6')
 REPLICATES = 2000
 G10_LIMIT = 20
 PSID_PLACEBO_WITHHELD = 'withheld (G10); second reading not applied'
+PSID_PLACEBO_FROZEN = 'withheld (G10)'
+A2_CONDITIONING = {
+  'R': 'A2 conditions on 1974 and 1975 earnings and the demographic terms',
+  'R_psid': 'A2 conditions on 1974 and 1975 earnings and the demographic terms',
+  'R_L': 'A2 conditions on re75 and the demographic terms only',
+  'R_N': 'A2 conditions on re75 and the demographic terms only',
+}
 PLACEBO_REGIONS = {'R': 'R_P', 'R_psid': 'R_P,psid'}
 
 
@@ -179,7 +186,7 @@ def placebo_rows(cps_draws: pl.DataFrame) -> pl.DataFrame:
       },
       {
         'region': PLACEBO_REGIONS['R_psid'],
-        'frozen': PSID_PLACEBO_WITHHELD,
+        'frozen': PSID_PLACEBO_FROZEN,
         'second': PSID_PLACEBO_WITHHELD,
       },
     ]
@@ -240,16 +247,19 @@ logged in `DEVIATIONS.md` ("After G5") and changes no frozen verdict, region or 
   transfer. It is *confirm* against LaLonde (1986).
 - The sign-preserving margin is the size of the benchmark point estimate on the same region.
 - The standardized difference is the bias point over the standard deviation of its joint
-  replicates (ddof 1, finite draws only). It adapts the RCT-DUPLICATE measure of Wang et al. (2023)
-  and Franklin et al. (2021), who divide the difference of two independent estimates by the root
-  of their summed variances. Here the estimate and the benchmark share the treated men, so the
-  measure is an adaptation, not the authors' test. The effect-in-interval measure follows the same
-  two papers.
+  replicates (ddof 1, finite draws only). It adapts the RCT-DUPLICATE measure of Wang et al. (2023),
+  who divide the difference of two independent estimates by the root of their summed variances
+  and call it in agreement below 1.96. Here the estimate and the benchmark share the treated men,
+  so the measure is an adaptation, not the authors' test. The effect-in-interval measure
+  (estimate inside the other study's 95% interval) is named in Wang et al. (2023) and Franklin
+  et al. (2021).
 - The correspondence labels name Steiner and Wong's outcomes (*confirm*: Steiner and Wong (2018) was
   not read in full, so it is named here only as the source of the labels and is not support).
 - The bracketing reading is suggestive. Ding and Li (2019) give the bracketing result for
-  difference-in-differences and lagged-dependent-variable adjustment. A2 also conditions on 1974
-  earnings, so their conditions do not hold exactly, and the intervals overlap widely.
+  difference-in-differences and lagged-dependent-variable adjustment. On R and R_psid, A2 also
+  conditions on 1974 earnings, so their conditions do not hold exactly. On R_L and R_N, A2
+  conditions on re75 and the demographic terms only, and their conditions still do not hold
+  exactly. The intervals overlap widely.
 """
 
 
@@ -313,10 +323,14 @@ def _bracketing_table() -> str:
       _dollars(row['att_a2']),
       _dollars(row['att_a6']),
       _yes_no(row['brackets']),
+      A2_CONDITIONING[row['region']],
     ]
     for row in bracketing_rows().iter_rows(named=True)
   ]
-  return _table(['region', 'benchmark (\\$)', 'A2 (\\$)', 'A6 (\\$)', 'benchmark between'], rows)
+  return _table(
+    ['region', 'benchmark (\\$)', 'A2 (\\$)', 'A6 (\\$)', 'benchmark between', 'A2 conditioning'],
+    rows,
+  )
 
 
 def main() -> None:

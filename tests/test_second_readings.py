@@ -135,9 +135,7 @@ def test_bracketing_rows():
 def test_placebo_frozen_label_stays():
   rows = script.placebo_rows(script.load_placebo_draws())
   assert rows.filter(pl.col('region').eq('R_P')).item(0, 'frozen') == 'inconclusive'
-  assert rows.filter(pl.col('region').eq('R_P,psid')).item(0, 'frozen') == (
-    'withheld (G10); second reading not applied'
-  )
+  assert rows.filter(pl.col('region').eq('R_P,psid')).item(0, 'frozen') == 'withheld (G10)'
 
 
 def test_main_writes_the_tables(tmp_path, monkeypatch):
@@ -158,3 +156,41 @@ def test_effect_in_ci_uses_the_95_percent_interval():
     points = script.Points(base.bench, att, att, base.b_a2, base.b_a6)
     rows = script.region_readings('R_L', points, draws)
     assert rows.get_column('effect_in_ci').to_list() == [expected, expected]
+
+
+def test_bracketing_wording_per_region(tmp_path, monkeypatch):
+  monkeypatch.setattr(script, 'OUTPUT', tmp_path / 'out.md')
+  script.main()
+  text = (tmp_path / 'out.md').read_text()
+  section = text.split('## R10')[1].split('## R11')[0]
+  rows = {line.split(' | ')[0].lstrip('| '): line for line in section.splitlines()}
+  assert 'conditions on 1974 and 1975 earnings' in rows['R']
+  assert 'conditions on 1974 and 1975 earnings' in rows['R_psid']
+  assert 'conditions on re75 and the demographic terms only' in rows['R_L']
+  assert 'conditions on re75 and the demographic terms only' in rows['R_N']
+  assert 'A2 also conditions on 1974 earnings, so their' not in text
+  flat = ' '.join(text.split())
+  assert 'measure of Wang et al. (2023), who divide' in flat
+  assert 'Wang et al. (2023) and Franklin et al. (2021), who divide' not in flat
+
+
+def test_every_heading_and_the_header_carry_exploratory(tmp_path, monkeypatch):
+  monkeypatch.setattr(script, 'OUTPUT', tmp_path / 'out.md')
+  script.main()
+  lines = (tmp_path / 'out.md').read_text().splitlines()
+  headings = [line for line in lines if line.startswith('#')]
+  assert len(headings) == 6
+  assert all('*exploratory*' in line for line in headings)
+  assert any('Every number and label here is *exploratory*' in line for line in lines)
+
+
+def test_g10_count_text_boundary(monkeypatch):
+  interval = (-3.22795, -0.818625)
+  for failed, printed in ((20, False), (21, True)):
+    monkeypatch.setitem(script.PRETREND, 'R_psid', (interval, failed))
+    gate, count = script.pretrend_text('R_psid')
+    assert count == failed
+    assert gate.startswith('not supported by the pre-trend')
+    assert ('G10 limit 20' in gate) is printed
+    if printed:
+      assert gate.endswith('(21 of 2,000 failed; G10 limit 20)')
