@@ -557,6 +557,14 @@ PSID-1. The two regions are set side by side, never combined.
 """
 
 
+# Added by hand after the one real run (fix round 1). The gaps are those of assert 3 in that run.
+B_HAT_ROUNDING = (
+  'ȳ_c enters as the record prints it, to the cent, so b̂ can differ from the recorded b_A2 '
+  '(-111.874 dollars on R, -976.08 dollars on R_psid) by up to 0.0055 dollars. Here it differs '
+  'by 0.002 dollars on R and 0.0018 dollars on R_psid.'
+)
+
+
 def result_section(runs: list[Run]) -> str:
   lines = ['## Result (*exploratory*)', '']
   for r in runs:
@@ -614,7 +622,8 @@ def result_section(runs: list[Run]) -> str:
     ),
     '',
     'b̂ is the A2 bias on the region, the ATT minus the benchmark. At Λ = 1 it is the retained '
-    'control mean minus the A2 control mean (memo D3). sd is its joint-replicate SD (D2).',
+    'control mean minus the A2 control mean (memo D3). sd is its joint-replicate SD (D2). '
+    + B_HAT_ROUNDING,
     '',
     'Λ\\* and Λ_b are copied from the record, not recomputed. Λ_b uses point bounds with no '
     'sampling error. The lower bound adds the sampling error of b̂, so it can lie below Λ_b. '

@@ -49,7 +49,7 @@ PSID-1. The two regions are set side by side, never combined.
 | R | CPS-SSA-1 | -111.876 | 595.212 | 0.1880 | 1.0000 | 1.0752 (`sensitivity.md:35`) | 1.0225 (`sensitivity.md:91`) |
 | R_psid | PSID-1 | -976.082 | 1268.57 | 0.7694 | 1.0000 | 1.0000 (`psid.md:300`) | 1.1738 (`psid.md:302`) |
 
-b̂ is the A2 bias on the region, the ATT minus the benchmark. At Λ = 1 it is the retained control mean minus the A2 control mean (memo D3). sd is its joint-replicate SD (D2).
+b̂ is the A2 bias on the region, the ATT minus the benchmark. At Λ = 1 it is the retained control mean minus the A2 control mean (memo D3). sd is its joint-replicate SD (D2). ȳ_c enters as the record prints it, to the cent, so b̂ can differ from the recorded b_A2 (-111.874 dollars on R, -976.08 dollars on R_psid) by up to 0.0055 dollars. Here it differs by 0.002 dollars on R and 0.0018 dollars on R_psid.
 
 Λ\* and Λ_b are copied from the record, not recomputed. Λ_b uses point bounds with no sampling error. The lower bound adds the sampling error of b̂, so it can lie below Λ_b. It does on R and R_psid.
 
