@@ -64,7 +64,8 @@ def covariate_frame() -> pl.DataFrame:
 
   Ranges, treated against comparison: age [20, 35] in [20, 50], equal minima; educ [8, 12]
   against [9, 16], below; re74 [0, 9] against [0, 5], above; re75 [0, 4] in [0, 4], equal at
-  both ends.
+  both ends. The control man's educ (5) and re74 (20) would cover the treated men if control men
+  counted as comparison men.
   """
   rows = [
     # group, age, educ, black, hisp, married, nodegree, re74, re75
@@ -73,7 +74,7 @@ def covariate_frame() -> pl.DataFrame:
     ('treated', 30.0, 12.0, 0, 1, 1, 0, 2.0, 1.0),
     ('treated', 35.0, 8.0, 1, 0, 0, 1, 0.0, 4.0),
     ('treated', 28.0, 11.0, 1, 0, 0, 0, 9.0, 3.0),
-    ('control', 33.0, 12.0, 0, 1, 1, 0, 2.0, 1.0),
+    ('control', 33.0, 5.0, 0, 1, 1, 0, 20.0, 1.0),
     ('comparison', 20.0, 9.0, 1, 0, 0, 1, 0.0, 0.0),
     ('comparison', 50.0, 14.0, 1, 0, 0, 1, 0.0, 0.0),
     ('comparison', 40.0, 12.0, 0, 1, 0, 0, 2.0, 1.0),
