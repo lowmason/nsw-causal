@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+from scipy.special import expit
 
 from nsw_causal import arms
 from nsw_causal.benchmarks import adjusted_benchmark, pseudo_treated_mean
@@ -24,8 +25,12 @@ def test_adjusted_benchmark_intercept_only_is_the_difference_in_means(data):
 
 def test_pseudo_treated_mean_balances_the_controls(data):
   _, bc, bk, _, _, yk = data
-  w = arms.a2_odds(bc, bk, yk).weights
-  assert w @ bk[:, 1:] == pytest.approx(bc[:, 1:].mean(0), abs=1e-6)  # logit score equations
+  fit = arms.a2_odds(bc, bk, yk)
+  p_c, p_k = expit(bc @ fit.info['beta']), expit(bk @ fit.info['beta'])
+  # the logit score equations give the sum identity exactly, intercept column included;
+  # the odds-weighted balance of the covariate means is only approximate under maximum likelihood
+  assert (1 - p_c) @ bc == pytest.approx(p_k @ bk, abs=1e-8)
+  assert fit.weights @ bk[:, 1:] == pytest.approx(bc[:, 1:].mean(0), abs=1e-2)
 
 
 def test_adjusted_benchmark_averages_the_control_regression_over_the_treated(data):
