@@ -172,6 +172,8 @@ def test_bracketing_wording_per_region(tmp_path, monkeypatch):
   flat = ' '.join(text.split())
   assert 'measure of Wang et al. (2023), who divide' in flat
   assert 'Wang et al. (2023) and Franklin et al. (2021), who divide' not in flat
+  assert 'On R and R_psid, A2 also conditions on 1974 earnings' in flat
+  assert 'On R_L and R_N, A2 conditions on re75 and the demographic terms only' in flat
 
 
 def test_every_heading_and_the_header_carry_exploratory(tmp_path, monkeypatch):
