@@ -166,7 +166,9 @@ def test_weighted_fit_has_the_frozen_name_info_keys_and_no_se(arm):
 @pytest.mark.parametrize('arm', ARMS)
 def test_unit_weights_equal_the_frozen_weights_and_info(arm):
   fit, want = weighted(arm, ones_t, ones_c), frozen(arm)
-  if want.weights is not None:
+  if want.weights is None:
+    assert fit.weights is None
+  else:
     np.testing.assert_allclose(fit.weights, want.weights, atol=1e-10)
   _assert_info_equal(fit.info, want.info, 1e-10)
 
