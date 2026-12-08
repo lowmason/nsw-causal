@@ -6,6 +6,7 @@ Synthetic arrays only, plus the committed results files. No outcome is loaded.
 
 import dataclasses
 import functools
+import hashlib
 import importlib.util
 import math
 import sys
@@ -831,3 +832,70 @@ def test_main_refuses_a_purpose_naming_the_controls(script, monkeypatch, tmp_pat
   with pytest.raises(AssertionError, match='names the controls'):
     script.main(script.Settings(10, 20, 2))
   assert calls == [] and not output.exists()
+
+
+def test_main_refuses_x64(script, monkeypatch, tmp_path):
+  output, calls = _main_setup(script, monkeypatch, tmp_path)
+  config = type('Config', (), {'jax_enable_x64': True})()
+  monkeypatch.setattr(script, 'jax', type('Jax', (), {'config': config})())
+  with pytest.raises(AssertionError, match='x64'):
+    script.main(script.Settings(10, 20, 2))
+  assert calls == [] and not output.exists()
+
+
+def test_load_outcomes_makes_the_two_pinned_loads(script, monkeypatch):
+  calls = []
+
+  def fake(samples, purpose, **kwargs):
+    calls.append((samples, purpose, kwargs))
+    return f'{samples[1]} frame'
+
+  monkeypatch.setattr(script, 'outcomes_thousands', fake)
+  assert script.load_outcomes() == {'cps': 'cps frame', 'psid': 'psid frame'}
+  assert calls == [
+    (('treated', 'cps'), script.PURPOSE, {}),
+    (('treated', 'psid'), script.PURPOSE, {}),
+  ]
+
+
+def test_region_data_checks_the_sizes_and_splits_the_basis(script, monkeypatch):
+  spec = script.REGIONS['R']
+  sizes = spec.sizes
+  groups = ['treated'] * sizes['treated'] + ['control'] * sizes['control']
+  groups += ['comparison'] * sizes['comparison']
+  n = len(groups)
+  rng = np.random.default_rng(3)
+  columns = {term: rng.normal(size=n) for term in ('age', 'educ', 'black', 'hisp', 'married')}
+  columns |= {term: rng.normal(size=n) for term in ('nodegree', 're74', 're75', 'u74', 'u75')}
+  frame = pl.DataFrame(columns | {'group': groups})
+  seen = []
+
+  def fake_frame(region_spec, root):
+    seen.append((region_spec.name, root))
+    return frame
+
+  monkeypatch.setattr(script, 'covariate_frame', fake_frame)
+  data = script.region_data('R')
+  assert seen == [('R', script.ROOT)]
+  basis = script.phi(frame, spec.phi_terms)
+  np.testing.assert_array_equal(data.phi_t, basis[: sizes['treated']])
+  np.testing.assert_array_equal(data.phi_c, basis[sizes['treated'] + sizes['control'] :])
+  monkeypatch.setattr(script, 'covariate_frame', lambda region_spec, root: frame.slice(1))
+  with pytest.raises(AssertionError, match='group sizes'):
+    script.region_data('R')
+
+
+def test_raw_digests_refuse_a_changed_file(script, tmp_path):
+  folder = tmp_path / nsw.RAW_DIR
+  folder.mkdir(parents=True)
+  (folder / 'a.txt').write_bytes(b'one')
+  (folder / 'b.txt').write_bytes(b'two')
+  digest = {
+    name: hashlib.sha256((folder / name).read_bytes()).hexdigest() for name in ('a.txt', 'b.txt')
+  }
+  (folder / 'SHA256SUMS').write_text(''.join(f'{d}  {name}\n' for name, d in digest.items()))
+  lines = script._raw_digests(tmp_path)
+  assert lines == [f'  - `{nsw.RAW_DIR / name}` `{d}`' for name, d in digest.items()]
+  (folder / 'b.txt').write_bytes(b'changed')
+  with pytest.raises(AssertionError, match='b.txt'):
+    script._raw_digests(tmp_path)
