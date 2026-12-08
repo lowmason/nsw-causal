@@ -410,6 +410,9 @@ def test_largest_point_gap():
   frozen = {'fingerprint': 9.0, 'a': 1.0, 'b': math.nan}
   frw = {'a': 1.0 + 3e-12, 'b': math.nan, 'linalg_a': 0.0}
   assert script.largest_point_gap(frw, frozen) == pytest.approx(3e-12, rel=1e-3)
+  two = script.largest_point_gap(frw | {'c': 2.0 - 5e-12}, frozen | {'c': 2.0})
+  assert two == pytest.approx(5e-12, rel=1e-3)
+  assert script.largest_point_gap({'a': 1.0}, {'a': 1.0}) == 0.0
 
 
 # Assert 2: replicates 0 to 9 of the frozen scheme at count weights.
@@ -1053,6 +1056,8 @@ def test_only_the_r_p_psid_table_has_a_verdict_column_and_it_is_withheld():
   assert 'withheld (R4)' in placebo
   assert not any(label in placebo for label in LABELS)
   assert 'withheld (R4)' in Section('R_P,psid', text).pretrend_row
+  assert script.R4_TEXT in text and 'R4: the PSID-1 placebo verdict stays withheld' in text
+  assert script.R4_TEXT not in script.region_section('R_P', POINT, frozen, frw)
   for region in ('R', 'R_psid', 'R_L', 'R_P'):
     assert 'withheld (R4)' not in ' '.join(script.table_header(region))
 
@@ -1388,6 +1393,16 @@ def test_prepare_runs_asserts_1_and_2_with_the_d8_rules(synthetic, monkeypatch):
     "R (assert 2): replicate 9: A3 dropped [] in the frozen fit and ['u75'] at count weights"
   ]
   assert prepared.dropped_equal == 9
+
+
+def test_prepare_runs_assert_2_on_r_p(r_p_frame):
+  # Assert 2 on R_P reads no outcome: `delta_p` and `exp_p` at the count weights of
+  # replicates 0 to 9, against `placebo_boot.parquet`.
+  prepared = script.prepare('R_P', r_p_frame, None)
+  assert prepared.faults == []
+  assert set(prepared.count_gaps) == {'delta_p', 'exp_p'}
+  assert max(prepared.count_gaps.values()) <= 1e-8
+  assert prepared.dropped_equal is None
 
 
 def test_prepare_on_a_region_without_a_count_check(synthetic):
