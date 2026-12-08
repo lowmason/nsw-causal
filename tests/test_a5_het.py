@@ -901,10 +901,12 @@ def test_raw_digests_refuse_a_changed_file(script, tmp_path):
     script._raw_digests(tmp_path)
 
 
-def test_render_states_no_verdict_and_labels_each_section(script):
-  runs = _runs(script)
+@pytest.mark.parametrize('het_mean', [5.9, 6.9])  # b̂ moves toward zero, or away as on R
+def test_render_states_no_verdict_and_labels_each_section(script, het_mean):
+  runs = _runs(script, het_mean=het_mean)
   text = script.render(runs, 'abc1234', [], written='2026-12-08')
   lines = text.splitlines()
+  assert ('toward zero' if het_mean < 6.36 else 'away from zero') in text
   # Each row through its closing ` |`: no verdict or reading cell follows the numbers.
   for region_runs in runs.values():
     for model, run in region_runs.items():
