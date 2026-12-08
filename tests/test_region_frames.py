@@ -249,3 +249,13 @@ def test_a_lalonde_file_of_the_wrong_shape_is_refused(tmp_path):
   _rewrite_lalonde(root, 'nsw_treated.txt', '\n'.join(text.splitlines()[:-1]) + '\n')
   with pytest.raises(ValueError, match='shape'):
     covariate_frame(REGIONS['R_L'], root=root)
+
+
+def test_a_lalonde_treated_file_without_treated_men_is_refused(tmp_path):
+  root = _copy_raw(tmp_path)
+  text = (root / 'data/raw/nsw_lalonde/nsw_treated.txt').read_text()
+  rows = ['0' + line.lstrip()[1:] for line in text.splitlines()]
+  assert len(rows) == 297
+  _rewrite_lalonde(root, 'nsw_treated.txt', '\n'.join(rows) + '\n')
+  with pytest.raises(ValueError, match='treated and the control'):
+    covariate_frame(REGIONS['R_L'], root=root)
