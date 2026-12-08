@@ -601,6 +601,9 @@ def test_render_reproduces_the_committed_sections():
   marks = ('## R13', '## R14', '## R15', '## R16', None)
   for start, stop in zip(marks[:-1], marks[1:], strict=True):
     assert _section(text, start, stop) == _section(committed, start, stop), start
+  # The header from the bootstrap bullet on depends only on N_BOOT, SEED and G10_LIMIT.
+  header = _section(text, '- Bootstrap:', '## Checks')
+  assert header == _section(committed, '- Bootstrap:', '## Checks')
   script.check_printed_identity({n: runs[n].point for n in script.R13_REGIONS}, text)
   _check_labels(text)
 
