@@ -104,3 +104,17 @@ def test_near_bound_mark_is_within_25_percent_of_the_deciding_bound():
   table = rules.score_table()
   near = table.filter(pl.col('near_two_tier')).get_column('row').to_list()
   assert near == [20]
+
+
+def test_bundles_hold_the_memo_rows():
+  assert [rows for _, rows in BUNDLES] == [
+    (1, 2, 3, 4, 5),
+    (8, 9, 10),
+    (12, 13),
+    (15, 16, 17, 18),
+    (22, 23, 24, 25, 26, 27, 28),
+    (29, 30, 31, 32, 33, 34),
+    (36, 37, 38, 39),
+    (40, 41),
+    (43, 44, 45, 46, 47, 48),
+  ]
