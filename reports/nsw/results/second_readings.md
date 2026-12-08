@@ -3,7 +3,7 @@
 Written by `scripts/nsw_second_readings.py`. Every number and label here is *exploratory*. It is
 logged in `DEVIATIONS.md` ("After G5") and changes no frozen verdict, region or result file.
 
-- Command: `uv run python scripts/nsw_second_readings.py`, run from git HEAD `96c345d48ffee5ebe792c59d20982e2741ffddb0`.
+- Command: `uv run python scripts/nsw_second_readings.py`, run from git HEAD `6bec57266c8e096d82186b5c557b0316d4f62dd8`.
 - Packages: numpy 2.5.5, polars 2.1.0, scipy 1.18.1.
 - No outcome load and no model fit. The readings use the stored replicates and the point values
   printed in `benchmark.md`, `psid.md`, `lalonde.md`, `dw_no74.md` and `pretrend.md`. The
@@ -21,16 +21,19 @@ logged in `DEVIATIONS.md` ("After G5") and changes no frozen verdict, region or 
   transfer. It is *confirm* against LaLonde (1986).
 - The sign-preserving margin is the size of the benchmark point estimate on the same region.
 - The standardized difference is the bias point over the standard deviation of its joint
-  replicates (ddof 1, finite draws only). It adapts the RCT-DUPLICATE measure of Wang et al. (2023)
-  and Franklin et al. (2021), who divide the difference of two independent estimates by the root
-  of their summed variances. Here the estimate and the benchmark share the treated men, so the
-  measure is an adaptation, not the authors' test. The effect-in-interval measure follows the same
-  two papers.
+  replicates (ddof 1, finite draws only). It adapts the RCT-DUPLICATE measure of Wang et al. (2023),
+  who divide the difference of two independent estimates by the root of their summed variances
+  and call it in agreement below 1.96. Here the estimate and the benchmark share the treated men,
+  so the measure is an adaptation, not the authors' test. The effect-in-interval measure
+  (estimate inside the other study's 95% interval) is named in Wang et al. (2023) and Franklin
+  et al. (2021).
 - The correspondence labels name Steiner and Wong's outcomes (*confirm*: Steiner and Wong (2018) was
   not read in full, so it is named here only as the source of the labels and is not support).
 - The bracketing reading is suggestive. Ding and Li (2019) give the bracketing result for
-  difference-in-differences and lagged-dependent-variable adjustment. A2 also conditions on 1974
-  earnings, so their conditions do not hold exactly, and the intervals overlap widely.
+  difference-in-differences and lagged-dependent-variable adjustment. On R and R_psid, A2 also
+  conditions on 1974 earnings, so their conditions do not hold exactly. On R_L and R_N, A2
+  conditions on re75 and the demographic terms only, and their conditions still do not hold
+  exactly. The intervals overlap widely.
 
 
 ## R5: correspondence labels (*exploratory*)
@@ -70,18 +73,18 @@ The R_P 90% interval is [-2,166, -687] dollars (*estimate*). A 90% interval that
 | region | frozen label | second reading |
 |---|---|---|
 | R_P | inconclusive | detected difference |
-| R_P,psid | withheld (G10); second reading not applied | withheld (G10); second reading not applied |
+| R_P,psid | withheld (G10) | withheld (G10); second reading not applied |
 
 ## R10: bracketing (*exploratory*)
 
 Suggestive only, as the header says. Estimates and benchmark are *estimate*s on one region each.
 
-| region | benchmark (\$) | A2 (\$) | A6 (\$) | benchmark between |
-|---|---|---|---|---|
-| R | 2,037 | 1,925 | 2,230 | yes |
-| R_psid | 128 | -848 | 395 | yes |
-| R_L | 1,004 | -421 | 566 | no |
-| R_N | 2,073 | 1,566 | 2,858 | yes |
+| region | benchmark (\$) | A2 (\$) | A6 (\$) | benchmark between | A2 conditioning |
+|---|---|---|---|---|---|
+| R | 2,037 | 1,925 | 2,230 | yes | A2 conditions on 1974 and 1975 earnings and the demographic terms |
+| R_psid | 128 | -848 | 395 | yes | A2 conditions on 1974 and 1975 earnings and the demographic terms |
+| R_L | 1,004 | -421 | 566 | no | A2 conditions on re75 and the demographic terms only |
+| R_N | 2,073 | 1,566 | 2,858 | yes | A2 conditions on re75 and the demographic terms only |
 
 ## R11: the pre-trend gate on A6 (*exploratory*)
 
