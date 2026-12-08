@@ -899,3 +899,41 @@ def test_raw_digests_refuse_a_changed_file(script, tmp_path):
   (folder / 'b.txt').write_bytes(b'changed')
   with pytest.raises(AssertionError, match='b.txt'):
     script._raw_digests(tmp_path)
+
+
+def test_render_states_no_verdict_and_labels_each_section(script):
+  runs = _runs(script)
+  text = script.render(runs, 'abc1234', [], written='2026-12-08')
+  lines = text.splitlines()
+  # Each row through its closing ` |`: no verdict or reading cell follows the numbers.
+  for region_runs in runs.values():
+    for model, run in region_runs.items():
+      name = script.MODEL_NAMES[model]
+      for quantity, draws in (('control mean', run.cm_draws), ('b̂', run.b_draws)):
+        summary = script.summarize(draws)
+        cells = ' | '.join(script.six(summary[key]) for key in script.SUMMARY_KEYS)
+        assert f'| {quantity} | {name} | {cells} |' in lines
+  # The *exploratory* label on each heading that holds new numbers.
+  for heading in (
+    '## R: control mean and b̂ (dollars of RE78), no verdict (*exploratory*)',
+    '## R_psid: control mean and b̂ (dollars of RE78), no verdict (*exploratory*)',
+    '## The retransformation check on R (*exploratory*)',
+  ):
+    assert heading in lines
+  # "verdict" and "threshold" appear only where the text says there is none; no margin, delta
+  # or verdict wording, and no unread lead (R3), appears anywhere.
+  flat = ' '.join(text.split())
+  allowed = (
+    'A5 gets **no verdict**',
+    'No frozen value, verdict, region file',
+    'no verdict (*exploratory*)',
+    '**No verdict.**',
+    'no threshold and no verdict',
+  )
+  for phrase in allowed:
+    assert phrase in flat
+    flat = flat.replace(phrase, '')
+  banned = ('verdict', 'threshold', 'δ', 'delta', 'within', '3,400', 'agrees', 'inconsistent')
+  banned += ('inconclusive', 'margin', 'Duan', 'Manning', 'Mullahy', 'smearing')
+  for word in banned:
+    assert word.lower() not in flat.lower(), word
