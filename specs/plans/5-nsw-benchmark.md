@@ -22,7 +22,7 @@
 - R4: the PSID-1 placebo stays withheld. R_P,psid is not used (D1).
 - Units: estimator code and parquets in \$1,000s, results files in dollars. δ = 3.4 (`verdicts.DELTA`), `readings.DELTA_NET` = 1.35 (*confirm*).
 - Bootstrap reused unchanged: `bootstrap.stratified_bootstrap`, 2,000 replicates, seed 20261209, groups `treated`, `control`, `comparison` from `realdata.bootstrap_groups`. Intervals and SD by `realdata.summarize_boot`. A failure is any of `sampledef.FAILURES` (it includes `LinAlgError`). G10: an estimate with more than 20 failed replicates gets no reading.
-- A5 seeds (freeze §6.2, line 254–255): Normal fit 20261210, its control mean 20261211; two-part fit 20261213, its control mean 20261214; NUTS 1000 warmup, 1000 samples, 4 chains, sequential. New seeds for the R17 check only: fit 20261215, control mean 20261216 (no existing use, checked by `grep -rn 2026121[56] src scripts notebooks`).
+- A5 seeds (freeze §6.2, line 254–255): Normal fit 20261210, its control mean 20261211; two-part fit 20261213, its control mean 20261214; NUTS 1000 warmup, 1000 samples, 4 chains, sequential. New seeds for the R17 check only: fit 20261215, control mean 20261216 (no existing use, checked by `grep -rn -E '2026121[56]' src scripts notebooks tests`).
 - Results headers stamp branch SHAs, so this branch merges with a merge commit, never a squash or a rebase (plan 4, Handoff).
 - Style: ruff, two-space indent, single quotes, line length 100, Polars method-style expressions.
 
