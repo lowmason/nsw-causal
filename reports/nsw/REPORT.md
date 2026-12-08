@@ -797,6 +797,8 @@ No frozen value changed after the tag. The freeze, the memo and the two region f
 
 After the G5 sign-off, three *exploratory* analyses were logged in a separate part of `DEVIATIONS.md`, "After G5": the omitted-variable-bias analysis with `re75` alone, LaLonde's full male sample, and the Dehejia–Wahba subsample without the 1974 terms. None changes a frozen value, a region file or a verdict above.
 
+Stage 2 added three more rows to "After G5" on 2026-12-07, so that part now has six rows (*exploratory*): the second readings R5–R7, R10 and R11 of the stored replicates for arms A2 and A6 on R, R_psid, R_L and R_N (no outcome load), the lower bound on confounding strength of De Bartolomeis et al. (2024), requirement R8, for arm A2 on R and R_psid (two outcome loads, `treated, cps` and `treated, psid`), and the 49 simulation prediction rows scored again under two rules, requirement R12 (no outcome load).
+
 ## Limitations
 
 **What the checks cannot establish (done-means 5).**
