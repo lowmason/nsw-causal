@@ -18,6 +18,7 @@ N_REPS = 50
 # The far case: ybar_c sits 1.3 below the Lambda = 1 control mean. The brief's 1.5 still rejects
 # at Lambda = 3 (T+ = -2.115), so the controller's ruling set the gap to 1.3 (bound 2.4238).
 FAR = -1.3
+NEAR = -0.3  # |T| at Lambda = 1 is about 0.95: nonzero, so the sign of T- shows, and accepted
 BAND = -0.55  # |T| at Lambda = 1 lies between z_.95 and z_.975 (about 1.74)
 HIGH = 1.5  # ybar_c far above the Lambda = 1 control mean: the T- side rejects
 Z_025 = float(scipy.stats.norm.ppf(0.025))  # z_{alpha/2} at alpha = .05, about -1.96
@@ -43,8 +44,8 @@ def make_case(
   return odds, y_c, ybar_c, reps, ybar_c_reps
 
 
-# The near case: ybar_c is the Lambda = 1 control mean.
-odds, y_c, ybar_c, reps, ybar_c_reps = make_case()
+# The near case: ybar_c sits 0.3 below the Lambda = 1 control mean.
+odds, y_c, ybar_c, reps, ybar_c_reps = make_case(NEAR)
 FAR_CASE = make_case(FAR)
 BAND_CASE = make_case(BAND)
 HIGH_CASE = make_case(HIGH)
