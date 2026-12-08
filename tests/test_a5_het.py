@@ -9,6 +9,7 @@ import functools
 import hashlib
 import importlib.util
 import math
+import os
 import sys
 from pathlib import Path
 from statistics import NormalDist
@@ -939,3 +940,193 @@ def test_render_states_no_verdict_and_labels_each_section(script, het_mean):
   banned += ('inconclusive', 'margin', 'Duan', 'Manning', 'Mullahy', 'smearing')
   for word in banned:
     assert word.lower() not in flat.lower(), word
+
+
+# The prior predictive gate of plan 5, D3 (`scripts/nsw_a5_het_prior.py`).
+
+PRIOR_SCRIPT = Path(__file__).resolve().parents[1] / 'scripts' / 'nsw_a5_het_prior.py'
+
+
+@functools.cache
+def _load_prior_script():
+  spec = importlib.util.spec_from_file_location('nsw_a5_het_prior', PRIOR_SCRIPT)
+  module = importlib.util.module_from_spec(spec)
+  sys.modules[spec.name] = module
+  spec.loader.exec_module(module)
+  return module
+
+
+@pytest.fixture
+def prior_script(monkeypatch):
+  def refuse(*args, **kwargs):
+    raise RuntimeError('a test tried to load outcomes or write the access log')
+
+  monkeypatch.setattr(nsw, 'load_outcomes', refuse)
+  monkeypatch.setattr(nsw, 'log_access', refuse)
+  return _load_prior_script()
+
+
+def test_prior_gate_settings_are_pinned(prior_script):
+  assert prior_script.SEEDS == (20261206, 1, 2, 3, 4)
+  assert prior_script.PINNED_SEED == 20261206
+  assert prior_script.N_DRAWS == 1000
+  assert prior_script.REGION == 'R'
+  assert prior_script.GATE == 'no heavier predictive tail than the frozen two-part prior'
+
+
+def test_prior_gate_passes_only_when_both_tails_are_no_higher(prior_script):
+  tail, passes = prior_script.Tail, prior_script.passes
+  frozen = tail(80.0, 500.0)
+  assert passes(frozen, tail(79.0, 400.0))
+  assert passes(frozen, tail(80.0, 500.0))  # equal is not heavier
+  assert not passes(frozen, tail(80.3, 400.0))  # heavier at the median draw only
+  assert not passes(frozen, tail(79.0, 501.0))  # heavier at the 95th-percentile draw only
+  assert not passes(frozen, tail(81.0, 600.0))
+
+
+def test_prior_gate_tail_is_each_draw_s_q99_at_two_draws(prior_script):
+  # 20 draws of 201 men: draw d holds d * (0, 0.005, ..., 1), so its 99th percentile is 0.99 d.
+  y = np.arange(1, 21, dtype=np.float64)[:, None] * np.linspace(0.0, 1.0, 201)[None, :]
+  tail = prior_script.tail(y)
+  assert tail.median == pytest.approx(0.99 * 10.5)  # the median of d = 1, ..., 20
+  assert tail.p95 == pytest.approx(0.99 * 19.05)  # linear: 95% of the way from d = 1 to d = 20
+
+
+def test_prior_gate_earnings_mask_zeros_and_keep_overflow_on_top(prior_script):
+  positive = np.array([[1.0, 0.0, 1.0, 0.0]], dtype=np.float32)
+  amount = np.array([[2.5, 7.0, np.inf, np.inf]], dtype=np.float32)
+  y = prior_script.earnings(positive, amount)
+  assert y.dtype == np.float64
+  assert y.tolist() == [[2.5, 0.0, prior_script.OVERFLOW, 0.0]]
+
+
+def test_prior_gate_formats_dollars(prior_script):
+  assert prior_script.dollars(79.9198627471923) == '\\$79,900'
+  assert prior_script.dollars(81.2666735839843) == '\\$81,300'
+  assert prior_script.dollars(412.51135919189176) == '\\$413,000'
+  assert prior_script.dollars(563.6802960205064) == '\\$564,000'
+  assert prior_script.gap(74.4905942535399, 74.78985374450667) == '\\$300'
+  assert prior_script.gap(81.2666735839843, 79.9198627471923) == '−\\$1,300'
+
+
+def _prior_rows(prior_script):
+  tail, row = prior_script.Tail, prior_script.SeedRow
+  return [
+    row(20261206, tail(81.0, 560.0), tail(80.0, 410.0)),
+    row(1, tail(76.0, 480.0), tail(75.0, 400.0)),
+    row(3, tail(74.49, 498.0), tail(74.79, 380.0)),
+    row(4, tail(78.0, 480.0), tail(77.0, 490.0)),
+  ]
+
+
+def test_prior_gate_reading_names_each_miss(prior_script):
+  assert prior_script.reading(_prior_rows(prior_script)) == (
+    'On R, the gate passes at the pinned seed 20261206. It passes at seed 1. At seed 3 it fails: '
+    'the unequal-variance tail is higher by \\$300 in the median draw. At seed 4 it fails: the '
+    'unequal-variance tail is higher by \\$10,000 in the 95th-percentile draw. (*estimate*s, '
+    '*exploratory*.)'
+  )
+
+
+def test_prior_gate_render_states_the_gate_and_the_priors(prior_script):
+  text = prior_script.render(_prior_rows(prior_script), 'abc1234', 15992, written='2026-12-08')
+  lines = text.splitlines()
+  assert lines[0].endswith('(after G5, *exploratory*)')
+  flat = ' '.join(text.split())
+  assert 'Run from git HEAD `abc1234`' in flat
+  assert 'Gate (plan 5, D3): "no heavier predictive tail than the frozen two-part prior"' in flat
+  assert 'Normal(log 0.4941, 0.5)' in flat and 'each slope ~ Normal(0, 0.05)' in flat
+  assert 'sigma HalfNormal(0.7326)' in flat
+  assert 'Seeds: 20261206, 1, 2, 3 and 4.' in flat
+  assert 'its 15,992 retained comparison men' in flat
+  assert (
+    '| 3 | \\$74,500 | \\$74,800 | \\$300 | \\$498,000 | \\$380,000 | −\\$118,000 | fails |'
+    in lines
+  )
+  assert prior_script.reading(_prior_rows(prior_script)) in lines
+
+
+def test_prior_gate_refuses_a_frame_with_re78(prior_script, monkeypatch):
+  frame = pl.DataFrame({'group': ['comparison'], 're78': [1.0]})
+  monkeypatch.setattr(prior_script, 'covariate_frame', lambda spec, root: frame)
+  with pytest.raises(AssertionError, match='re78'):
+    prior_script.comparison_basis()
+
+
+def _prior_main_setup(prior_script, monkeypatch, tmp_path, *, log_grows=False):
+  log = tmp_path / nsw.ACCESS_LOG
+  log.parent.mkdir(parents=True)
+  log.write_text('| header |\n')
+  output = tmp_path / 'a5_het_prior.md'
+  calls = []
+
+  def basis():
+    calls.append('basis')
+    return np.zeros((7, 3))
+
+  def rows(phi_c):
+    if log_grows:
+      log.write_text('| header |\n| a load |\n')
+    return _prior_rows(prior_script)
+
+  monkeypatch.setattr(prior_script, 'ROOT', tmp_path)
+  monkeypatch.setattr(prior_script, 'OUTPUT', output)
+  monkeypatch.setattr(prior_script, 'comparison_basis', basis)
+  monkeypatch.setattr(prior_script, 'gate_rows', rows)
+  monkeypatch.setattr(prior_script, '_git', lambda *args: 'abc1234')
+  return output, calls
+
+
+def test_prior_gate_main_writes_after_its_checks(prior_script, monkeypatch, tmp_path):
+  output, calls = _prior_main_setup(prior_script, monkeypatch, tmp_path)
+  prior_script.main()
+  assert calls == ['basis']
+  assert '| 20261206 (pinned) |' in output.read_text()
+
+
+def test_prior_gate_main_refuses_a_changed_access_log(prior_script, monkeypatch, tmp_path):
+  output, _ = _prior_main_setup(prior_script, monkeypatch, tmp_path, log_grows=True)
+  with pytest.raises(AssertionError, match='reads no outcome'):
+    prior_script.main()
+  assert not output.exists()
+
+
+def test_prior_gate_main_refuses_x64(prior_script, monkeypatch, tmp_path):
+  output, calls = _prior_main_setup(prior_script, monkeypatch, tmp_path)
+  config = type('Config', (), {'jax_enable_x64': True})()
+  monkeypatch.setattr(prior_script, 'jax', type('Jax', (), {'config': config})())
+  with pytest.raises(AssertionError, match='x64'):
+    prior_script.main()
+  assert calls == [] and not output.exists()
+
+
+_REAL_LOADTXT = np.loadtxt  # bound at import, before the conftest guard replaces it
+
+
+def _covariate_loadtxt(fname, *args, **kwargs):
+  """As in test_region_frames: a real raw file is read only through `usecols` without re78."""
+  real_raw = nsw.REPO_ROOT / nsw.RAW_DIR
+  if isinstance(fname, str | os.PathLike) and Path(fname).resolve().is_relative_to(real_raw):
+    usecols = kwargs.get('usecols')
+    if usecols is None or 9 in list(usecols) or -1 in list(usecols):
+      raise RuntimeError(f'a test tried to read the outcome column of {Path(fname).name}')
+  return _REAL_LOADTXT(fname, *args, **kwargs)
+
+
+def test_prior_gate_reproduces_the_quoted_figures(prior_script, monkeypatch):
+  # Covariates only: the real raw files are read through usecols that leave out re78 (column 9).
+  monkeypatch.setattr(np, 'loadtxt', _covariate_loadtxt)
+  # The figures of plan 5 D3, `a5_both.md`, REPORT.md and DEVIATIONS.md were drawn with x64 off.
+  assert not jax.config.jax_enable_x64
+  rows = prior_script.gate_rows(prior_script.comparison_basis())
+  lines = prior_script.table_rows(rows)
+  assert lines[0].startswith(
+    '| 20261206 (pinned) | \\$81,300 | \\$79,900 | −\\$1,300 | \\$564,000 | \\$413,000 |'
+  )
+  assert [row.seed for row in rows] == [20261206, 1, 2, 3, 4]
+  assert [prior_script.passes(row.frozen, row.het) for row in rows] == [1, 1, 1, 0, 1]
+  assert prior_script.gap(rows[3].frozen.median, rows[3].het.median) == '\\$300'
+  assert rows[3].het.p95 <= rows[3].frozen.p95  # seed 3 misses at the median draw only
+  committed = (RESULTS / 'a5_het_prior.md').read_text().splitlines()
+  assert [line for line in committed if line.startswith(('| 2', '| 1', '| 3', '| 4'))] == lines
+  assert prior_script.reading(rows) in committed
