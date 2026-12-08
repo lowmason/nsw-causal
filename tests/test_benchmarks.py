@@ -52,6 +52,15 @@ def test_adjusted_benchmark_raises_on_collinear_control_columns(data):
     adjusted_benchmark(collinear_t, collinear_c, yt, yc)
 
 
+def test_adjusted_benchmark_raises_on_a_column_absent_among_the_controls(data):
+  # a dummy that no drawn control has: its column is all zero among the controls
+  bt, bc, _, yt, yc, _ = data
+  dummy_t = np.column_stack([bt, (bt[:, 1] > 0).astype(np.float64)])
+  dummy_c = np.column_stack([bc, np.zeros(bc.shape[0])])
+  with pytest.raises(np.linalg.LinAlgError):
+    adjusted_benchmark(dummy_t, dummy_c, yt, yc)
+
+
 def test_pseudo_treated_mean_is_the_a2_mean_with_the_controls_as_treated(data):
   _, bc, bk, _, _, yk = data
   w = arms.a2_odds(bc, bk, yk).weights

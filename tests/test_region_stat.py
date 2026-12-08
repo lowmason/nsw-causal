@@ -5,7 +5,7 @@ import math
 import numpy as np
 import pytest
 
-from nsw_causal import benchmarks, dr, realdata, sampledef
+from nsw_causal import arms, benchmarks, dr, realdata, sampledef
 from nsw_causal.benchmarks import adjusted_benchmark, pseudo_treated_mean
 from nsw_causal.dr import a6_dr
 from nsw_causal.region_stat import region_stat
@@ -74,6 +74,39 @@ def test_stat_counts_a_singular_control_fit(data):
     {'treated': t, 'control': np.repeat(c[:1], 50), 'comparison': k}
   )
   assert out['fail_or'] == 1.0 and math.isnan(out['bench_or']) and out['fail_A2'] == 0.0
+
+
+def test_stat_reproduces_a2_a6_stat_with_a_narrower_phi_d_on_a_resampled_draw(data):
+  # a bootstrap draw repeats men, and phi_D differs from phi in the real regions
+  basis, re75, y, groups = data
+  basis_d = basis[:, :2]
+  rng = np.random.default_rng(1)
+  draw = {g: rng.choice(rows, size=rows.size, replace=True) for g, rows in groups.items()}
+  new = region_stat(basis, basis_d, y, re75)(draw)
+  old = sampledef.a2_a6_stat(basis, basis_d, y, re75)(draw)
+  assert {k: new[k] for k in old} == old
+
+
+def test_a_failed_a2_fit_leaves_the_new_fits_untouched(monkeypatch, data):
+  # only the frozen A2 call, on the treated rows of the full basis, fails
+  basis, re75, y, groups = data
+  basis_d = basis[:, :2]
+  n_t = groups['treated'].size
+  real_a2_odds = arms.a2_odds
+
+  def fail_on_a2(phi_t, phi_c, y_c):
+    if phi_t.shape == (n_t, basis.shape[1]):
+      raise np.linalg.LinAlgError('singular')
+    return real_a2_odds(phi_t, phi_c, y_c)
+
+  before = region_stat(basis, basis_d, y, re75)(groups)
+  monkeypatch.setattr(arms, 'a2_odds', fail_on_a2)
+  out = region_stat(basis, basis_d, y, re75)(groups)
+  assert out['fail_A2'] == 1.0
+  assert all(math.isnan(out[key]) for key in ('cm_A2', 'gap_pt', 'b_or_A2'))
+  untouched = ('cm_pt', 'b_pt', 'fail_pt', 'bench_or', 'b_or_A6', 'fail_or', 'cm_A6DR', 'b_A6DR')
+  assert {key: out[key] for key in untouched} == {key: before[key] for key in untouched}
+  assert out['fail_pt'] == out['fail_or'] == out['fail_A6DR'] == 0.0
 
 
 def test_stat_keys_are_the_old_keys_plus_the_new(data):
