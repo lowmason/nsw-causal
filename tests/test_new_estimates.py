@@ -204,7 +204,12 @@ def test_pretrend_transcription():
 # dr_readings on synthetic draws ($1,000s).
 
 
-def _synthetic(n_failed: int = 0, b_center: float = 0.0, att_point: float | None = None):
+def _synthetic(
+  n_failed: int = 0,
+  b_center: float = 0.0,
+  att_point: float | None = None,
+  bench_point: float = 2.0,
+):
   """2,000 draws: bench ~ N(2, 0.5), b_A6DR ~ N(b_center, 0.3), and b_A6 far away at 10."""
   rng = np.random.default_rng(7)
   bench = rng.normal(2.0, 0.5, 2000)
@@ -222,7 +227,7 @@ def _synthetic(n_failed: int = 0, b_center: float = 0.0, att_point: float | None
     }
   )
   point = {
-    'bench': 2.0,
+    'bench': bench_point,
     'att_A6DR': 2.0 + b_center if att_point is None else att_point,
     'b_A6DR': b_center,
     'att_A6': 12.0,
@@ -270,6 +275,17 @@ def test_dr_readings_margins():
   # The sign margin is the benchmark point, 2.0: the interval's upper end passes it.
   assert out['verdict_sign'] == 'inconsistent'
   assert out['std_diff_agrees'] is False
+
+
+def test_dr_readings_sign_margin_is_the_benchmark_point():
+  # b_A6DR ~ N(3, 0.3): its 90% interval, about [2.5, 3.5], is inside 5 but not inside 3.4,
+  # 1.35 or the b_A6DR point 3. So only a margin of 5, the benchmark point, gives "agrees".
+  summary, draws = _synthetic(b_center=3.0, bench_point=-5.0)
+  out = script.dr_readings('R', summary, draws)
+  assert out['delta_sign'] == pytest.approx(5.0)
+  assert out['verdict'] == 'inconsistent'
+  assert out['verdict_net'] == 'inconsistent'
+  assert out['verdict_sign'] == 'inconsistent, agrees within delta'
 
 
 def test_dr_readings_effect_in_ci_uses_the_benchmark_95_interval():
@@ -514,6 +530,33 @@ def test_dr_zero_gap_is_zero_on_a_synthetic_frame():
   point = script.make_stat('R', frame, y)(groups)
   assert script.dr_zero_gap('R', frame, y, point) <= 1e-12
   assert script.dr_zero_gap('R', frame, y, point | {'b_A6': point['b_A6'] + 1e-9}) > 1e-12
+
+
+def _section(text: str, start: str, stop: str | None) -> str:
+  body = text.split(start, 1)[1]
+  return body if stop is None else body.split(stop, 1)[0]
+
+
+def test_render_reproduces_the_committed_sections():
+  # The sections that depend only on the stored points and replicates (and the R14 table that
+  # comes before bench_adj) are rendered again from the parquets and compared with the file.
+  runs = {
+    name: script.Run(script.load_point(name), script.load_new(name), 0.0, 0.0, 0.0, 0.0)
+    for name in REGIONS
+  }
+  for name in script.BENCH_ADJ_REGIONS:
+    runs[name].bench_adj = 0.0
+    runs[name].bench_adj_summary = summarize_boot(
+      {'bench_adj': 0.0}, script.load_stored(name), ['bench_adj']
+    )
+  text = script.render(runs, 'HEAD', ['| row |'] * 3)
+  committed = _results_text()
+  marks = ('## R13', '## R14', '`bench_or` beside `bench_adj`', '## R15', '## R16', None)
+  for start, stop in zip(marks[:-1], marks[1:], strict=True):
+    if start == '`bench_or` beside `bench_adj`':
+      continue
+    assert _section(text, start, stop) == _section(committed, start, stop), start
+  script.check_printed_identity({n: runs[n].point for n in script.R13_REGIONS}, text)
 
 
 # The committed results file.
