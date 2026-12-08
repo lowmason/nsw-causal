@@ -1,5 +1,7 @@
 # Stage 2: Second Readings Implementation Plan
 
+**Status: COMPLETE (2026-12-07)** — executed via subagent-driven-development; deferred items in specs/deferred_items.md
+
 > **For agentic workers:** REQUIRED SUB-SKILL: implement this plan task-by-task via subagent-driven-development (the default) — or executing-plans when your human partner chose inline execution at the handoff. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 > Roadmap: specs/nsw-benchmark-roadmap.md, Stage 2 — on plan completion, tick the
@@ -63,15 +65,20 @@ The works and the facts each must supply:
 | De Bartolomeis, P., Abad, J., Donhauser, K., and Yang, F. Hidden yet quantifiable: a lower bound for confounding strength using randomized trials (arXiv 2312.03871; AISTATS 2024). | Algorithm 1, the bound Γ̂_LB (equation 2), Assumptions 2.1–2.3, Propositions 3.1 and 3.2. |
 | LaLonde (1986), note 6 (existing entry, line 27). | Whether the \$2,700 net-of-transfer cost can be checked against the original. If not, it stays *confirm*. |
 
-- [ ] **Step 1: Resolve each citation.** Check each DOI or arXiv id with OpenAlex or Crossref, and confirm title, authors, year, volume and pages.
-- [ ] **Step 2: Read each work in full** (arXiv full text, publisher PDF, or a legal open copy). Record the facts in the table above with page or section locators.
-- [ ] **Step 3: Write the entries.** A work read in full gets an entry with no *confirm*. A work that cannot be read in full gets an entry marked *confirm* that says what was read. Tasks 3 and 7 then name it only beside *confirm*, never as support. List each such work in the task report: it becomes a deferred item for Stage 7.
-- [ ] **Step 4: Commit**
+- [x] **Step 1: Resolve each citation.** Check each DOI or arXiv id with OpenAlex or Crossref, and confirm title, authors, year, volume and pages.
+- [x] **Step 2: Read each work in full** (arXiv full text, publisher PDF, or a legal open copy). Record the facts in the table above with page or section locators.
+- [x] **Step 3: Write the entries.** A work read in full gets an entry with no *confirm*. A work that cannot be read in full gets an entry marked *confirm* that says what was read. Tasks 3 and 7 then name it only beside *confirm*, never as support. List each such work in the task report: it becomes a deferred item for Stage 7.
+
+> Deviation: three works stay *confirm*: Steiner and Wong (2018), read at abstract level only, LaLonde (1986) note 6 with its \$2,700, and the JAMA correction to Wang et al. (2023). Franklin et al. (2020), the first source of the agreement measures, is unread, so the report cites Wang et al. (2023) for the formula and 1.96. → item: 4-nsw-benchmark — 2026-12-07
+
+- [x] **Step 4: Commit**
 
 ```bash
 git add specs/nsw-refrences.md
 git commit -m "docs(refs): add the sources of the second readings"
 ```
+
+> Deviation: a review fix round added a second commit, c45c78c. It adds the read date, the sign of z_{α/2} (about −1.96) in the De Bartolomeis entry, and the JAMA correction to the Wang entry.
 
 ### Task 2: Reading rules (R5, R6, R7, R10, R11)
 
@@ -96,7 +103,7 @@ git commit -m "docs(refs): add the sources of the second readings"
   - `NOT_SUPPORTED: str = 'not supported by the pre-trend'`, `SUPPORTED: str = 'pre-trend interval contains zero'`, `NO_PRETREND: str = 'no pre-trend contrast'`.
   - `pretrend_gate(pretrend_ci90: tuple[float, float] | None) -> str`: `NO_PRETREND` for None, `NOT_SUPPORTED` when the interval excludes zero, else `SUPPORTED`.
 
-- [ ] **Step 1: Write the failing tests.** Each rule gets the four hand-made cases of the Verification section: inside the margin, excludes zero, both, neither.
+- [x] **Step 1: Write the failing tests.** Each rule gets the four hand-made cases of the Verification section: inside the margin, excludes zero, both, neither.
 
 ```python
 def test_margin_readings_four_cases():
@@ -149,10 +156,10 @@ def test_pretrend_gate():
   assert pretrend_gate(None) == NO_PRETREND
 ```
 
-- [ ] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_readings.py -v`. Expected: FAIL with `ModuleNotFoundError: nsw_causal.readings`.
-- [ ] **Step 3: Implement the interfaces above** in `src/nsw_causal/readings.py`. The module docstring states that every rule is a second reading beside a frozen label, and that the standardized difference is an adaptation (the bias and the benchmark share the treated men).
-- [ ] **Step 4: Run the tests to see them pass.** Run: `uv run pytest tests/test_readings.py -v && uv run ruff check src tests && uv run ruff format --check .`. Expected: all PASS, no ruff findings.
-- [ ] **Step 5: Commit**
+- [x] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_readings.py -v`. Expected: FAIL with `ModuleNotFoundError: nsw_causal.readings`.
+- [x] **Step 3: Implement the interfaces above** in `src/nsw_causal/readings.py`. The module docstring states that every rule is a second reading beside a frozen label, and that the standardized difference is an adaptation (the bias and the benchmark share the treated men).
+- [x] **Step 4: Run the tests to see them pass.** Run: `uv run pytest tests/test_readings.py -v && uv run ruff check src tests && uv run ruff format --check .`. Expected: all PASS, no ruff findings.
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/nsw_causal/readings.py tests/test_readings.py
@@ -184,7 +191,7 @@ git commit -m "feat(readings): add the second-reading rules"
 - Produces: `region_readings(region: str, points: Points, draws: pl.DataFrame) -> pl.DataFrame`, with columns `arm`, `frozen`, `correspondence`, `verdict_net`, `delta_sign`, `verdict_sign`, `effect_in_ci`, `std_diff`, `n_used`, `std_diff_agrees`, `pretrend`. Verdict columns hold the joined string, never a tuple. One row per arm (A2, A6): the frozen verdict at δ, its correspondence label, the verdicts at `DELTA_NET` and at `sign_preserving_delta(bench)`, `effect_in_ci(att, bench 95% interval)`, the standardized difference with `n_used`, `std_diff_agrees`, and for A6 the `pretrend_gate` with `pretrend_failed` beside it. A count above 20 prints `44 of 2,000 failed; G10 limit 20` beside the gate. Intervals come from `summarize_boot` on the `b_<arm>` and `bench` columns.
 - Produces: `bracketing_rows() -> pl.DataFrame` (one row per region: bench, att_A2, att_A6, `brackets`) and `placebo_rows(cps_draws: pl.DataFrame) -> pl.DataFrame` (columns `region`, `frozen`, `second`): R_P gets the frozen label `inconclusive` and `placebo_second_reading` of the 90% interval of `placebo_boot.parquet` column `delta_p`. R_P,psid gets `withheld (G10); second reading not applied`, with no rule called.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```python
 def test_frozen_verdicts_reproduce():
@@ -219,12 +226,16 @@ def test_placebo_interval_matches_record():
   assert (lo, hi) == pytest.approx((-2.16622, -0.686959), abs=5e-6)
 ```
 
-- [ ] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_second_readings.py -v`. Expected: FAIL (the script does not exist).
-- [ ] **Step 3: Add the DEVIATIONS row and commit it before any reading runs.** Date 2026-12-07 (or the day of the run). Change: second readings R5–R7, R10 and R11 of the stored replicates for A2 and A6 on R, R_psid, R_L and R_N (D1), with the readings of `specs/nsw-benchmark.md` and no outcome load. The R7 reading is not applied to the withheld PSID-1 placebo (D4). Files: the script and `results/second_readings.md`. Timing: after G5, all outcomes open. Reason: requirements 5–7, 10 and 11. Label: *exploratory*. Commit: `docs(deviations): log the second readings before they run`.
-- [ ] **Step 4: Implement the interfaces above** in `scripts/nsw_second_readings.py`. `main()` writes `second_readings.md`: a header (command, git SHA, packages, the parquet SHA-256 digests, *exploratory*), then one table per reading: correspondence (R5); the three margins and the two RCT-DUPLICATE measures, beside the frozen verdict (R6); the placebo (R7); bracketing (R10); the pre-trend gate (R11). Dollars in the printed tables. The header says that the standardized difference is an adaptation, that \$1,350 is *confirm* (Task 1 outcome), and that the readings need no model fit. It cites only the works that Task 1 recorded as read.
-- [ ] **Step 5: Run the tests and the script.** Run: `uv run pytest tests/test_second_readings.py -v && uv run python scripts/nsw_second_readings.py`. Expected: PASS. The file is written, and `git status` shows no other changed file under `reports/` or `data/`.
-- [ ] **Step 6: Check the expected readings by eye.** These are expectations, not asserts. R_L A2 at the sign-preserving margin: `inconsistent`. The R_P placebo: `detected difference`. R_psid A6: `not supported by the pre-trend`. Any other outcome is reported, not tuned.
-- [ ] **Step 7: Commit**
+- [x] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_second_readings.py -v`. Expected: FAIL (the script does not exist).
+- [x] **Step 3: Add the DEVIATIONS row and commit it before any reading runs.** Date 2026-12-07 (or the day of the run). Change: second readings R5–R7, R10 and R11 of the stored replicates for A2 and A6 on R, R_psid, R_L and R_N (D1), with the readings of `specs/nsw-benchmark.md` and no outcome load. The R7 reading is not applied to the withheld PSID-1 placebo (D4). Files: the script and `results/second_readings.md`. Timing: after G5, all outcomes open. Reason: requirements 5–7, 10 and 11. Label: *exploratory*. Commit: `docs(deviations): log the second readings before they run`.
+- [x] **Step 4: Implement the interfaces above** in `scripts/nsw_second_readings.py`. `main()` writes `second_readings.md`: a header (command, git SHA, packages, the parquet SHA-256 digests, *exploratory*), then one table per reading: correspondence (R5); the three margins and the two RCT-DUPLICATE measures, beside the frozen verdict (R6); the placebo (R7); bracketing (R10); the pre-trend gate (R11). Dollars in the printed tables. The header says that the standardized difference is an adaptation, that \$1,350 is *confirm* (Task 1 outcome), and that the readings need no model fit. It cites only the works that Task 1 recorded as read.
+
+> Deviation: the R10 caveat changed twice. Review fix rounds first split it by region (ledger ruling, Task 3). After the sign-off, Lowell's reword set "conditions not checked" on all four regions. Its DEVIATIONS row came first (37292d7), then the script and test (3b70445) and the regenerated file (5401094).
+- [x] **Step 5: Run the tests and the script.** Run: `uv run pytest tests/test_second_readings.py -v && uv run python scripts/nsw_second_readings.py`. Expected: PASS. The file is written, and `git status` shows no other changed file under `reports/` or `data/`.
+- [x] **Step 6: Check the expected readings by eye.** These are expectations, not asserts. R_L A2 at the sign-preserving margin: `inconsistent`. The R_P placebo: `detected difference`. R_psid A6: `not supported by the pre-trend`. Any other outcome is reported, not tuned.
+
+> Deviation: none in the readings. All three matched: R_L A2 `inconsistent`, the R_P placebo `detected difference`, and R_psid A6 `not supported by the pre-trend` (44 of 2,000 failed, G10 limit 20).
+- [x] **Step 7: Commit**
 
 ```bash
 git add scripts/nsw_second_readings.py tests/test_second_readings.py reports/nsw/results/second_readings.md
@@ -247,7 +258,7 @@ git commit -m "feat(readings): write the second readings of the stored replicate
 
 The test (D2). The bias is b = ATT − benchmark. The treated mean cancels, so the bias bounds at Λ are b⁻ = ȳ_c − ν⁺ and b⁺ = ȳ_c − ν⁻. Here ν± = `msm_bounds(odds, y_c, lam)` on the full groups, and ȳ_c is the retained control mean. In each kept replicate, b±_b = ȳ_c,b − ν∓_b, with ȳ_c,b from `ybar_c_reps`. sd± = the SD (ddof 1) of b±_b. T⁺ = b⁺ / sd⁺ and T⁻ = −b⁻ / sd⁻. Reject when min(T⁺, T⁻) < `norm.ppf(alpha / 2)` (Algorithm 1, step 5). The bound is the smallest Λ that is not rejected (equation 2). At Λ = 1, T⁺ = −T⁻ = b̂ / sd, so the bound is 1 exactly when |b̂| / sd ≤ 1.96: the R6 standardized-difference check.
 
-- [ ] **Step 1: Write the failing tests.** Fixture: `rng = np.random.default_rng(0)`; 200 comparison men with `odds = rng.uniform(0.5, 2.0, 200)` and `y_c = rng.normal(5.0, 1.0, 200)`; `reps` built by resampling those men 50 times (`MsmReplicates(odds=[...], y=[...], ybar_t=np.zeros(50))`); `ybar_c_reps = rng.normal(ybar_c, 0.3, 50)`. The "far" case sets `ybar_c` to the Λ = 1 control mean minus 1.5.
+- [x] **Step 1: Write the failing tests.** Fixture: `rng = np.random.default_rng(0)`; 200 comparison men with `odds = rng.uniform(0.5, 2.0, 200)` and `y_c = rng.normal(5.0, 1.0, 200)`; `reps` built by resampling those men 50 times (`MsmReplicates(odds=[...], y=[...], ybar_t=np.zeros(50))`); `ybar_c_reps = rng.normal(ybar_c, 0.3, 50)`. The "far" case sets `ybar_c` to the Λ = 1 control mean minus 1.5.
 
 ```python
 def test_lambda_one_is_the_standardized_difference():
@@ -280,10 +291,14 @@ def test_support_inclusion_flags_missing_pattern_and_refuses_outcome():
     support_inclusion(frame.with_columns(pl.lit(0.0).alias('re78')))
 ```
 
-- [ ] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_lower_bound.py -v`. Expected: FAIL with `ModuleNotFoundError`.
-- [ ] **Step 3: Implement the interfaces above.** The docstring names the adaptations: the ATT on the region, where the paper has an ATE over the trial population; parametric MSM bounds from A2 odds, where the paper uses B-Learner, DVDS or QB; and the joint-replicate SD, where the paper uses the independent-sample formula. `bound_test` raises `ValueError` when `len(ybar_c_reps) != len(reps.odds)` or an SD is 0.
-- [ ] **Step 4: Run the tests to see them pass.** Run: `uv run pytest tests/test_lower_bound.py -v && uv run ruff check src tests`. Expected: PASS.
-- [ ] **Step 5: Commit**
+> Deviation: the far gap is 1.3, not 1.5. With 1.5, T⁺ = −2.115 at Λ = 3, so the plan's own assertion cannot hold (ledger ruling). Every assertion line is unchanged, and the gap 1.3 gives a bound of 2.4238. A review fix round moved the near case to `NEAR = -0.3`, so the Λ = 1 test sees the sign of T⁻.
+
+- [x] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_lower_bound.py -v`. Expected: FAIL with `ModuleNotFoundError`.
+- [x] **Step 3: Implement the interfaces above.** The docstring names the adaptations: the ATT on the region, where the paper has an ATE over the trial population; parametric MSM bounds from A2 odds, where the paper uses B-Learner, DVDS or QB; and the joint-replicate SD, where the paper uses the independent-sample formula. `bound_test` raises `ValueError` when `len(ybar_c_reps) != len(reps.odds)` or an SD is 0.
+
+> Deviation: more `ValueError` guards. `bound_test` also refuses fewer than `sensitivity.MIN_REPLICATES` kept replicates and a non-finite control mean, and `support_inclusion` refuses an empty treated or comparison group. The pattern rows of `support_inclusion` also carry `inside` (`n_comparison > 0`). A ruling left a test that is not monotone between grid points to the Task 5 grid assert. → item: 4-nsw-benchmark — 2026-12-07
+- [x] **Step 4: Run the tests to see them pass.** Run: `uv run pytest tests/test_lower_bound.py -v && uv run ruff check src tests`. Expected: PASS.
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/nsw_causal/lower_bound.py tests/test_lower_bound.py
@@ -306,8 +321,8 @@ git commit -m "feat(lower_bound): add the joint-replicate confounding lower boun
 | CPS-SSA-1 | `region_cps.parquet` (`ced6a3e2c43056d3b569d567256eece9fcbdec451c226f54aa399c027d8541a8`) | `boot_r_cps_step6.parquet` | \$4,871.65 (`benchmark.md:26`) | \$4,983.53 (`sensitivity.md:90`) | 1.0752 / 1.0225 |
 | PSID-1 | `region_psid.parquet` (`cfb70c1b6f93af014ce5698d50413c26ffc8c69beda360761eeef00f58f086be`) | `boot_r_psid.parquet` | \$5,866.21 (`psid.md:185`) | \$6,842.29 (`psid.md:306`) | 1.0000 / 1.1738 |
 
-- [ ] **Step 1: Add the DEVIATIONS row and commit it before the run.** Change: the De Bartolomeis lower bound (D2) on R and R_psid. Two outcome loads, `treated, cps` and `treated, psid`, which repeat the frozen A2 refit per replicate with seed 20261209 (D3). The control mean per replicate comes from the stored step files, so no control outcome is loaded. Files, timing (after G5), reason (requirement 8), label *exploratory*. Commit: `docs(deviations): log the R8 lower bound before its outcome loads`.
-- [ ] **Step 2: Implement `scripts/nsw_lower_bound.py`.** For each sample: check the raw-file digests against `SHA256SUMS`, load the region by its digest, record the `ACCESS_LOG.md` bytes, call `load_outcomes(('treated', sample), 'After G5 R8 lower bound <sample>')`, and run `collect_replicates(frame, y, 20261209, 2000)`. Before `load_outcomes`, it runs `support_inclusion(frame)` (covariates only) and keeps the result as a diagnostic (D6): the number of treated men in a pattern with no comparison man or outside a comparison range, with the failing patterns and ranges. It does not stop on a failure. A preview showed that both samples fail: treated `re74` above the comparison maximum on R; 2 empty treated patterns and a treated `age` of 17 against 18 on R_psid. After the refits it asserts, before anything is written:
+- [x] **Step 1: Add the DEVIATIONS row and commit it before the run.** Change: the De Bartolomeis lower bound (D2) on R and R_psid. Two outcome loads, `treated, cps` and `treated, psid`, which repeat the frozen A2 refit per replicate with seed 20261209 (D3). The control mean per replicate comes from the stored step files, so no control outcome is loaded. Files, timing (after G5), reason (requirement 8), label *exploratory*. Commit: `docs(deviations): log the R8 lower bound before its outcome loads`.
+- [x] **Step 2: Implement `scripts/nsw_lower_bound.py`.** For each sample: check the raw-file digests against `SHA256SUMS`, load the region by its digest, record the `ACCESS_LOG.md` bytes, call `load_outcomes(('treated', sample), 'After G5 R8 lower bound <sample>')`, and run `collect_replicates(frame, y, 20261209, 2000)`. Before `load_outcomes`, it runs `support_inclusion(frame)` (covariates only) and keeps the result as a diagnostic (D6): the number of treated men in a pattern with no comparison man or outside a comparison range, with the failing patterns and ranges. It does not stop on a failure. A preview showed that both samples fail: treated `re74` above the comparison maximum on R; 2 empty treated patterns and a treated `age` of 17 against 18 on R_psid. After the refits it asserts, before anything is written:
   1. `kept_reps(reps)` equals the step file's reps with `fail_A2 == 0`.
   2. On those reps, `ybar_t` and the Λ = 1 control mean (`msm_bounds(o, y, 1)[0]`) equal the step file's `ybar_t` and `cm_A2` within 1e-10.
   3. The full-group A2 control mean and ȳ_c match the table above at printed precision. The point b at Λ = 1 matches `b_A2` (−\$111.874, −\$976.08).
@@ -315,9 +330,15 @@ git commit -m "feat(lower_bound): add the joint-replicate confounding lower boun
   5. `reject` along `GRID` never turns from False back to True (Review Focus 4). If it does, stop and report.
   6. The old access log is a byte prefix of the new one, with exactly one `granted` row added per load.
   7. Every `data/processed/nsw/*.parquet` has the same SHA-256 after the run as before.
-- [ ] **Step 3: Run it.** Run: `uv run python scripts/nsw_lower_bound.py`. Expected: all asserts pass, and `lower_bound.md` is written. The spec's motivation expects a bound of 1 on both samples: |b̂| / sd is about 0.19 on R and 0.77 on R_psid. If the bound is not 1, check the inputs before writing anything; do not tune.
-- [ ] **Step 4: Write the paper check into `lower_bound.md`**, one line per condition of Propositions 3.1 and 3.2. Transportability (Assumption 2.1) and support inclusion (2.3): in this ATT adaptation the treated men belong to both the trial and the observational sample, so both may hold by construction. State the argument from the paper's definitions, or say why it fails; do not label them without checking. Internal validity (2.2): randomization within R, *closed form* (memo §6.3). The `support_inclusion` table is labeled as the overlap of the treated men by comparison men, which finite MSM bounds need, *estimate*. The ratio of trial men to comparison men in (i) (n_rct / n_os → 0): the observed ratio, with the note that it is finite here. The adaptations of Task 4 Step 3. When the bound is 1, the file says plainly that the trial cannot detect confounding at this sample size (R8).
-- [ ] **Step 5: Commit**
+
+> Deviation: the script runs sample by sample, so the R_psid overlap check ran after the `treated, cps` load and before the `treated, psid` load, not before any load (D6). The check reads covariates only. Both overlap tables were also computed before any load, in the preview and in the dry runs. The script has a `--dry-run` mode with made-up outcomes and no loader call.
+- [x] **Step 3: Run it.** Run: `uv run python scripts/nsw_lower_bound.py`. Expected: all asserts pass, and `lower_bound.md` is written. The spec's motivation expects a bound of 1 on both samples: |b̂| / sd is about 0.19 on R and 0.77 on R_psid. If the bound is not 1, check the inputs before writing anything; do not tune.
+
+> Deviation: none in the result. The bound is 1.0000 on R and on R_psid, all 7 asserts passed, and `reject` is False at every grid Λ. The two access-log rows carry the UTC date 2026-12-08, and the DEVIATIONS row carries the local date 2026-12-07. The Task 5 commits carry the trailer `Claude Opus 5.5`, not the briefed Sonnet line. They were not amended, because the access log and `lower_bound.md` cite 673481e, and a rewrite would orphan that SHA.
+- [x] **Step 4: Write the paper check into `lower_bound.md`**, one line per condition of Propositions 3.1 and 3.2. Transportability (Assumption 2.1) and support inclusion (2.3): in this ATT adaptation the treated men belong to both the trial and the observational sample, so both may hold by construction. State the argument from the paper's definitions, or say why it fails; do not label them without checking. Internal validity (2.2): randomization within R, *closed form* (memo §6.3). The `support_inclusion` table is labeled as the overlap of the treated men by comparison men, which finite MSM bounds need, *estimate*. The ratio of trial men to comparison men in (i) (n_rct / n_os → 0): the observed ratio, with the note that it is finite here. The adaptations of Task 4 Step 3. When the bound is 1, the file says plainly that the trial cannot detect confounding at this sample size (R8).
+
+> Deviation: the memo has no §6.3, so internal validity cites memo D2 and spec §6.3. b̂ uses the printed ȳ_c, so it differs from the recorded b_A2 in the last digit. A review fix added one sentence that explains this, by hand, to the script and to `lower_bound.md`, with no rerun (74fd670, ledger ruling).
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/nsw_lower_bound.py reports/nsw/results/lower_bound.md reports/nsw/ACCESS_LOG.md
@@ -339,7 +360,7 @@ git commit -m "feat(lower_bound): run the R8 bound on CPS-SSA-1 and PSID-1"
 - Produces: `BUNDLES: tuple[tuple[str, tuple[int, ...]], ...]`, the memo's bundle table, scored by memo item 4 under each rule. Comparison claims C1–C4 do not depend on the bound, so they are reported once as recorded.
 - The script reads every run parquet named in `scripts/nsw_sim_table.py` `RUNS` (committed in `reports/nsw/sim/`) through `simrun.summarize`, and uses the unrounded `bias`, `mc_se_bias` and `mean_truth_att` of each (scenario, arm). Arm `A5` is the Normal model; `A5B` is not claimed.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```python
 def test_rules_on_hand_made_rows():
@@ -363,11 +384,11 @@ def test_first_rule_flips_rows_20_25_26():
   assert changed.get_column('row').to_list() == [20, 25, 26]
 ```
 
-- [ ] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_scoring.py -v`. Expected: FAIL.
-- [ ] **Step 3: Add the DEVIATIONS row and commit it before the script runs.** Change: the 49 simulation prediction rows scored under the first draft's single bound max(3s, 0.05 T) and under the two-tier rule, side by side. No outcome load. Files, timing (after G5), reason (requirement 12), label *exploratory*. Commit: `docs(deviations): log the R12 rescoring before it runs`.
-- [ ] **Step 4: Implement `scoring.py` and the script.** `score_table()` lives in the script, and the test loads it by `importlib`. `prediction_rules.md` holds the 49 rows side by side (bias, MC SE, T, bound and score under each rule), the totals (two-tier 40 / 4 / 5, *exploratory*; first rule 37 / 7 / 5) and the bundles under each rule. The header says that the memo and the predictions are unchanged, and that the two-tier rule was chosen after the results were seen (critique C35).
-- [ ] **Step 5: Run tests and the script.** Run: `uv run pytest tests/test_scoring.py -v && uv run python scripts/nsw_prediction_rules.py`. Expected: PASS. The file is written.
-- [ ] **Step 6: Commit**
+- [x] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_scoring.py -v`. Expected: FAIL.
+- [x] **Step 3: Add the DEVIATIONS row and commit it before the script runs.** Change: the 49 simulation prediction rows scored under the first draft's single bound max(3s, 0.05 T) and under the two-tier rule, side by side. No outcome load. Files, timing (after G5), reason (requirement 12), label *exploratory*. Commit: `docs(deviations): log the R12 rescoring before it runs`.
+- [x] **Step 4: Implement `scoring.py` and the script.** `score_table()` lives in the script, and the test loads it by `importlib`. `prediction_rules.md` holds the 49 rows side by side (bias, MC SE, T, bound and score under each rule), the totals (two-tier 40 / 4 / 5, *exploratory*; first rule 37 / 7 / 5) and the bundles under each rule. The header says that the memo and the predictions are unchanged, and that the two-tier rule was chosen after the results were seen (critique C35).
+- [x] **Step 5: Run tests and the script.** Run: `uv run pytest tests/test_scoring.py -v && uv run python scripts/nsw_prediction_rules.py`. Expected: PASS. The file is written.
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/nsw_causal/scoring.py scripts/nsw_prediction_rules.py tests/test_scoring.py reports/nsw/results/prediction_rules.md
@@ -383,7 +404,7 @@ git commit -m "feat(scoring): score the predictions under both rules"
 **Interfaces:**
 - Consumes: `results/second_readings.md`, `results/lower_bound.md`, `results/prediction_rules.md`, and the Task 1 entries.
 
-- [ ] **Step 1: Add the reading blocks.** Each block is headed "Second reading (added after the sign-off, *exploratory*)", sits at the end of the section it qualifies, links its results file, and names the region of every number. Frozen text and labels stay unchanged.
+- [x] **Step 1: Add the reading blocks.** Each block is headed "Second reading (added after the sign-off, *exploratory*)", sits at the end of the section it qualifies, links its results file, and names the region of every number. Frozen text and labels stay unchanged.
 
 | REPORT section | Readings |
 |---|---|
@@ -396,10 +417,16 @@ git commit -m "feat(scoring): score the predictions under both rules"
 | "LaLonde's full male sample" | R6, R10 on R_L; R11: no pre-trend contrast |
 | "The 2×2 sample decomposition" | R6, R10 on R_N (D1) |
 
-- [ ] **Step 2: Apply R9 at every reading of Λ*.** Run `grep -n 'Λ\*' reports/nsw/REPORT.md`. At each place where the report reads Λ* (not a table cell), add once per section that Λ also absorbs misspecification of the logistic odds model, so a Λ* near 1 means fragile to any departure, not to confounding alone.
-- [ ] **Step 3: Update the status paragraph** (`REPORT.md:5`): Stage 2's readings were added on the run date and await Lowell's review.
-- [ ] **Step 4: Add the R26 item** to `specs/deferred_items.md` under a new `## 4-nsw-benchmark — <run date>` section, following the schema in the writing-plans skill's `references/deferred-backlog.md`. Item: on any future run with unopened outcomes, the analyst states 50% and 90% intervals for the bias and the effect before unblinding, and they are scored with the interval score. Nothing of this kind is written for the present data (spec R26).
-- [ ] **Step 5: Run the verification.**
+> Deviation: three blocks were added beyond the table: page one (R9, with pointers to the R8 bound on R and the R7 reading), "Comparison with Imbens and Xu" (R9) and "Limitations" (R9 and R8). The PSID-1, LaLonde and 2×2 blocks also give the R5 label in one line. Review fix rounds added *confirm* after each \$1,350, the three Stage 2 rows in "Commands and runs", the access-log count of 17 and a paragraph in "Deviations" (9859c46, 4382b67).
+
+- [x] **Step 2: Apply R9 at every reading of Λ*.** Run `grep -n 'Λ\*' reports/nsw/REPORT.md`. At each place where the report reads Λ* (not a table cell), add once per section that Λ also absorbs misspecification of the logistic odds model, so a Λ* near 1 means fragile to any departure, not to confounding alone.
+
+> Deviation: the report escapes the star as `Λ\*`, so the plan's grep finds only a false hit (`CI_Λ`). The sites were found with `grep -n 'Λ\\\*'`.
+- [x] **Step 3: Update the status paragraph** (`REPORT.md:5`): Stage 2's readings were added on the run date and await Lowell's review.
+- [x] **Step 4: Add the R26 item** to `specs/deferred_items.md` under a new `## 4-nsw-benchmark — <run date>` section, following the schema in the writing-plans skill's `references/deferred-backlog.md`. Item: on any future run with unopened outcomes, the analyst states 50% and 90% intervals for the bias and the effect before unblinding, and they are scored with the interval score. Nothing of this kind is written for the present data (spec R26).
+
+> Deviation: the section holds three more items: the works left *confirm* (Task 1), the wording of spec line 46, and spec Verification line 104. Lowell's reword ticked the spec line 46 item. → item: 4-nsw-benchmark — 2026-12-07
+- [x] **Step 5: Run the verification.**
 
 ```bash
 git diff nsw-design-freeze-v1 -- reports/nsw/DESIGN_FREEZE.md reports/nsw/DESIGN_MEMO.md
@@ -411,11 +438,23 @@ uv run ruff check .
 ```
 
 Expected: the first and third print nothing, the digests print OK, pytest passes, and ruff reports nothing. Check by `grep` that each number added to the report carries *exploratory* and a region name, and that each DEVIATIONS row date is not later than its ACCESS_LOG lines.
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add reports/nsw/REPORT.md specs/deferred_items.md
 git commit -m "docs(report): add the Stage 2 second readings beside the frozen verdicts"
 ```
 
-- [ ] **Step 7: Stop for Lowell's sign-off (R4).** Lowell reviews the new blocks and the three results files. The roadmap stage is not ticked before his sign-off.
+- [x] **Step 7: Stop for Lowell's sign-off (R4).** Lowell reviews the new blocks and the three results files. The roadmap stage is not ticked before his sign-off.
+
+> Deviation: Lowell signed off Stage 2 on 2026-12-07 and ruled that the Ding and Li caveat reads "conditions not checked" on all four regions. The reword changed spec line 46, the script, `second_readings.md` and the four R10 bullets of `REPORT.md` (37292d7, 3b70445, 5401094, 750e216). At the completion gate, his answer replaced the stale 2×2 clause in the `REPORT.md` status paragraph.
+
+## Handoff to later stages
+
+Every later stage: the results-file headers stamp branch SHAs (`second_readings.md` at 3b70445, `lower_bound.md` at 673481e, `prediction_rules.md` at 16da6ba), so a stage branch merges with a merge commit, never a rebase or a squash. Every value below is in \$1,000s unless it shows a dollar sign.
+
+- **Stage 3 (new estimators on the existing regions)** consumes "Stage 2's readings". As built: the pure rules are in `src/nsw_causal/readings.py`: `correspondence`, `sign_preserving_delta`, `effect_in_ci`, `standardized_difference`, `std_diff_agrees`, `placebo_second_reading`, `brackets`, `pretrend_gate`, and the constants `CORRESPONDENCE`, `DELTA_NET`, `Z_975`, `DIFFERENCE`, `NOT_SUPPORTED`, `SUPPORTED` and `NO_PRETREND`. `DELTA_NET` = 1.35 is *confirm* (R6). The verdict at each margin is `verdicts.bias_verdict(ci95, ci90, margin)`. Trap: the per-region assembly is not in `src/`. `region_readings`, `Points`, `POINTS`, `FROZEN`, `BOOT_FILES` and `PRETREND` live in `scripts/nsw_second_readings.py`, and the tests load it by `importlib`. They cover arms A2 and A6 on R, R_psid, R_L and R_N only, with point values copied by hand from the results files. So each new estimate of R13 to R17 needs its own points and its own replicate columns (`b_<arm>`, `bench`). The R10 caveat follows spec line 46 as Lowell reworded it. R7 is not applied to the withheld R_P,psid placebo (D4, R4). Deferred into this stage: none.
+- **Stage 4 (resampling and sensitivity)** consumes "Stage 2's R8 bound". As built: `src/nsw_causal/lower_bound.py` (`BoundTest`, `bound_test`, `lower_bound`, `kept_reps`, `support_inclusion`) and `scripts/nsw_lower_bound.py`, which wrote `reports/nsw/results/lower_bound.md`. The bound is 1.0000 on R and on R_psid (*exploratory*), beside Λ\* 1.0752 and Λ_b 1.0225 on R, and Λ\* 1.0000 and Λ_b 1.1738 on R_psid. The SD is the joint-replicate SD (D2). The control mean of each replicate comes from the stored step files `boot_r_cps_step6.parquet` and `boot_r_psid.parquet`. Traps: `bound_test` calls `sensitivity.msm_bounds` directly, so R19's bound under the sharp bounds needs a new variant, not a new argument. `lower_bound` imports the private `sensitivity._smallest_lambda`, which returns 1 at once when Λ = 1 is accepted, and otherwise assumes a monotone test. The overlap check fails on both samples (D6, *estimate*): 2 of 154 treated men on R (`re74` above the comparison maximum), and 3 of 64 on R_psid (2 binary patterns with no PSID man, and 1 man aged 17 against a minimum of 18). The run made two outcome loads (`treated, cps` and `treated, psid`), so `ACCESS_LOG.md` has 17 `granted` rows. A rerun under R18 loads outcomes again and needs its own DEVIATIONS row first (R1). Deferred into this stage: the check that `lower_bound` returns the first acceptance when its bound is above 1. → item: 4-nsw-benchmark — 2026-12-07
+- **Stage 5 (second region)** consumes "Stage 2's readings". As built: the rules and the script named for Stage 3. Traps: `POINTS`, `FROZEN` and `PRETREND` are copied by hand for each region. `FROZEN` holds verdicts frozen before the outcomes were read, and the new region has none, so every verdict on it is *exploratory* (R1). `PRETREND` is None on R_L (no 1974 earnings) and on R_N (no pre-trend run, plan 3 D2). If the R8 bound runs on the new region and returns a value above 1, the item on the first acceptance applies. → item: 4-nsw-benchmark — 2026-12-07
+- **Stage 6 (simulation of the whole pipeline)** consumes "Stage 2's R6 definitions". As built: `readings.DELTA_NET` (*confirm*), `readings.sign_preserving_delta` (the size of the benchmark point on the same region), `readings.effect_in_ci` (inclusive at both ends, against the benchmark's 95% interval), and `readings.standardized_difference` with `readings.std_diff_agrees` (strict |z| < `Z_975`). The standardized difference is an adaptation, because the bias and the benchmark share the treated men (R6). Traps: `sign_preserving_delta` raises `ValueError` for a benchmark that is not finite, and `standardized_difference` raises it with fewer than 2 finite draws or an SD of 0. So each replication must catch these cases or count them. `src/nsw_causal/scoring.py` holds only the memo's 49 claims, so R24's new scenario has no claim in `CLAIMS`. Deferred into this stage: none.
+- **Stage 7 (wording corrections)** consumes "the report sections added by Stages 1–6". As built: 11 blocks in `reports/nsw/REPORT.md`, each headed "Second reading (added after the sign-off, *exploratory*)", and Stage 2 lines in the status paragraph, "Deviations", "Commands and runs" and the access-log paragraph. The R9 sentence stands once in each section that reads Λ\*. The report names Steiner and Wong (2018) and the \$1,350 margin only beside *confirm*, and it cites Wang et al. (2023) for the standardized difference and 1.96. Spec Verification line 104 fails until the works left *confirm* are read. Deferred into this stage, in `specs/deferred_items.md`, § 4-nsw-benchmark — 2026-12-07: the works left *confirm*, the Verification line 104 item, and the pointers in `BRIEF.md` and the README to the R7 and R9 readings. → item: 4-nsw-benchmark — 2026-12-07

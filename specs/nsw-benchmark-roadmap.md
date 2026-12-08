@@ -49,7 +49,7 @@ Questions answered by Lowell on 2026-12-07 (defaults approved): Q1, the R21 cut 
       > Stage 1: COMPLETE (2026-12-07) — implemented by plan 3 (specs/plans/completed/3-nsw-benchmark.md). Its Handoff section names what Stage 2 consumes.
       > Signed off by Lowell on 2026-12-07 (R4).
 
-- [ ] Stage 2: Second readings
+- [x] Stage 2: Second readings
       Objective: Add the second readings of existing results, with no new model fit.
       Spec: R5–R12, R26
       Gap closed: R5, R6, R7, R8, R9, R10, R11, R12, R26
@@ -57,6 +57,8 @@ Questions answered by Lowell on 2026-12-07 (defaults approved): Q1, the R21 cut 
       Produces: reading rules in code with tests; the R8 bound; the R6 readings reusable by Stages 3–6
       Exit: each reading is in the report beside its frozen verdict; tests on hand-made intervals pass; the scoring file exists; the deferred item exists
       ROUTING: writing-plans
+      > Stage 2: COMPLETE (2026-12-07) — implemented by plan 4 (specs/plans/completed/4-nsw-benchmark.md). Its Handoff section names what Stages 3, 4, 5, 6 and 7 consume.
+      > Next: resume the roadmap.
 
 - [ ] Stage 3: New estimators on the existing regions
       Objective: Add the pseudo-treated bias, the adjusted benchmark, the doubly robust A6, A6 on R_P and A5 without the switch.
