@@ -9,7 +9,8 @@ with `region_stat`, so every new column sits on the same draw as the stored colu
 
 Six checks run before any file is written:
 
-1. Every stored column reproduces in each replicate, with the same NaN rows, within 1e-10.
+1. Every stored column that `stored_pairs` lists reproduces in each replicate, with the same
+   NaN rows, within 1e-10.
 2. The doubly robust A6 with beta = 0 equals the frozen A6 on the full groups, within 1e-12.
 3. b_A2 = b_pt + gap_pt in each replicate and at the point, within 1e-10, and on the printed
    dollars.
@@ -684,11 +685,12 @@ def _checks_section(runs: Mapping[str, Run]) -> str:
   ]
   return (
     '## Checks before any file was written (*exploratory*)\n\n'
-    'All six passed. (1) Every stored column reproduces in each replicate, with the same NaN '
-    "rows, within 1e-10. On R_P, `fail_delta_p` is the placebo's own failure flag, stored as "
-    '`fail_A2` in `placebo_boot.parquet`. (2) The doubly robust A6 with its regression set to zero '
-    'equals the frozen A6 on the full groups, within 1e-12. (3) b̂ of A2 = pseudo-treated b̂ + gap '
-    'in each replicate and at the point, within 1e-10, and on the printed dollars (R13). '
+    'All six passed. (1) Every stored column listed in the table below reproduces in each '
+    'replicate, with the same NaN rows, within 1e-10. On R_P, `fail_delta_p` is the '
+    "placebo's own failure flag, stored as `fail_A2` in `placebo_boot.parquet`. (2) The doubly "
+    'robust A6 with its regression set to zero equals the frozen A6 on the full groups, within '
+    '1e-12. (3) b̂ of A2 = pseudo-treated b̂ + gap in each replicate and at the point, within '
+    '1e-10, and on the printed dollars (R13). '
     '(4) `bench_or` differs from `bench_adj` on R and R_psid (R14). (5) The access log kept its '
     'old bytes and gained exactly the three rows of the header. (6) Every '
     '`data/processed/nsw/*.parquet` kept its SHA-256. The largest differences, in \\$1,000s, are '
