@@ -3,7 +3,7 @@
 Written by `scripts/nsw_second_readings.py`. Every number and label here is *exploratory*. It is
 logged in `DEVIATIONS.md` ("After G5") and changes no frozen verdict, region or result file.
 
-- Command: `uv run python scripts/nsw_second_readings.py`, run from git HEAD `6bec57266c8e096d82186b5c557b0316d4f62dd8`.
+- Command: `uv run python scripts/nsw_second_readings.py`, run from git HEAD `3b704459a4a784a40252c71ec9f38297dabdffc8`.
 - Packages: numpy 2.5.5, polars 2.1.0, scipy 1.18.1.
 - No outcome load and no model fit. The readings use the stored replicates and the point values
   printed in `benchmark.md`, `psid.md`, `lalonde.md`, `dw_no74.md` and `pretrend.md`. The
@@ -30,10 +30,9 @@ logged in `DEVIATIONS.md` ("After G5") and changes no frozen verdict, region or 
 - The correspondence labels name Steiner and Wong's outcomes (*confirm*: Steiner and Wong (2018) was
   not read in full, so it is named here only as the source of the labels and is not support).
 - The bracketing reading is suggestive. Ding and Li (2019) give the bracketing result for
-  difference-in-differences and lagged-dependent-variable adjustment. On R and R_psid, A2 also
-  conditions on 1974 earnings, so their conditions do not hold exactly. On R_L and R_N, A2
-  conditions on re75 and the demographic terms only, and their conditions still do not hold
-  exactly. The intervals overlap widely.
+  difference-in-differences and lagged-dependent-variable adjustment. The reading is suggestive
+  because Ding and Li's two testable conditions (Condition 1, stationarity, and Condition 2,
+  stochastic monotonicity; pages 609-610) were not checked here, and the intervals overlap widely.
 
 
 ## R5: correspondence labels (*exploratory*)
