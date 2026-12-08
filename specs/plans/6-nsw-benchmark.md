@@ -38,6 +38,8 @@
 
 ## Decisions
 
+Plan approved by Lowell at plan review on 2026-12-08, with the decisions below.
+
 - **D1** (Lowell, plan review, 2026-12-08): R18 also reruns the A6 pre-trend contrast on R_P and R_P,psid (no outcome load; R11 reads it). A5 stays out: its interval is a posterior. Applied in: Task 3, Task 4.
 - **D2** (Lowell, plan review, 2026-12-08): the R19 quantile regression is refit in each frozen stratified replicate, as A2 is. Applied in: Task 5, Task 6.
 - **D3** (Lowell, plan review, 2026-12-08): R20 uses 8 blocks, one per source covariate: `age` (age, age2), `educ` (educ, educ2), `black`, `hisp`, `married`, `nodegree`, `re74` (re74, re74_2, u74), `re75` (re75, re75_2, u75). Per block, the frozen uncentered summary (quantiles 0.05, 0.25, 0.5, 0.75, 0.95 of r, the mean, the share in [1/Λ, Λ] on the grid), so the `re75` row reproduces the frozen calibration. Added column: the median of max(r/g, g/r), with g the geometric mean of r. Applied in: Task 7.
