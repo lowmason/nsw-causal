@@ -256,10 +256,9 @@ logged in `DEVIATIONS.md` ("After G5") and changes no frozen verdict, region or 
 - The correspondence labels name Steiner and Wong's outcomes (*confirm*: Steiner and Wong (2018) was
   not read in full, so it is named here only as the source of the labels and is not support).
 - The bracketing reading is suggestive. Ding and Li (2019) give the bracketing result for
-  difference-in-differences and lagged-dependent-variable adjustment. On R and R_psid, A2 also
-  conditions on 1974 earnings, so their conditions do not hold exactly. On R_L and R_N, A2
-  conditions on re75 and the demographic terms only, and their conditions still do not hold
-  exactly. The intervals overlap widely.
+  difference-in-differences and lagged-dependent-variable adjustment. The reading is suggestive
+  because Ding and Li's two testable conditions (Condition 1, stationarity, and Condition 2,
+  stochastic monotonicity; pages 609-610) were not checked here, and the intervals overlap widely.
 """
 
 

@@ -168,12 +168,17 @@ def test_bracketing_wording_per_region(tmp_path, monkeypatch):
   assert 'conditions on 1974 and 1975 earnings' in rows['R_psid']
   assert 'conditions on re75 and the demographic terms only' in rows['R_L']
   assert 'conditions on re75 and the demographic terms only' in rows['R_N']
-  assert 'A2 also conditions on 1974 earnings, so their' not in text
   flat = ' '.join(text.split())
   assert 'measure of Wang et al. (2023), who divide' in flat
   assert 'Wang et al. (2023) and Franklin et al. (2021), who divide' not in flat
-  assert 'On R and R_psid, A2 also conditions on 1974 earnings' in flat
-  assert 'On R_L and R_N, A2 conditions on re75 and the demographic terms only' in flat
+  assert (
+    "The reading is suggestive because Ding and Li's two testable conditions (Condition 1, "
+    'stationarity, and Condition 2, stochastic monotonicity; pages 609-610) were not checked '
+    'here, and the intervals overlap widely.'
+  ) in flat
+  for old in ('A2 also conditions on 1974 earnings', 'still do not hold exactly'):
+    assert old not in flat
+  assert 'do not hold exactly' not in flat
 
 
 def test_every_heading_and_the_header_carry_exploratory(tmp_path, monkeypatch):
