@@ -109,6 +109,19 @@ def test_a_failed_a2_fit_leaves_the_new_fits_untouched(monkeypatch, data):
   assert out['fail_pt'] == out['fail_or'] == out['fail_A6DR'] == 0.0
 
 
+def test_stat_gap_reads_no_treated_outcome(data):
+  # the two fits weight comparison outcomes only, so the gap stays the same, bit for bit, when
+  # the treated men's outcomes move. A gap taken from the two biases carries the treated mean
+  # through its rounding.
+  basis, re75, y, groups = data
+  shifted = y.copy()
+  shifted[groups['treated']] += 1e8
+  out = region_stat(basis, basis, y, re75)(groups)
+  moved = region_stat(basis, basis, shifted, re75)(groups)
+  assert moved['ybar_t'] != out['ybar_t']
+  assert moved['gap_pt'] == out['gap_pt'] == out['cm_pt'] - out['cm_A2']
+
+
 def test_stat_keys_are_the_old_keys_plus_the_new(data):
   basis, re75, y, groups = data
   new = region_stat(basis, basis, y, re75)(groups)
