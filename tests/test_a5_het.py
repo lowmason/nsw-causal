@@ -5,6 +5,7 @@ Synthetic arrays only, plus the committed results files. No outcome is loaded.
 """
 
 import dataclasses
+import datetime
 import functools
 import hashlib
 import importlib.util
@@ -1069,19 +1070,28 @@ def _prior_main_setup(prior_script, monkeypatch, tmp_path, *, log_grows=False):
       log.write_text('| header |\n| a load |\n')
     return _prior_rows(prior_script)
 
+  def git(*args):
+    calls.append(('git', *args))
+    return 'abc1234'
+
   monkeypatch.setattr(prior_script, 'ROOT', tmp_path)
   monkeypatch.setattr(prior_script, 'OUTPUT', output)
   monkeypatch.setattr(prior_script, 'comparison_basis', basis)
   monkeypatch.setattr(prior_script, 'gate_rows', rows)
-  monkeypatch.setattr(prior_script, '_git', lambda *args: 'abc1234')
+  monkeypatch.setattr(prior_script, '_git', git)
   return output, calls
 
 
 def test_prior_gate_main_writes_after_its_checks(prior_script, monkeypatch, tmp_path):
   output, calls = _prior_main_setup(prior_script, monkeypatch, tmp_path)
+  day = type('Day', (), {'today': staticmethod(lambda: datetime.date(2026, 12, 8))})
+  monkeypatch.setattr(prior_script, 'date', day)
   prior_script.main()
-  assert calls == ['basis']
-  assert '| 20261206 (pinned) |' in output.read_text()
+  assert calls == ['basis', ('git', 'rev-parse', 'HEAD')]
+  # The whole rendered text, with the head, the 7 comparison men of the basis and the run day.
+  expected = prior_script.render(_prior_rows(prior_script), 'abc1234', 7, written='2026-12-08')
+  assert output.read_text() == expected
+  assert 'its 7 retained comparison men' in expected and 'on 2026-12-08.' in expected
 
 
 def test_prior_gate_main_refuses_a_changed_access_log(prior_script, monkeypatch, tmp_path):
