@@ -16,7 +16,10 @@ import pytest
 from polars.testing import assert_frame_equal
 
 from nsw_causal import nsw, readings, region_frames
-from nsw_causal.realdata import summarize_boot
+from nsw_causal.basis import phi
+from nsw_causal.bootstrap import stratified_bootstrap
+from nsw_causal.design import CONFIG
+from nsw_causal.realdata import arm_stat, summarize_boot
 from nsw_causal.region_frames import REGIONS
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'scripts' / 'nsw_new_estimates.py'
@@ -375,6 +378,11 @@ def test_check_access_log_refuses_each_wrong_log():
     pytest.fail(f'check_access_log accepted a log with this fault: {case}')
 
 
+def test_bootstrap_settings_are_the_frozen_ones():
+  assert script.SEED == 20261209 and script.N_BOOT == 2000
+  assert script.G10_LIMIT == 20
+
+
 def test_loads_are_pinned():
   assert script.PURPOSE == 'post-G5 exploratory new estimators (R13-R16)'
   assert script.LOADS == (
@@ -508,6 +516,7 @@ def _synthetic_frame(seed: int = 3) -> tuple[pl.DataFrame, np.ndarray]:
       're75': re75,
       'u74': (re74 == 0).astype(int),
       'u75': (re75 == 0).astype(int),
+      'a': np.repeat([1, 0, 0], list(sizes.values())),
     }
   )
   return frame, rng.gamma(1.0, 5.0, n)
@@ -524,6 +533,44 @@ def test_make_stat_on_r_p_keeps_both_failure_flags():
   assert 'delta_p' not in script.make_stat('R', frame, y)(groups)
 
 
+def _groups(frame: pl.DataFrame) -> dict[str, np.ndarray]:
+  return {g: np.flatnonzero(frame['group'].cast(pl.String).eq(g).to_numpy()) for g in STORED_G}
+
+
+def test_bench_adj_point_is_the_pooled_coefficient_on_a():
+  frame, y = _synthetic_frame()
+  groups = _groups(frame)
+  nsw_rows = np.concatenate([groups['treated'], groups['control']])
+  design = np.column_stack(
+    [phi(frame, CONFIG.phi_terms)[nsw_rows], frame['a'].to_numpy()[nsw_rows].astype(float)]
+  )
+  expected = np.linalg.lstsq(design, y[nsw_rows], rcond=None)[0][-1]
+  assert script.bench_adj_point(frame, y) == pytest.approx(expected, rel=1e-10)
+  bench = y[groups['treated']].mean() - y[groups['control']].mean()
+  assert abs(script.bench_adj_point(frame, y) - bench) > 1e-6
+
+
+def test_check_region_flags_bench_or_equal_to_bench_adj(monkeypatch):
+  # Assert 4 on a synthetic frame: the stored replicates are the new ones plus `bench_adj` from
+  # `realdata.arm_stat` on the same draws, so assert 1 passes and only assert 4 can fail.
+  frame, y = _synthetic_frame()
+  groups = _groups(frame)
+  stat = script.make_stat('R', frame, y)
+  point = stat(groups)
+  draws = stratified_bootstrap(groups, stat, 20, seed=5)
+  adj_draws = stratified_bootstrap(groups, arm_stat(frame, y, (), with_benchmark=True), 20, seed=5)
+  stored = draws.with_columns(adj_draws.get_column('bench_adj'))
+  monkeypatch.setattr(script, 'load_stored', lambda region: stored)
+  errors, values = script.check_region('R', frame, y, point, draws)
+  assert errors == []
+  assert values['bench_adj'] == script.bench_adj_point(frame, y)
+  errors, _ = script.check_region('R', frame, y, point | {'bench_or': values['bench_adj']}, draws)
+  assert errors == [f'bench_or equals bench_adj at the point ({values["bench_adj"]!r})']
+  same = draws.with_columns(stored.get_column('bench_adj').alias('bench_or'))
+  errors, _ = script.check_region('R', frame, y, point, same)
+  assert errors == ['bench_or equals the stored bench_adj in every finite replicate']
+
+
 def test_dr_zero_gap_is_zero_on_a_synthetic_frame():
   frame, y = _synthetic_frame()
   groups = {g: np.flatnonzero(frame['group'].cast(pl.String).eq(g).to_numpy()) for g in STORED_G}
@@ -538,25 +585,42 @@ def _section(text: str, start: str, stop: str | None) -> str:
 
 
 def test_render_reproduces_the_committed_sections():
-  # The sections that depend only on the stored points and replicates (and the R14 table that
-  # comes before bench_adj) are rendered again from the parquets and compared with the file.
+  # The sections R13 to R16 are rendered again from the parquets, with the bench_adj points of
+  # the records, and compared with the file. The header and headings carry the labels.
   runs = {
     name: script.Run(script.load_point(name), script.load_new(name), 0.0, 0.0, 0.0, 0.0)
     for name in REGIONS
   }
-  for name in script.BENCH_ADJ_REGIONS:
-    runs[name].bench_adj = 0.0
+  for name, adj in RECORDED_BENCH_ADJ.items():
+    runs[name].bench_adj = adj
     runs[name].bench_adj_summary = summarize_boot(
-      {'bench_adj': 0.0}, script.load_stored(name), ['bench_adj']
+      {'bench_adj': adj}, script.load_stored(name), ['bench_adj']
     )
   text = script.render(runs, 'HEAD', ['| row |'] * 3)
   committed = _results_text()
-  marks = ('## R13', '## R14', '`bench_or` beside `bench_adj`', '## R15', '## R16', None)
+  marks = ('## R13', '## R14', '## R15', '## R16', None)
   for start, stop in zip(marks[:-1], marks[1:], strict=True):
-    if start == '`bench_or` beside `bench_adj`':
-      continue
     assert _section(text, start, stop) == _section(committed, start, stop), start
   script.check_printed_identity({n: runs[n].point for n in script.R13_REGIONS}, text)
+  _check_labels(text)
+
+
+# The bench_adj points in $1,000s as the results files print them: benchmark.md:28 (1991.3) and
+# psid.md:187 (11.9254).
+RECORDED_BENCH_ADJ = {'R': 1.9913, 'R_psid': 0.0119254}
+
+
+def _check_labels(text: str) -> None:
+  headings = [line for line in text.splitlines() if line.startswith('#')]
+  assert len(headings) >= 5
+  assert all('*exploratory*' in line for line in headings), headings
+  flat = ' '.join(text.split())
+  assert '`bench_or` is not `bench_adj`' in flat
+  assert "Sant'Anna and Zhao (2020)" in flat
+  r14 = text.split('## R14')[1].split('## R15')[0]
+  assert "Sant'Anna" not in r14
+  for samples in script.LOADS:
+    assert f'`{", ".join(samples)}`' in flat
 
 
 # The committed results file.
@@ -575,14 +639,4 @@ def test_results_file_prints_the_identity_from_the_stored_points():
 
 
 def test_results_file_labels_and_citations():
-  text = _results_text()
-  headings = [line for line in text.splitlines() if line.startswith('#')]
-  assert len(headings) >= 5
-  assert all('*exploratory*' in line for line in headings)
-  flat = ' '.join(text.split())
-  assert '`bench_or` is not `bench_adj`' in flat
-  assert "Sant'Anna and Zhao (2020)" in flat
-  r14 = text.split('## R14')[1].split('## R15')[0]
-  assert "Sant'Anna" not in r14
-  for samples in script.LOADS:
-    assert f'`{", ".join(samples)}`' in flat
+  _check_labels(_results_text())
