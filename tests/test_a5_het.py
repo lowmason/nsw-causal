@@ -1,14 +1,21 @@
-"""Tests for A5's two-part model with unequal log-scale variance (plan 5, Task 5; R17).
+"""Tests for A5's two-part model with unequal log-scale variance (plan 5, Task 5; R17), and for
+the non-sampling logic of `scripts/nsw_a5_both.py`.
 
-Synthetic arrays only. No outcome is loaded.
+Synthetic arrays only, plus the committed results files. No outcome is loaded.
 """
 
+import dataclasses
+import functools
+import importlib.util
 import math
+import sys
+from pathlib import Path
 from statistics import NormalDist
 
 import jax
 import numpy as np
 import numpyro.distributions as dist
+import polars as pl
 import pytest
 from numpyro import handlers
 from numpyro.infer import Predictive
@@ -16,7 +23,9 @@ from numpyro.infer.util import log_density
 from scipy.special import expit
 
 import nsw_causal.a5_het as a5_het
+from nsw_causal import nsw
 from nsw_causal.a5 import (
+  A5Fit,
   _diagnostics,
   a5_control_mean,
   a5_two_part_model,
@@ -33,6 +42,8 @@ from nsw_causal.a5_het import (
   het_mean,
 )
 from nsw_causal.design import A5_PRIORS
+
+RESULTS = Path(__file__).resolve().parents[1] / 'reports' / 'nsw' / 'results'
 
 # D3's center, computed apart from the module: log of s * Phi^-1(0.75), s = 10 / 13.65.
 D3_LOC = math.log(10.0 / 13.65 * NormalDist().inv_cdf(0.75))
@@ -349,3 +360,474 @@ def test_fit_a5_het_recovers_unequal_variance():
   )
   posterior_mean_slope = float(_flat(fit.idata['posterior'], 'log_sigma_coef')[:, 1].mean())
   assert 0.3 < posterior_mean_slope < 0.9 and fit.diagnostics['n_divergences'] == 0
+
+
+# --- The script `scripts/nsw_a5_both.py` (its non-sampling logic) -------------------------------
+#
+# The script's `main` loads outcomes and is never called here. Each test that loads the script
+# blocks every outcome route and the access-log writer, so a wrong call fails instead of loading.
+
+SCRIPT = Path(__file__).resolve().parents[1] / 'scripts' / 'nsw_a5_both.py'
+
+
+@functools.cache
+def _load_script():
+  spec = importlib.util.spec_from_file_location('nsw_a5_both', SCRIPT)
+  module = importlib.util.module_from_spec(spec)
+  sys.modules[spec.name] = module
+  spec.loader.exec_module(module)
+  return module
+
+
+@pytest.fixture
+def script(monkeypatch):
+  def refuse(*args, **kwargs):
+    raise RuntimeError('a test tried to load outcomes or write the access log')
+
+  monkeypatch.setattr(nsw, 'load_outcomes', refuse)
+  monkeypatch.setattr(nsw, 'log_access', refuse)
+  return _load_script()
+
+
+def test_script_settings_are_pinned(script):
+  assert script.SEEDS == {
+    'linear': (20261210, 20261211),
+    'two_part': (20261213, 20261214),
+    'two_part_het': (20261215, 20261216),
+  }
+  assert (script.NUM_WARMUP, script.NUM_SAMPLES, script.NUM_CHAINS) == (1000, 1000, 4)
+  assert script.MODELS == {
+    'R': ('linear', 'two_part', 'two_part_het'),
+    'R_psid': ('linear', 'two_part'),
+  }
+  assert script.LOADS == (('treated', 'cps'), ('treated', 'psid'))
+  assert 'control' not in script.PURPOSE.lower()
+  assert script.RETAINED_CONTROL_MEAN == {'R': 4.87165, 'R_psid': 5.86621}
+
+
+def test_script_records_are_the_printed_lines(script):
+  records = (
+    script.RECORD_R_TWO_PART_CM,
+    script.RECORD_R_NORMAL_DIAGNOSTICS,
+    script.RECORD_PSID_NORMAL_CM,
+    script.RECORD_R_TWO_PART_DIAGNOSTICS,
+    script.RECORD_PSID_NORMAL_DIAGNOSTICS,
+    script.RECORD_R_TWO_PART_B,
+    script.RECORD_PSID_NORMAL_B,
+  )
+  for record in records:
+    assert script.record_cells(record) == record.cells
+  assert (script.RECORD_R_TWO_PART_CM.path, script.RECORD_R_TWO_PART_CM.line) == ('a5.md', 24)
+  assert (script.RECORD_R_NORMAL_DIAGNOSTICS.path, script.RECORD_R_NORMAL_DIAGNOSTICS.line) == (
+    'a5.md',
+    33,
+  )
+  assert (script.RECORD_PSID_NORMAL_CM.path, script.RECORD_PSID_NORMAL_CM.line) == ('psid.md', 251)
+  # The held-fixed control means are the printed retained control means.
+  bench = (RESULTS / 'benchmark.md').read_text().splitlines()[25]
+  psid = (RESULTS / 'psid.md').read_text().splitlines()[184]
+  assert bench.startswith('| retained control mean | 4871.65 |')
+  assert psid.startswith('| retained control mean | 5866.21 |')
+
+
+def test_record_cells_refuses_another_row(script):
+  wrong = dataclasses.replace(script.RECORD_R_TWO_PART_CM, line=25)
+  with pytest.raises(AssertionError, match='a5.md:25'):
+    script.record_cells(wrong)
+
+
+def test_summarize_matches_the_notebooks(script):
+  draws = np.random.default_rng(5).normal(6.0, 0.4, 4000)
+  out = script.summarize(draws)
+  dollars = draws * 1000.0
+  assert list(out) == list(script.SUMMARY_KEYS)
+  assert out['mean'] == pytest.approx(dollars.mean(), rel=1e-12)
+  assert out['median'] == pytest.approx(np.median(dollars), rel=1e-12)
+  assert out['sd'] == pytest.approx(dollars.std(ddof=1), rel=1e-12)
+  for key, q in (('lo90', 0.05), ('hi90', 0.95), ('lo95', 0.025), ('hi95', 0.975)):
+    assert out[key] == pytest.approx(np.quantile(dollars, q), rel=1e-12)
+
+
+def test_row_mismatches_compare_six_digits_in_order(script):
+  summary = dict(
+    zip(
+      script.SUMMARY_KEYS,
+      (6359.694, 6344.65, 439.7041, 5666.79, 7105.03, 5541.81, 7272.71),
+      strict=True,
+    )
+  )
+  recorded = (
+    '6359.69',
+    '6344.65',
+    '439.704',
+    '5666.79',
+    '7105.03',
+    '5541.81',
+    '7272.71',
+    'estimate',
+  )
+  assert script.row_mismatches('x', summary, recorded) == []
+  off = summary | {'hi95': 7272.72}
+  assert script.row_mismatches('x', off, recorded) == ['x: hi95 is 7272.72, the record has 7272.71']
+  swapped = summary | {'lo90': summary['lo95'], 'lo95': summary['lo90']}
+  assert len(script.row_mismatches('x', swapped, recorded)) == 2
+  assert len(script.row_mismatches('x', summary | {'mean': 6359.70}, recorded)) == 1
+
+
+def test_diagnostics_mismatches(script):
+  recorded = ('20261210', '1.00202', '2093.26', '0', 'False')
+  good = {'max_rhat': 1.002024, 'min_bulk_ess': 2093.2649, 'n_divergences': 0}
+  assert script.diagnostics_mismatches('x', 20261210, good, recorded) == []
+  assert script.diagnostics_mismatches('x', 20261211, good, recorded) == [
+    'x: seed is 20261211, the record has 20261210'
+  ]
+  for key, value in (('max_rhat', 1.00203), ('min_bulk_ess', 2093.3), ('n_divergences', 1)):
+    assert len(script.diagnostics_mismatches('x', 20261210, good | {key: value}, recorded)) == 1
+
+
+def _log(*rows: str) -> bytes:
+  return (nsw.LOG_HEADER + ''.join(row + '\n' for row in rows)).encode()
+
+
+OLD_ROW = '| 2026-12-08T14:17:27+00:00 | treated, control, cps | earlier | granted | 05da363 |'
+
+
+def _row(samples: str, purpose: str, status: str = 'granted') -> str:
+  return f'| 2026-12-08T16:00:00+00:00 | {samples} | {purpose} | {status} | abcdef0 |'
+
+
+def test_check_access_log_accepts_the_two_rows(script):
+  before = _log(OLD_ROW)
+  new = (_row('treated, cps', script.PURPOSE), _row('treated, psid', script.PURPOSE))
+  assert script.check_access_log(before, _log(OLD_ROW, *new)) == list(new)
+
+
+def test_check_access_log_refuses_each_wrong_log(script):
+  before = _log(OLD_ROW)
+  cps, psid = _row('treated, cps', script.PURPOSE), _row('treated, psid', script.PURPOSE)
+  wrong = {
+    'old byte changed': _log(OLD_ROW.replace('earlier', 'later'), cps, psid),
+    'one row': _log(OLD_ROW, cps),
+    'three rows': _log(OLD_ROW, cps, psid, psid),
+    'order': _log(OLD_ROW, psid, cps),
+    'refused': _log(OLD_ROW, cps, _row('treated, psid', script.PURPOSE, 'refused')),
+    'purpose': _log(OLD_ROW, cps, _row('treated, psid', 'another purpose')),
+    'controls': _log(OLD_ROW, _row('treated, control, cps', script.PURPOSE), psid),
+  }
+  for name, after in wrong.items():
+    with pytest.raises(AssertionError):
+      script.check_access_log(before, after)
+      pytest.fail(name)
+
+
+def test_changed_digests(script):
+  before = {'a.parquet': '1', 'b.parquet': '2'}
+  assert script.changed_digests(before, dict(before)) == []
+  assert script.changed_digests(before, {'a.parquet': '1', 'b.parquet': '3'}) == ['b.parquet']
+  assert script.changed_digests(before, {'a.parquet': '1'}) == ['b.parquet']
+  assert script.changed_digests(before, before | {'c.parquet': '4'}) == ['c.parquet']
+
+
+def test_comparison_outcomes_refuse_controls_and_gaps(script):
+  frame = pl.DataFrame(
+    {
+      'sample': pl.Series(['control', 'cps', 'cps', 'treated'], dtype=nsw.SAMPLE_DTYPE),
+      'row': pl.Series([0, 0, 1, 0], dtype=pl.UInt32),
+      'group': ['control', 'comparison', 'comparison', 'treated'],
+    }
+  )
+  groups = {'control': np.array([0]), 'comparison': np.array([1, 2]), 'treated': np.array([3])}
+  data = script.RegionData('R', frame, groups, np.ones((1, 2)), np.ones((2, 2)))
+
+  def outcomes(samples, values):
+    return pl.DataFrame(
+      {
+        'sample': pl.Series([s for s, _ in samples], dtype=nsw.SAMPLE_DTYPE),
+        'row': pl.Series([r for _, r in samples], dtype=pl.UInt32),
+        'y': values,
+      }
+    )
+
+  keys = [('cps', 0), ('cps', 1), ('treated', 0)]
+  y_c = script.comparison_outcomes(data, outcomes(keys, [1.5, 0.0, 2.0]))
+  np.testing.assert_array_equal(y_c, [1.5, 0.0])
+  with pytest.raises(AssertionError, match='control'):
+    script.comparison_outcomes(data, outcomes([('control', 0), *keys], [9.0, 1.5, 0.0, 2.0]))
+  with pytest.raises(AssertionError, match='treated'):
+    script.comparison_outcomes(data, outcomes(keys[:2], [1.5, 0.0]))
+  with pytest.raises(AssertionError, match='comparison'):
+    script.comparison_outcomes(data, outcomes(keys, [1.5, -0.1, 2.0]))
+
+
+def test_fit_models_use_each_model_s_seeds(script, monkeypatch):
+  calls = []
+
+  def fake_fit(model):
+    def fit(phi_t, phi_c, y_c, priors, seed, **options):
+      calls.append(('fit', model if model else options.pop('model'), seed, options))
+      return A5Fit(
+        control_mean_draws=np.zeros(3),
+        idata=None,
+        diagnostics={'max_rhat': 1.0, 'min_bulk_ess': 500.0, 'n_divergences': 0},
+        coef_draws=np.zeros((3, 2)),
+        sigma_draws=np.ones(3),
+        mu_t_draws=np.full((3, phi_t.shape[0]), float(seed)),
+        seed=seed,
+        model=calls[-1][1],
+      )
+
+    return fit
+
+  def fake_cm(fit, n_t, seed):
+    calls.append(('cm', fit.model, seed, n_t))
+    return np.full(3, fit.seed + seed / 1e9)
+
+  monkeypatch.setattr(script, 'fit_a5', fake_fit(None))
+  monkeypatch.setattr(script, 'fit_a5_het', fake_fit('two_part_het'))
+  monkeypatch.setattr(script, 'a5_control_mean', fake_cm)
+  frame = pl.DataFrame({'x': [0.0]})
+  settings = script.Settings(num_warmup=7, num_samples=5, num_chains=2)
+  for name, n_models in (('R', 3), ('R_psid', 2)):
+    calls.clear()
+    data = script.RegionData(name, frame, {}, np.ones((4, 2)), np.ones((6, 2)))
+    runs = script.fit_models(data, np.ones(6), settings)
+    assert list(runs) == list(script.MODELS[name])
+    assert len(calls) == 2 * n_models
+    for model, run in runs.items():
+      fit_seed, cm_seed = script.SEEDS[model]
+      assert ('fit', model, fit_seed, {'num_warmup': 7, 'num_samples': 5, 'num_chains': 2}) in calls
+      assert ('cm', model, cm_seed, 4) in calls
+      assert (run.region, run.model, run.fit_seed, run.cm_seed) == (name, model, fit_seed, cm_seed)
+      np.testing.assert_array_equal(run.cm_draws, np.full(3, fit_seed + cm_seed / 1e9))
+      held = script.RETAINED_CONTROL_MEAN[name]
+      np.testing.assert_array_equal(run.b_draws, held - run.cm_draws)
+
+
+def _run(script, region, model, cm_mean, seed_shift=0):
+  fit_seed, cm_seed = script.SEEDS[model]
+  draws = np.random.default_rng(fit_seed + seed_shift).normal(cm_mean, 0.4, 4000)
+  diagnostics = {'max_rhat': 1.002, 'min_bulk_ess': 2000.0, 'n_divergences': 0}
+  return script.ModelRun(region, model, fit_seed, cm_seed, diagnostics, draws, 12.0)
+
+
+def _runs(script, het_mean=5.9):
+  r = {
+    'linear': _run(script, 'R', 'linear', 6.1),
+    'two_part': _run(script, 'R', 'two_part', 6.36),
+    'two_part_het': _run(script, 'R', 'two_part_het', het_mean),
+  }
+  psid = {
+    'linear': _run(script, 'R_psid', 'linear', 7.58),
+    'two_part': _run(script, 'R_psid', 'two_part', 7.2),
+  }
+  return {'R': r, 'R_psid': psid}
+
+
+def test_reproduction_errors_name_each_failed_record(script):
+  runs = _runs(script)
+  errors = script.reproduction_errors(runs)
+  assert any(e.startswith('R two-part control mean (a5.md:24)') for e in errors)
+  assert any(e.startswith('R Normal diagnostics (a5.md:33)') for e in errors)
+  assert any(e.startswith('R_psid Normal control mean (psid.md:251)') for e in errors)
+  assert not any('two_part_het' in e for e in errors)
+
+
+def test_retransformation_reading(script):
+  toward = script.retransformation_reading(-1488.04, -1000.0)
+  assert 'The change is \\$488.' in toward
+  assert 'toward zero' in toward and '33%' in toward and '−\\$1,000 remains' in toward
+  away = script.retransformation_reading(-1488.04, -1700.0)
+  assert 'The change is −\\$212.' in away and 'away from zero' in away
+  past = script.retransformation_reading(-1488.04, 250.0)
+  assert 'past zero' in past
+  same = script.retransformation_reading(-1488.04, -1488.04)
+  assert 'leaves b̂ where it was' in same
+
+
+def test_render_reports_every_model_with_no_verdict(script):
+  runs = _runs(script)
+  text = script.render(runs, 'abc1234', ['| row one |', '| row two |'], written='2026-12-08')
+  flat = ' '.join(text.split())
+  assert '*exploratory*' in text and 'A5 gets **no verdict** (spec §8.2)' in flat
+  assert text.count('**No verdict.**') == 2
+  assert '4,000 posterior draws per model' in text
+  assert '200 posterior draws per model' in script.render(
+    runs, 'abc1234', [], script.Settings(100, 100, 2), written='2026-12-08'
+  )
+  for banned in ('Duan', 'Manning', 'Mullahy', 'smearing'):
+    assert banned not in text
+  assert 'git HEAD `abc1234`' in text and '`| row one |`' in text and '`| row two |`' in text
+  r_section = text.split('## R: ')[1].split('## ')[0]
+  psid_section = text.split('## R_psid: ')[1].split('## ')[0]
+  for name in script.MODEL_NAMES.values():
+    assert r_section.count(f'| {name} |') == 2
+  assert psid_section.count('unequal log-scale variance |') == 0
+  assert psid_section.count('| Normal baseline |') == 2
+  b_two_part = script.summarize(runs['R']['two_part'].b_draws)['mean']
+  b_het = script.summarize(runs['R']['two_part_het'].b_draws)['mean']
+  assert script.retransformation_reading(b_two_part, b_het) in text
+  # Each b̂ row is the held-fixed control mean minus the control-mean draws.
+  b_row = script.summarize(4.87165 - runs['R']['two_part'].cm_draws)
+  assert (
+    '| b̂ | two-part model | ' + ' | '.join(script.six(b_row[k]) for k in script.SUMMARY_KEYS)
+    in text
+  )
+  assert '\\$4,871.65 (held fixed)' in text and '\\$5,866.21 (held fixed)' in text
+  for region, model, seeds in (
+    ('R', 'Normal baseline', '20261210 | 20261211'),
+    ('R', 'two-part model', '20261213 | 20261214'),
+    ('R', 'two-part model, unequal log-scale variance', '20261215 | 20261216'),
+    ('R_psid', 'two-part model', '20261213 | 20261214'),
+  ):
+    assert f'| {region} | {model} | {seeds} | 1.002 | 2000 | 0 | 12 |' in text
+  assert 'log 0.4941' in text and 'Normal(0, 0.05)' in text
+
+
+def _record_cells_of(script, runs):
+  """A `record_cells` that returns this run's own values for each record, as printed."""
+
+  def summary_cells(run, attribute):
+    summary = script.summarize(getattr(run, attribute))
+    return tuple(script.six(summary[key]) for key in script.SUMMARY_KEYS)
+
+  def diagnostic_cells(run, selected):
+    d = run.diagnostics
+    return (
+      str(run.fit_seed),
+      script.six(d['max_rhat']),
+      script.six(d['min_bulk_ess']),
+      str(d['n_divergences']),
+      selected,
+    )
+
+  table = {
+    ('a5.md', 24): summary_cells(runs['R']['two_part'], 'cm_draws'),
+    ('a5.md', 33): diagnostic_cells(runs['R']['linear'], 'False'),
+    ('psid.md', 251): (*summary_cells(runs['R_psid']['linear'], 'cm_draws'), 'estimate'),
+    ('a5.md', 34): diagnostic_cells(runs['R']['two_part'], 'True'),
+    ('psid.md', 261): diagnostic_cells(runs['R_psid']['linear'], 'True'),
+    ('benchmark.md', 68): summary_cells(runs['R']['two_part'], 'b_draws'),
+    ('psid.md', 253): (*summary_cells(runs['R_psid']['linear'], 'b_draws'), 'estimate'),
+  }
+  return lambda record, root=None: table[(record.path, record.line)]
+
+
+def test_reproduction_errors_compare_the_right_runs(script, monkeypatch):
+  runs = _runs(script)
+  monkeypatch.setattr(script, 'record_cells', _record_cells_of(script, runs))
+  assert script.reproduction_errors(runs) == []
+  # Each check reads its own run: moving one run breaks only its own check.
+  for region, model, prefix in (
+    ('R', 'two_part', 'R two-part control mean'),
+    ('R', 'linear', 'R Normal diagnostics'),
+    ('R_psid', 'linear', 'R_psid Normal control mean'),
+  ):
+    moved = {name: dict(models) for name, models in runs.items()}
+    run = runs[region][model]
+    moved[region][model] = dataclasses.replace(
+      run,
+      cm_draws=run.cm_draws + 0.01,
+      diagnostics=run.diagnostics | {'min_bulk_ess': 1999.0},
+    )
+    errors = script.reproduction_errors(moved)
+    assert errors and all(error.startswith(prefix) for error in errors)
+
+
+def test_render_marks_the_asserted_checks(script, monkeypatch):
+  def checks(text):
+    section = text.split('## Checks before the file was written')[1]
+    rows = [line for line in section.splitlines() if line.startswith('| `')]
+    cells = [[cell.strip() for cell in row.strip().strip('|').split('|')] for row in rows]
+    return {row[0]: (row[2], row[5]) for row in cells}
+
+  runs = _runs(script)
+  asserted = {'`a5.md:24`', '`a5.md:33`', '`psid.md:251`'}
+  shown = {'`a5.md:34`', '`psid.md:261`', '`benchmark.md:68`', '`psid.md:253`'}
+  found = checks(script.render(runs, 'abc1234', [], written='2026-12-08'))
+  assert set(found) == asserted | shown
+  assert {key for key, (flag, _) in found.items() if flag == 'yes'} == asserted
+  assert {equal for _, equal in found.values()} == {'no'}
+  monkeypatch.setattr(script, 'record_cells', _record_cells_of(script, runs))
+  found = checks(script.render(runs, 'abc1234', [], written='2026-12-08'))
+  assert {equal for _, equal in found.values()} == {'yes'}
+
+
+def _main_setup(script, monkeypatch, tmp_path, *, rows=2, errors=(), touch=False):
+  """`main` with every outcome route, fit and region replaced, on a temporary log and folder."""
+  log = tmp_path / nsw.ACCESS_LOG
+  log.parent.mkdir(parents=True)
+  log.write_bytes(_log(OLD_ROW))
+  processed = tmp_path / 'processed'
+  processed.mkdir()
+  (processed / 'a.parquet').write_bytes(b'one')
+  output = tmp_path / 'a5_both.md'
+  calls = []
+
+  def fake_load():
+    calls.append('load')
+    with log.open('a') as handle:
+      for samples in script.LOADS[:rows]:
+        handle.write(_row(', '.join(samples), script.PURPOSE) + '\n')
+    return {'cps': 'cps outcomes', 'psid': 'psid outcomes'}
+
+  def fake_fit_models(data, y_c, settings):
+    calls.append(('fit', data, y_c, settings))
+    if touch:
+      (processed / 'a.parquet').write_bytes(b'two')
+    return _runs(script)[data]
+
+  monkeypatch.setattr(script, 'ROOT', tmp_path)
+  monkeypatch.setattr(script, 'PROCESSED_DIR', processed)
+  monkeypatch.setattr(script, 'OUTPUT', output)
+  monkeypatch.setattr(script, 'region_data', lambda name: name)
+  monkeypatch.setattr(script, 'load_outcomes', fake_load)
+  monkeypatch.setattr(script, 'comparison_outcomes', lambda data, outcomes: (data, outcomes))
+  monkeypatch.setattr(script, 'fit_models', fake_fit_models)
+  monkeypatch.setattr(script, 'reproduction_errors', lambda runs: list(errors))
+  monkeypatch.setattr(script, '_git', lambda *args: 'abc1234')
+  return output, calls
+
+
+def test_main_writes_after_every_check(script, monkeypatch, tmp_path):
+  output, calls = _main_setup(script, monkeypatch, tmp_path)
+  settings = script.Settings(10, 20, 2)
+  script.main(settings)
+  assert calls == [
+    'load',
+    ('fit', 'R', ('R', 'cps outcomes'), settings),
+    ('fit', 'R_psid', ('R_psid', 'psid outcomes'), settings),
+  ]
+  text = output.read_text()
+  for samples in script.LOADS:
+    assert f'`{_row(", ".join(samples), script.PURPOSE)}`' in text
+  assert '40 posterior draws per model' in text
+
+
+@pytest.mark.parametrize(
+  ('options', 'message', 'fitted'),
+  [
+    ({'rows': 1}, 'gained 1 rows', False),
+    (
+      {'errors': ('R two-part control mean: mean differs',)},
+      'checks failed before any write',
+      True,
+    ),
+    ({'touch': True}, 'processed parquets changed', True),
+  ],
+)
+def test_main_writes_nothing_when_a_check_fails(
+  script, monkeypatch, tmp_path, options, message, fitted
+):
+  output, calls = _main_setup(script, monkeypatch, tmp_path, **options)
+  with pytest.raises(AssertionError, match=message):
+    script.main(script.Settings(10, 20, 2))
+  assert not output.exists()
+  assert any(call[0] == 'fit' for call in calls if isinstance(call, tuple)) == fitted
+
+
+def test_main_refuses_a_purpose_naming_the_controls(script, monkeypatch, tmp_path):
+  output, calls = _main_setup(script, monkeypatch, tmp_path)
+  monkeypatch.setattr(script, 'PURPOSE', 'A5 with control outcomes')
+  with pytest.raises(AssertionError, match='names the controls'):
+    script.main(script.Settings(10, 20, 2))
+  assert calls == [] and not output.exists()
