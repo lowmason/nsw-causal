@@ -351,7 +351,7 @@ Sources: [`results/benchmark.md`](results/benchmark.md), [`results/prediction_sc
 **Bracketing (R10).** Ding and Li (2019) give a bracketing result for difference-in-differences and lagged-dependent-variable adjustment. Under two testable conditions on the data, the two effects are ordered. The pair brackets the true ATT only if parallel trends holds, or ignorability given the lagged outcome holds. Here A6, the change arm, takes the difference-in-differences role. A2, a levels arm that conditions on 1975 earnings, takes the lagged-outcome role.
 
 - On R, the benchmark, \$2,037, lies between the A2 effect, \$1,925, and the A6 effect, \$2,230 (*estimate*s, *exploratory*).
-- The reading is suggestive. On R, A2 also conditions on 1974 earnings, so their conditions do not hold exactly. The intervals overlap widely.
+- On R, the reading is suggestive because Ding and Li's two testable conditions (Condition 1, stationarity, and Condition 2, stochastic monotonicity; pages 609-610) were not checked here, and the intervals overlap widely.
 
 **Pre-trend gate on A6 (R11).** The gate marks an A6 verdict "not supported by the pre-trend" when the 90% interval of the pre-trend contrast excludes zero. For CPS-SSA-1 the pre-trend contrast is on R_P, not on R.
 
@@ -520,7 +520,7 @@ The b̂ line is the retained control mean on R_psid minus each control-mean draw
 **Bracketing (R10).** The result of Ding and Li (2019) is in "A2 beside A6".
 
 - On R_psid, the benchmark, \$128, lies between the A2 effect, −\$848, and the A6 effect, \$395 (*estimate*s, *exploratory*).
-- The reading is suggestive. On R_psid, A2 also conditions on 1974 earnings, so their conditions do not hold exactly. The intervals overlap widely.
+- On R_psid, the reading is suggestive because Ding and Li's two testable conditions (Condition 1, stationarity, and Condition 2, stochastic monotonicity; pages 609-610) were not checked here, and the intervals overlap widely.
 
 **Pre-trend gate on A6 (R11).**
 
@@ -589,7 +589,7 @@ No replicate failed for either arm.
 **Bracketing (R10).**
 
 - On R_L, the benchmark, \$1,004, does not lie between the A2 effect, −\$421, and the A6 effect, \$566 (*estimate*s, *exploratory*). It lies above both.
-- The reading is suggestive (Ding and Li 2019, see "A2 beside A6"). On R_L, A2 conditions on re75 and the demographic terms only, and their conditions still do not hold exactly. The intervals overlap widely.
+- On R_L, the reading is suggestive (Ding and Li 2019, see "A2 beside A6") because Ding and Li's two testable conditions (Condition 1, stationarity, and Condition 2, stochastic monotonicity; pages 609-610) were not checked here, and the intervals overlap widely.
 
 **Pre-trend gate (R11).** R_L has no 1974 earnings, so it has no pre-trend contrast. The gate does not apply on R_L.
 
@@ -631,7 +631,7 @@ Each benchmark and each b̂ uses its own region (same-population rule). A positi
 **Bracketing (R10).**
 
 - On R_N, the benchmark, \$2,073, lies between the A2 effect, \$1,566, and the A6 effect, \$2,858 (*estimate*s, *exploratory*).
-- The reading is suggestive (Ding and Li 2019, see "A2 beside A6"). On R_N, A2 conditions on re75 and the demographic terms only, and their conditions still do not hold exactly. The intervals overlap widely.
+- On R_N, the reading is suggestive (Ding and Li 2019, see "A2 beside A6") because Ding and Li's two testable conditions (Condition 1, stationarity, and Condition 2, stochastic monotonicity; pages 609-610) were not checked here, and the intervals overlap widely.
 
 R_N has no pre-trend run, so the pre-trend gate (R11) does not apply on R_N.
 
