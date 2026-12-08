@@ -217,3 +217,35 @@ def test_read_lalonde_outcomes_checks_the_digests_and_logs_nothing(tmp_path):
   with pytest.raises(ValueError, match='SHA-256'):
     read_lalonde_outcomes(root)
   assert not (root / nsw.ACCESS_LOG).exists()
+
+
+def _rewrite_lalonde(root, name, text):
+  """Replace one LaLonde file and keep SHA256SUMS in step, so only the content check can fail."""
+  folder = root / 'data/raw/nsw_lalonde'
+  (folder / name).write_text(text)
+  lines = []
+  for line in (folder / 'SHA256SUMS').read_text().splitlines():
+    digest = hashlib.sha256((folder / line.split()[1]).read_bytes()).hexdigest()
+    lines.append(f'{digest}  {line.split()[1]}')
+  (folder / 'SHA256SUMS').write_text('\n'.join(lines) + '\n')
+
+
+def test_swapped_lalonde_files_are_refused(tmp_path):
+  root = _copy_raw(tmp_path)
+  folder = root / 'data/raw/nsw_lalonde'
+  treated, control = (
+    (folder / 'nsw_treated.txt').read_text(),
+    (folder / 'nsw_control.txt').read_text(),
+  )
+  _rewrite_lalonde(root, 'nsw_treated.txt', control)
+  _rewrite_lalonde(root, 'nsw_control.txt', treated)
+  with pytest.raises(ValueError):
+    covariate_frame(REGIONS['R_L'], root=root)
+
+
+def test_a_lalonde_file_of_the_wrong_shape_is_refused(tmp_path):
+  root = _copy_raw(tmp_path)
+  text = (root / 'data/raw/nsw_lalonde/nsw_treated.txt').read_text()
+  _rewrite_lalonde(root, 'nsw_treated.txt', '\n'.join(text.splitlines()[:-1]) + '\n')
+  with pytest.raises(ValueError, match='shape'):
+    covariate_frame(REGIONS['R_L'], root=root)
