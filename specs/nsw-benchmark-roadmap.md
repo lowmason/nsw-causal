@@ -59,31 +59,30 @@ Questions answered by Lowell on 2026-12-07 (defaults approved): Q1, the R21 cut 
       ROUTING: writing-plans
       > Stage 2: COMPLETE (2026-12-07) — implemented by plan 4 (specs/plans/completed/4-nsw-benchmark.md). Its Handoff section names what Stages 3, 4, 5, 6 and 7 consume.
       > Signed off by Lowell on 2026-12-07 (R4).
-      > Next: resume the roadmap.
 
 - [ ] Stage 3: New estimators on the existing regions
       Objective: Add the pseudo-treated bias, the adjusted benchmark, the doubly robust A6, A6 on R_P and A5 without the switch.
       Spec: R13–R17
       Gap closed: R13, R14, R15, R16, R17
-      Consumes: Stage 2's readings
+      Consumes: Stage 2's readings, as named in plan 4, Handoff (Resolved at resume, 2026-12-08)
       Produces: the new estimates and their readings
       Exit: each estimate is reported beside its frozen counterpart; the identity and reduction checks of the Verification section pass
       ROUTING: writing-plans
 
 - [ ] Stage 4: Resampling and sensitivity
       Objective: Rerun with continuous resampling weights, add sharp bounds and block calibration of Λ.
-      Spec: R18 (scope per Q3; deferred `simrun.ARM_FAILURES` item), R19, R20
+      Spec: R18 (scope per Q3; deferred `simrun.ARM_FAILURES` item), R19, R20; the `lower_bound` first-acceptance item of the deferred items of `specs/deferred_items.md` § 4-nsw-benchmark — 2026-12-07, if R19 returns a bound above 1 (plan 4, Handoff; Resolved at resume, 2026-12-08)
       Gap closed: R18, R19, R20
-      Consumes: Stage 2's R8 bound
+      Consumes: Stage 2's R8 bound, as named in plan 4, Handoff (Resolved at resume, 2026-12-08)
       Produces: the new intervals, the sharp-bound sensitivity values and the per-block spreads
       Exit: the new intervals and failure counts are beside the frozen ones; the sharp-bound and CPS-SSA-1 agreement checks pass; Λ* is read against the block spreads
       ROUTING: writing-plans
 
 - [ ] Stage 5: Second region
       Objective: Build the region on the offset-corrected odds scale and run the frozen arms and readings on it.
-      Spec: R21; Q1
+      Spec: R21; Q1; the `lower_bound` first-acceptance item of the deferred items of `specs/deferred_items.md` § 4-nsw-benchmark — 2026-12-07, if the R8 bound runs on the new region and returns a value above 1 (plan 4, Handoff; Resolved at resume, 2026-12-08)
       Gap closed: R21
-      Consumes: Stage 2's readings
+      Consumes: Stage 2's readings, as named in plan 4, Handoff (Resolved at resume, 2026-12-08)
       Produces: new region files and their results
       Exit: Lowell's cut pick is logged before any outcome load; A2, A6, the benchmark, the placebo and the readings are reported on the new region; the frozen region digests are unchanged
       ROUTING: writing-plans
@@ -92,16 +91,16 @@ Questions answered by Lowell on 2026-12-07 (defaults approved): Q1, the R21 cut 
       Objective: Measure the verdict rates and interval coverage of the whole pipeline under simulation.
       Spec: R24, Verification bullet "Discharges the (open) of requirement 24"
       Gap closed: R24
-      Consumes: Stage 2's R6 definitions
+      Consumes: Stage 2's R6 definitions, as named in plan 4, Handoff (Resolved at resume, 2026-12-08)
       Produces: the simulation tables of R24
       Exit: the table reports verdict rates, the three interval coverages, the sensitivity-interval coverage with its Monte Carlo error, and the q grid
       ROUTING: brainstorming
 
 - [ ] Stage 7: Wording corrections
       Objective: Correct the listed sentences in the report and the description.
-      Spec: R25; Q2
+      Spec: R25; Q2; the *confirm* works, Verification line 104 and `BRIEF.md`/README pointer items of the deferred items of `specs/deferred_items.md` § 4-nsw-benchmark — 2026-12-07 (plan 4, Handoff; Resolved at resume, 2026-12-08)
       Gap closed: R25
-      Consumes: the report sections added by Stages 1–6
+      Consumes: the report sections added by Stages 1–6; Stage 2's sections as named in plan 4, Handoff (Resolved at resume, 2026-12-08)
       Produces: the corrected report and description
       Exit: each listed sentence is corrected where it stands; the reference list has no work left at *confirm*
       ROUTING: writing-plans
