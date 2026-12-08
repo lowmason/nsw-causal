@@ -218,6 +218,19 @@ def test_a3_fallback_drops_in_the_frozen_order_at_unit_and_count_weights():
   assert fit.control_mean == pytest.approx(frozen_draw.control_mean, abs=1e-8)
 
 
+def test_a3_fallback_stops_after_the_first_drop_that_works():
+  # Treated educ is split evenly at -6 and 6, so only educ2 is out of the hull: one drop is enough.
+  frame = pl.DataFrame({'age': x_t[:, 0], 'educ': np.where(np.arange(N_T) % 2 == 0, -6.0, 6.0)})
+  frozen_unit = a3_calibration(frame, frame_c, y_c, TERMS)
+  assert frozen_unit.info['dropped'] == ['educ2']
+  fit = a3_w(frame, frame_c, y_c, TERMS, ones_t, ones_c)
+  assert fit.info == frozen_unit.info
+  frozen_draw = a3_calibration(frame[draw_t], frame_c[draw_c], y_c[draw_c], TERMS)
+  fit = a3_w(frame, frame_c, y_c, TERMS, counts_t, counts_c)
+  assert fit.info == frozen_draw.info == {'dropped': ['educ2'], 'terms': ['age', 'educ', 'age2']}
+  assert fit.control_mean == pytest.approx(frozen_draw.control_mean, abs=1e-8)
+
+
 def test_a3_raises_when_every_drop_fails():
   frame = _a3_frame_t(np.full(N_T, 50.0))  # the mean age is far outside the comparison range
   with pytest.raises(CalibrationError):
@@ -314,6 +327,27 @@ def test_fit_logistic_w_ignores_the_rows_with_zero_weight():
   got = fit_logistic_w(xs, labels, keep.astype(np.float64))
   np.testing.assert_allclose(got, want, atol=1e-10)
   assert not np.allclose(got, fit_logistic(xs, labels), atol=1e-3)
+
+
+def test_fit_logistic_w_raises_the_named_error_for_a_singular_design():
+  rng = np.random.default_rng(7)
+  xs = np.column_stack([np.ones(200), rng.standard_normal(200), np.zeros(200)])
+  labels = (rng.uniform(size=200) < 0.5).astype(np.float64)
+  with pytest.raises(LogisticConvergenceError):
+    fit_logistic(xs, labels)
+  with pytest.raises(LogisticConvergenceError):
+    fit_logistic_w(xs, labels, np.ones(200))
+
+
+def test_fit_logistic_w_convergence_ignores_a_zero_weight_row_with_huge_leverage():
+  # The frozen fit on the repeated rows never sees a man who was not drawn.
+  x_all = np.vstack([phi(frame_t, TERMS), phi(frame_c, TERMS)])
+  s_all = np.concatenate([ones_t, np.zeros(N_C)])
+  weight = np.concatenate([counts_t, counts_c])
+  far = np.zeros((1, x_all.shape[1]))
+  far[0, 1] = 1e12
+  got = fit_logistic_w(np.vstack([x_all, far]), np.append(s_all, 1.0), np.append(weight, 0.0))
+  np.testing.assert_allclose(got, fit_logistic_w(x_all, s_all, weight), atol=1e-10)
 
 
 def test_entropy_balance_w_gives_zero_weight_to_rows_with_zero_base():
