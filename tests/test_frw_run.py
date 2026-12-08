@@ -8,6 +8,7 @@ wrong call fails instead of loading.
 """
 
 import dataclasses
+import hashlib
 import importlib.util
 import json
 import math
@@ -1085,6 +1086,19 @@ def test_a3_line():
   assert 'frozen 1.000' in line and 'FRW 0.000' in line and 'R' in line
 
 
+def test_only_the_sections_of_r_and_r_psid_give_the_a3_line():
+  # A section without its A3 line is still a substring of the file, so the render test cannot
+  # see a missing line. Check it on each region's committed draws.
+  for region in script.RUNS:
+    point = script.load_points(region)[1]
+    frozen, frw = script.frozen_draws(region), script.load_frw(region)
+    text = script.region_section(region, point, frozen, frw)
+    if region in ('R', 'R_psid'):
+      assert script.a3_line(region, frozen, frw) in text, region
+    else:
+      assert 'A3 dropped terms' not in text, region
+
+
 def test_a1_linalg_line():
   frw = {r: pl.DataFrame({'linalg_A1': np.zeros(2000)}) for r in ('R', 'R_psid')}
   frozen = {r: pl.DataFrame({'rep': list(range(2000)), 'fail_A1': 0.0}) for r in ('R', 'R_psid')}
@@ -1125,6 +1139,42 @@ def test_header_states_the_scheme_the_rule_and_the_citation():
     assert snippet in text, snippet
   for region, run in script.RUNS.items():
     assert f'{region}: `{run.spec.region_file}` `{run.spec.region_sha256}`' in text
+
+
+def test_header_refuses_a_region_file_with_another_digest(monkeypatch):
+  run = script.RUNS['R_P']
+  wrong = dataclasses.replace(run, spec=dataclasses.replace(run.spec, region_sha256='0' * 64))
+  monkeypatch.setitem(script.RUNS, 'R_P', wrong)
+  with pytest.raises(AssertionError, match=run.spec.region_file):
+    script.header('abc1234', [])
+
+
+def test_raw_digests_are_checked_against_their_sums(tmp_path, monkeypatch):
+  # Two synthetic files under a temporary root: only their digests are read and printed.
+  digests = {}
+  for folder, body in ((nsw.RAW_DIR, b'a\n'), (region_frames.RAW_LALONDE, b'b\n')):
+    (tmp_path / folder).mkdir(parents=True)
+    (tmp_path / folder / 'x.txt').write_bytes(body)
+    digests[folder] = hashlib.sha256(body).hexdigest()
+    (tmp_path / folder / 'SHA256SUMS').write_text(f'{digests[folder]}  x.txt\n')
+  monkeypatch.setattr(script, 'ROOT', tmp_path)
+  assert script._raw_digests() == [
+    f'  - `{folder / "x.txt"}` `{digest}`' for folder, digest in digests.items()
+  ]
+  (tmp_path / region_frames.RAW_LALONDE / 'x.txt').write_bytes(b'c\n')
+  with pytest.raises(AssertionError, match='x.txt'):
+    script._raw_digests()
+
+
+def test_importing_the_script_prints_and_logs_nothing(capsys):
+  log = ROOT / 'reports' / 'nsw' / 'ACCESS_LOG.md'
+  before = log.read_bytes()
+  spec = importlib.util.spec_from_file_location('nsw_frw_again', ROOT / 'scripts' / 'nsw_frw.py')
+  module = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(module)
+  assert tuple(capsys.readouterr()) == ('', '')
+  assert log.read_bytes() == before
+  assert callable(module.main)
 
 
 def test_checks_section_reports_the_five_asserts():
