@@ -2,8 +2,11 @@
 
 import dataclasses
 import hashlib
+import os
 import shutil
+from pathlib import Path
 
+import numpy as np
 import polars as pl
 import pytest
 
@@ -16,12 +19,32 @@ from nsw_causal.region_frames import (
   read_lalonde_outcomes,
 )
 
+REAL_RAW = {
+  nsw.REPO_ROOT / 'data/raw/nsw': 9,  # column index of re78
+  nsw.REPO_ROOT / 'data/raw/nsw_lalonde': 8,
+}
+_REAL_LOADTXT = np.loadtxt
+
+
+def _guarded_loadtxt(fname, *args, **kwargs):
+  """Refuse a real raw file unless `usecols` is given and leaves out its re78 column."""
+  if isinstance(fname, str | os.PathLike):
+    path = Path(fname).resolve()
+    for folder, outcome in REAL_RAW.items():
+      if path.is_relative_to(folder):
+        usecols = kwargs.get('usecols')
+        if usecols is None or outcome in np.atleast_1d(list(usecols)) or -1 in list(usecols):
+          raise RuntimeError(f'a test tried to read the outcome column of {path.name}')
+  return _REAL_LOADTXT(fname, *args, **kwargs)
+
 
 @pytest.fixture(autouse=True)
-def _block_real_raw_files():
-  """Override the conftest guard. These tests rebuild the real frames through
-  `nsw.load_covariates`, which reads columns 1 to 9 only. No test here calls
-  `read_lalonde_outcomes`, the one reader of an outcome column."""
+def _block_real_raw_files(monkeypatch):
+  """Replace the conftest guard, which covers only data/raw/nsw and refuses every read.
+
+  Real raw files may be read here only through `usecols` that leave out re78.
+  """
+  monkeypatch.setattr(np, 'loadtxt', _guarded_loadtxt)
 
 
 PROCESSED = nsw.REPO_ROOT / 'data/processed/nsw'
@@ -258,4 +281,35 @@ def test_a_lalonde_treated_file_without_treated_men_is_refused(tmp_path):
   assert len(rows) == 297
   _rewrite_lalonde(root, 'nsw_treated.txt', '\n'.join(rows) + '\n')
   with pytest.raises(ValueError, match='treated and the control'):
+    covariate_frame(REGIONS['R_L'], root=root)
+
+
+@pytest.mark.parametrize(
+  ('folder', 'name', 'usecols'),
+  [
+    ('data/raw/nsw_lalonde', 'nsw_treated.txt', None),
+    ('data/raw/nsw_lalonde', 'nsw_treated.txt', (8,)),
+    ('data/raw/nsw_lalonde', 'nsw_treated.txt', (0, 8)),
+    ('data/raw/nsw_lalonde', 'nsw_treated.txt', (-1,)),
+    ('data/raw/nsw', 'nswre74_treated.txt', None),
+    ('data/raw/nsw', 'nswre74_treated.txt', (9,)),
+  ],
+)
+def test_the_guard_refuses_a_real_outcome_read(folder, name, usecols):
+  with pytest.raises(RuntimeError, match='outcome column'):
+    np.loadtxt(nsw.REPO_ROOT / folder / name, usecols=usecols, ndmin=2)
+
+
+def test_the_guard_lets_a_covariate_read_through():
+  values = np.loadtxt(
+    nsw.REPO_ROOT / 'data/raw/nsw_lalonde/nsw_treated.txt', usecols=range(8), ndmin=2
+  )
+  assert values.shape == (297, 8)
+
+
+def test_a_lalonde_file_with_an_extra_column_is_refused(tmp_path):
+  root = _copy_raw(tmp_path)
+  text = (root / 'data/raw/nsw_lalonde/nsw_treated.txt').read_text()
+  _rewrite_lalonde(root, 'nsw_treated.txt', '\n'.join(f'{x} 7' for x in text.splitlines()) + '\n')
+  with pytest.raises(ValueError, match='columns'):
     covariate_frame(REGIONS['R_L'], root=root)

@@ -139,16 +139,37 @@ def _check_raw(folder: Path, names: list[str]) -> None:
       raise ValueError(f'{folder / name} has SHA-256 {actual}; SHA256SUMS lists {sums[name]}')
 
 
-def _read_lalonde_raw(root: Path, sample: str) -> np.ndarray:
-  values = np.loadtxt(root / RAW_LALONDE / LALONDE_FILES[sample], ndmin=2)
-  if values.shape != (LALONDE_ROWS[sample], len(LALONDE_COLUMNS)):
-    raise ValueError(f'LaLonde {sample} file has shape {values.shape}')
-  return values
+def _check_lalonde_width(path: Path) -> None:
+  """Raise `ValueError` unless the first data line has one token for each LaLonde column.
+
+  The tokens are counted as text. No field is converted to a number.
+  """
+  with path.open() as lines:
+    first = next((line.split() for line in lines if line.strip()), [])
+  if len(first) != len(LALONDE_COLUMNS):
+    raise ValueError(f'{path} has shape (?, {len(first)}), not {len(LALONDE_COLUMNS)} columns')
+
+
+def _read_lalonde_raw(root: Path, sample: str, *, outcome: bool = False) -> np.ndarray:
+  """The covariate columns, or with `outcome` only the last column (re78), as a 1-D array.
+
+  The covariate read passes `usecols` that leave out the last column, so re78 is never parsed.
+  """
+  path = root / RAW_LALONDE / LALONDE_FILES[sample]
+  _check_lalonde_width(path)
+  last = len(LALONDE_COLUMNS) - 1
+  usecols = (last,) if outcome else range(last)
+  values = np.loadtxt(path, usecols=usecols, ndmin=2)
+  if values.shape[0] != LALONDE_ROWS[sample]:
+    raise ValueError(
+      f'LaLonde {sample} file has shape {values.shape}, not {LALONDE_ROWS[sample]} rows'
+    )
+  return values[:, 0] if outcome else values
 
 
 def _lalonde_covariates(sample: str, values: np.ndarray) -> pl.DataFrame:
   """As `notebooks/nsw_10_lalonde.py` `lalonde_covariates`: no re74, no u74, and no re78."""
-  body = pl.DataFrame(values[:, :-1], schema=list(LALONDE_COLUMNS[:-1]), orient='row')
+  body = pl.DataFrame(values, schema=list(LALONDE_COLUMNS[:-1]), orient='row')
   return body.select(
     pl.lit(sample, dtype=nsw.SAMPLE_DTYPE).alias('sample'),
     pl.lit(1, dtype=pl.Int8).alias('s'),
@@ -209,5 +230,6 @@ def read_lalonde_outcomes(root: Path = nsw.REPO_ROOT) -> dict[str, np.ndarray]:
   """
   _check_raw(root / RAW_LALONDE, list(LALONDE_FILES.values()))
   return {
-    sample: _read_lalonde_raw(root, sample)[:, -1] / EARNINGS_SCALE for sample in LALONDE_FILES
+    sample: _read_lalonde_raw(root, sample, outcome=True) / EARNINGS_SCALE
+    for sample in LALONDE_FILES
   }
