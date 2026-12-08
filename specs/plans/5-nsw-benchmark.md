@@ -19,7 +19,7 @@
 - Do not edit `DESIGN_FREEZE.md`, `DESIGN_MEMO.md`, `BLINDED_STATEMENT.md`, the predictions, any region file, any existing results file or parquet, any notebook, any existing script, or any existing module in `src/nsw_causal/`. New code goes in new files. Private helpers may be imported read-only (`a5._linear_part`, `a5._diagnostics`), as plan 4 imported `sensitivity._smallest_lambda`.
 - R2, same population: within a contrast, the estimate, the benchmark and the bias come from one region and one replicate. R_P results are printed beside R results, with no difference taken between regions.
 - R3: Sant'Anna and Zhao (2020) is cited only after a full read (Task 1). R14's form is used on its algebra, with no citation. The unread leads of R3 (Duan, Manning and Mullahy among them) are not cited for the retransformation check.
-- R4: the PSID-1 placebo stays withheld. R_P,psid is not used (Decision default 1).
+- R4: the PSID-1 placebo stays withheld. R_P,psid is not used (D1).
 - Units: estimator code and parquets in \$1,000s, results files in dollars. δ = 3.4 (`verdicts.DELTA`), `readings.DELTA_NET` = 1.35 (*confirm*).
 - Bootstrap reused unchanged: `bootstrap.stratified_bootstrap`, 2,000 replicates, seed 20261209, groups `treated`, `control`, `comparison` from `realdata.bootstrap_groups`. Intervals and SD by `realdata.summarize_boot`. A failure is any of `sampledef.FAILURES` (it includes `LinAlgError`). G10: an estimate with more than 20 failed replicates gets no reading.
 - A5 seeds (freeze §6.2, line 254–255): Normal fit 20261210, its control mean 20261211; two-part fit 20261213, its control mean 20261214; NUTS 1000 warmup, 1000 samples, 4 chains, sequential. New seeds for the R17 check only: fit 20261215, control mean 20261216 (no existing use, checked by `grep -rn 2026121[56] src scripts notebooks`).
@@ -36,13 +36,11 @@
 
 ## Decisions
 
-None.
+Plan approved by Lowell at plan review on 2026-12-08, with the three defaults below.
 
-Defaults for Lowell's plan review (each applied below until he rules):
-
-1. Regions. R13, R14 and R15 run on R, R_psid, R_L and R_N, as plan 4 D1 added R_N. R16 runs on R_P only, not R_P,psid, which holds the withheld placebo and 44 failed pre-trend replicates. R17 runs on R and R_psid, the two regions where A5 ran. The retransformation check runs on R only, because it targets the −\$1,488.
-2. Readings. The doubly robust A6 gets the readings of a verdict arm: the verdict at δ, R5, R6 and R11. The pseudo-treated bias, the adjusted benchmark and the A2 and A6 biases against it are reported with intervals and no verdict.
-3. The R17 variance model: log σᵢ = s₀ + zᵢ · s, on the two-part model's standardized basis z, with s₀ ~ Normal(log 0.58, 0.75), centered at the mean of the frozen HalfNormal(0.73), and each slope ~ Normal(0, 0.25) per standard deviation of its basis term. The prior is checked by prior predictive draws (Task 5 Step 3).
+- **D1** (Lowell, plan review, 2026-12-08): R13, R14 and R15 run on R, R_psid, R_L and R_N, as plan 4 D1 added R_N. R16 runs on R_P only, not R_P,psid, which holds the withheld placebo and 44 failed pre-trend replicates. R17 runs on R and R_psid, the two regions where A5 ran. The retransformation check runs on R only, because it targets the −\$1,488. Applied in: Global Constraints, Task 3, Task 4, Task 5, Task 6.
+- **D2** (Lowell, plan review, 2026-12-08): the doubly robust A6 gets the readings of a verdict arm: the verdict at δ, R5, R6 and R11. The pseudo-treated bias, the adjusted benchmark and the A2 and A6 biases against it are reported with intervals and no verdict. Applied in: Task 4.
+- **D3** (Lowell, plan review, 2026-12-08): the R17 variance model is log σᵢ = s₀ + zᵢ · s, on the two-part model's standardized basis z, with s₀ ~ Normal(log 0.58, 0.75), centered at the mean of the frozen HalfNormal(0.73), and each slope ~ Normal(0, 0.25) per standard deviation of its basis term. The prior is checked by prior predictive draws (Task 5 Step 3). Applied in: Task 5.
 
 ---
 
@@ -251,7 +249,7 @@ git commit -m "feat(estimates): run the Stage 3 estimators on five regions"
 
 **Interfaces:**
 - Consumes: `a5.basis_scaling`, `a5.two_part_priors`, `a5._linear_part`, `a5._diagnostics`, `a5.fit_a5`, `a5.a5_control_mean`, `a5.A5Fit`, `design.A5_PRIORS`, `region_frames` (Task 3).
-- Produces: `a5_two_part_het_model(phi_c, y_c, priors, *, scaling=None) -> None`: `a5_two_part_model` with `amount_sigma` replaced by σᵢ = exp(`_linear_part('log_sigma', z, ...)`), priors of Decision default 3. `het_mean(logit_coef: np.ndarray, amount_coef: np.ndarray, log_sigma_coef: np.ndarray, phi_t: np.ndarray) -> np.ndarray`: (draws, n_t) values of `expit(phi_t @ logit) * exp(phi_t @ amount + exp(2 * phi_t @ log_sigma) / 2)`. `fit_a5_het(phi_t, phi_c, y_c, priors, seed, num_warmup=1000, num_samples=1000, num_chains=4) -> A5Fit` with `model='two_part_het'`, `sigma_draws` the comparison-mean σ, and `mu_t_draws = het_mean(...)`.
+- Produces: `a5_two_part_het_model(phi_c, y_c, priors, *, scaling=None) -> None`: `a5_two_part_model` with `amount_sigma` replaced by σᵢ = exp(`_linear_part('log_sigma', z, ...)`), priors of D3. `het_mean(logit_coef: np.ndarray, amount_coef: np.ndarray, log_sigma_coef: np.ndarray, phi_t: np.ndarray) -> np.ndarray`: (draws, n_t) values of `expit(phi_t @ logit) * exp(phi_t @ amount + exp(2 * phi_t @ log_sigma) / 2)`. `fit_a5_het(phi_t, phi_c, y_c, priors, seed, num_warmup=1000, num_samples=1000, num_chains=4) -> A5Fit` with `model='two_part_het'`, `sigma_draws` the comparison-mean σ, and `mu_t_draws = het_mean(...)`.
 
 - [ ] **Step 1: Write the failing tests.** Before writing them, read the `bayesian-workflow` skill and the ArviZ 1.x documentation for `rhat` and `ess`.
 
