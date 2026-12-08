@@ -262,7 +262,7 @@ def test_swapped_lalonde_files_are_refused(tmp_path):
   )
   _rewrite_lalonde(root, 'nsw_treated.txt', control)
   _rewrite_lalonde(root, 'nsw_control.txt', treated)
-  with pytest.raises(ValueError):
+  with pytest.raises(ValueError, match='shape|treated and the control'):
     covariate_frame(REGIONS['R_L'], root=root)
 
 
