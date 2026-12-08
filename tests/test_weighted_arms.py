@@ -31,6 +31,7 @@ from nsw_causal.weighted_arms import (
   fit_logistic_w,
   weighted_lstsq,
 )
+from tests.test_arms import REALISTIC_TERMS, _realistic_comparison
 
 ARMS = ['A0', 'A1', 'A2', 'A3', 'A4', 'A6']
 N_T, N_C = 40, 300
@@ -376,3 +377,40 @@ def test_entropy_balance_w_returns_none_outside_the_hull_of_the_rows_with_positi
   two_rows[:2] = 1.0
   assert entropy_balance_w(phi_c, mean, ones_c) is not None
   assert entropy_balance_w(phi_c, mean, two_rows) is None
+
+
+@pytest.mark.parametrize('seed', [0, 2, 6, 10, 24, 25])
+def test_entropy_balance_w_balances_realistic_earnings_columns(seed):
+  # Squared earnings in the thousands: trust-ncg stops short of 1e-6, the Newton steps finish.
+  rng = np.random.default_rng(seed)
+  n = 2000
+  columns = phi(_realistic_comparison(rng, n), REALISTIC_TERMS)[:, 1:]
+  goal = columns[rng.choice(n, n // 2, replace=False)].mean(axis=0)
+  draw_base = np.bincount(rng.integers(0, n, n), minlength=n).astype(np.float64)
+  weights = entropy_balance_w(columns, goal, draw_base)
+  assert weights is not None
+  np.testing.assert_allclose(weights @ columns, goal, atol=1e-6)
+  assert (weights[draw_base == 0] == 0).all()
+
+
+@pytest.mark.parametrize(('n', 'seed'), [(60, 51), (60, 99)])
+def test_entropy_balance_w_returns_none_when_the_balance_stays_above_the_tolerance(n, seed):
+  # Few rows, many columns: the solve ends finite but off target. It must not return weights.
+  rng = np.random.default_rng(seed)
+  columns = phi(_realistic_comparison(rng, n), REALISTIC_TERMS)[:, 1:]
+  goal = columns[rng.choice(n, max(2, n // 10), replace=False)].mean(axis=0)
+  assert entropy_balance(columns, goal) is None
+  assert entropy_balance_w(columns, goal, np.ones(n)) is None
+
+
+@pytest.mark.parametrize(('n', 'seed'), [(20, 14), (60, 51), (60, 62), (60, 99)])
+def test_entropy_balance_w_at_unit_base_equals_entropy_balance_on_ill_conditioned_columns(n, seed):
+  # Few rows, many columns: the solve is ill-conditioned, and a copy of the rows would show in it.
+  rng = np.random.default_rng(seed)
+  columns = phi(_realistic_comparison(rng, n), REALISTIC_TERMS)[:, 1:]
+  goal = columns[rng.choice(n, max(2, n // 10), replace=False)].mean(axis=0)
+  frozen_weights = entropy_balance(columns, goal)
+  weights = entropy_balance_w(columns, goal, np.ones(n))
+  assert (weights is None) == (frozen_weights is None)
+  if weights is not None:
+    np.testing.assert_array_equal(weights, frozen_weights)

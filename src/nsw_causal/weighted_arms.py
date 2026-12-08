@@ -32,6 +32,18 @@ def _f64(*arrays: np.ndarray) -> tuple[np.ndarray, ...]:
   return tuple(np.asarray(a, dtype=np.float64) for a in arrays)
 
 
+def _with_positive_weight(weight: np.ndarray, *arrays: np.ndarray) -> tuple[np.ndarray, ...]:
+  """The rows of each array with positive weight, or the arrays as given when every row has one.
+
+  Strictly positive weights (unit and fractional-random weights) change no array, so the solvers
+  below see the same floats as the frozen ones.
+  """
+  keep = weight > 0
+  if keep.all():
+    return arrays
+  return tuple(a[keep] for a in arrays)
+
+
 def weighted_lstsq(x: np.ndarray, y: np.ndarray, weight: np.ndarray) -> np.ndarray:
   """Weighted least-squares coefficients: lstsq on the rows scaled by the root of the weight.
 
@@ -59,8 +71,7 @@ def fit_logistic_w(x: np.ndarray, s: np.ndarray, weight: np.ndarray) -> np.ndarr
   LogisticConvergenceError. `x` carries its own intercept column.
   """
   x, s, weight = _f64(x, s, weight)
-  keep = weight > 0
-  x, s, weight = x[keep], s[keep], weight[keep]
+  x, s, weight = _with_positive_weight(weight, x, s, weight)
 
   def objective(beta: np.ndarray) -> tuple[float, np.ndarray]:
     eta = x @ beta
@@ -115,7 +126,7 @@ def entropy_balance_w(
   """
   phi_c, target, base = _f64(phi_c, target, base)
   positive = base > 0
-  phi_p, base_p = phi_c[positive], base[positive]
+  phi_p, base_p = _with_positive_weight(base, phi_c, base)
   log_base = np.log(base_p)
   x = phi_p - target
   scale = np.sqrt(
