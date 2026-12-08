@@ -583,7 +583,7 @@ No replicate failed for either arm.
 | R_L | A6 | agrees within δ | agrees within δ | inconclusive | yes | −0.88 (2,000) | yes | *exploratory* |
 
 - On R_L, no reading of A2 shows agreement (*exploratory*). At both narrower margins, the verdict is "inconsistent" alone.
-- On R_L, A6 agrees within \$1,350 and is "inconclusive" at the sign margin (*exploratory*).
+- On R_L, A6 agrees within \$1,350 (*confirm*) and is "inconclusive" at the sign margin (*exploratory*).
 - Correspondence labels (R5): on R_L, A2 maps to trivial difference and A6 to equivalence (*exploratory*).
 
 **Bracketing (R10).**
@@ -625,7 +625,7 @@ Each benchmark and each b̂ uses its own region (same-population rule). A positi
 | R_N | A2 | agrees within δ | inconclusive | agrees within δ | yes | −0.87 (2,000) | yes | *exploratory* |
 | R_N | A6 | agrees within δ | inconclusive | agrees within δ | yes | 1.51 (2,000) | yes | *exploratory* |
 
-- On R_N, both verdicts turn "inconclusive" at \$1,350 and stay "agrees within δ" at the sign margin (*exploratory*).
+- On R_N, both verdicts turn "inconclusive" at \$1,350 (*confirm*) and stay "agrees within δ" at the sign margin (*exploratory*).
 - Correspondence labels (R5): on R_N, A2 and A6 both map to equivalence (*exploratory*).
 
 **Bracketing (R10).**
@@ -891,6 +891,9 @@ Check the raw files with `(cd data/raw/nsw && shasum -a 256 -c SHA256SUMS)`. Eac
 | After G5, *exploratory*: DW subsample without the 1974 terms | `uv run python notebooks/nsw_11_dw_no74.py` | `89248eb` | [`results/dw_no74.md`](results/dw_no74.md) |
 | After G5, *exploratory*: early-assignment check (requirement 23) | `uv run python scripts/nsw_early_assignment_check.py` | – | [`results/early_assignment.md`](results/early_assignment.md) |
 | After G5, *exploratory*: Figure B3 rerun | `Rscript --vanilla scripts/nsw_ix_figb3_rerun.R <lalonde.RData> <dir>`, then `uv run python scripts/nsw_ix_ovb_check.py <dir>` | – | printed only; reported in "Omitted-variable bias beside Figure B3" |
+| After G5, *exploratory*: second readings R5–R7, R10 and R11 on R, R_P, R_psid, R_L and R_N, from the stored replicates `boot_r_cps_step6.parquet`, `boot_r_psid.parquet`, `boot_r_lalonde.parquet`, `boot_r_dw_no74.parquet` and `placebo_boot.parquet` (no outcome load) | `uv run python scripts/nsw_second_readings.py` | `6bec572` | [`results/second_readings.md`](results/second_readings.md) |
+| After G5, *exploratory*: R8 lower bound on R and R_psid, from `region_cps.parquet`, `region_psid.parquet` and the step files `boot_r_cps_step6.parquet` and `boot_r_psid.parquet` (outcome loads `treated, cps` and `treated, psid`) | `uv run python scripts/nsw_lower_bound.py` | `673481e` | [`results/lower_bound.md`](results/lower_bound.md) |
+| After G5, *exploratory*: R12 prediction scoring under two rules, scenarios (a) to (g), from the run files `core`, `a5_core`, `a5_two_part_b`, `a6_g`, `g_levels` and `d_f` in `sim/` (no outcome load) | `uv run python scripts/nsw_prediction_rules.py` | `16da6ba` | [`results/prediction_rules.md`](results/prediction_rules.md) |
 
 TABLE.md gives the full command, seed and head of each simulation run.
 
@@ -905,6 +908,8 @@ TABLE.md gives the full command, seed and head of each simulation run.
 **Tests.** `uv run pytest`, `uv run ruff format --check .` and `uv run ruff check .`.
 
 **Access log.** [`ACCESS_LOG.md`](ACCESS_LOG.md) has 15 `granted` rows: one G0 row, seven G4 rows, three G5 rows and four rows after G5 (*closed form*, a count of rows). The four after G5 are the omitted-variable-bias run (`treated, cps`), the LaLonde run (`cps`, then `lalonde treated, lalonde control`) and the run on the Dehejia–Wahba subsample without the 1974 terms (`treated, control, cps`). Only the G0 row, the two step-6 rows, the PSID-1 row and the last row (the subsample run) name the Dehejia–Wahba `control` sample. The LaLonde row names LaLonde's own controls.
+
+Stage 2 added two rows for the R8 lower bound on R and R_psid, both at head `673481e`: `treated, cps` (purpose `After G5 R8 lower bound cps`) and `treated, psid` (purpose `After G5 R8 lower bound psid`), so the log now has 17 `granted` rows (*exploratory*, a count of rows).
 
 G5 signed off (Lowell, 2026-12-07)
 
