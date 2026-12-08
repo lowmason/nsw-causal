@@ -15,3 +15,5 @@
 | 2026-12-07T16:12:39+00:00 | cps | post-G5 exploratory LaLonde sample | granted | 6f3f85a |
 | 2026-12-07T16:12:39+00:00 | lalonde treated, lalonde control | post-G5 exploratory LaLonde sample | granted | 6f3f85a |
 | 2026-12-07T21:21:15+00:00 | treated, control, cps | post-G5 exploratory DW subsample without re74 (R22) | granted | 89248eb |
+| 2026-12-08T01:38:46+00:00 | treated, cps | After G5 R8 lower bound cps | granted | 673481e |
+| 2026-12-08T01:39:06+00:00 | treated, psid | After G5 R8 lower bound psid | granted | 673481e |
