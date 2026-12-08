@@ -58,6 +58,7 @@ Questions answered by Lowell on 2026-12-07 (defaults approved): Q1, the R21 cut 
       Exit: each reading is in the report beside its frozen verdict; tests on hand-made intervals pass; the scoring file exists; the deferred item exists
       ROUTING: writing-plans
       > Stage 2: COMPLETE (2026-12-07) — implemented by plan 4 (specs/plans/completed/4-nsw-benchmark.md). Its Handoff section names what Stages 3, 4, 5, 6 and 7 consume.
+      > Signed off by Lowell on 2026-12-07 (R4).
       > Next: resume the roadmap.
 
 - [ ] Stage 3: New estimators on the existing regions
