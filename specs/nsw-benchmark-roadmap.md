@@ -60,7 +60,7 @@ Questions answered by Lowell on 2026-12-07 (defaults approved): Q1, the R21 cut 
       > Stage 2: COMPLETE (2026-12-07) — implemented by plan 4 (specs/plans/completed/4-nsw-benchmark.md). Its Handoff section names what Stages 3, 4, 5, 6 and 7 consume.
       > Signed off by Lowell on 2026-12-07 (R4).
 
-- [ ] Stage 3: New estimators on the existing regions
+- [x] Stage 3: New estimators on the existing regions
       Objective: Add the pseudo-treated bias, the adjusted benchmark, the doubly robust A6, A6 on R_P and A5 without the switch.
       Spec: R13–R17
       Gap closed: R13, R14, R15, R16, R17
@@ -68,6 +68,8 @@ Questions answered by Lowell on 2026-12-07 (defaults approved): Q1, the R21 cut 
       Produces: the new estimates and their readings
       Exit: each estimate is reported beside its frozen counterpart; the identity and reduction checks of the Verification section pass
       ROUTING: writing-plans
+      > Stage 3: COMPLETE (2026-12-08) — implemented by plan 5 (specs/plans/completed/5-nsw-benchmark.md). Its Handoff section names what Stages 4, 5, 6 and 7 consume.
+      > Signed off by Lowell on 2026-12-08 (R4).
 
 - [ ] Stage 4: Resampling and sensitivity
       Objective: Rerun with continuous resampling weights, add sharp bounds and block calibration of Λ.
