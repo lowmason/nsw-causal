@@ -12,6 +12,7 @@ import polars as pl
 import pytest
 
 from nsw_causal import realdata, sampledef, weighted_arms
+from nsw_causal.arms import ArmFit
 from nsw_causal.basis import phi
 from nsw_causal.bootstrap import stratified_bootstrap
 from nsw_causal.calibrate import CalibrationError
@@ -223,6 +224,22 @@ def test_arm_stat_subset_of_arms(frame, y, ones):
     'fail_A2',
     'linalg_A2',
   }
+
+
+def test_arm_stat_subset_of_arms_with_the_benchmark(frame, y, ones):
+  out = frw_arm_stat(frame, y, arms=('A1', 'A6'), with_benchmark=True)(ones)
+  assert set(out) == {
+    *('ybar_t', 'ybar_t_dy', 'ybar_c', 'bench', 'bench_adj'),
+    *(f'{kind}_{arm}' for kind in ('cm', 'att', 'b', 'fail', 'linalg') for arm in ('A1', 'A6')),
+  }
+
+
+def test_arm_stat_counts_the_terms_a3_drops(frame, y, ones, monkeypatch):
+  def dropping(*args, **kwargs):
+    return ArmFit('A3', 0.0, None, math.nan, {'dropped': ['re75_2', 're74_2']})
+
+  monkeypatch.setattr(weighted_arms, 'a3_w', dropping)
+  assert frw_arm_stat(frame, y, arms=('A3',))(ones)['a3_dropped'] == 2.0
 
 
 def test_arm_stat_with_fractional_weights_calls_each_weighted_arm_with_its_own_weights(
@@ -473,6 +490,14 @@ def test_every_statistic_rejects_a_group_with_no_man(frame, y, basis, basis_d, r
   for build in builders:
     with pytest.raises(ValueError, match='control'):
       build()
+
+
+def test_a2_a6_rejects_a_y_that_is_not_finite(frame, y, basis, basis_d, re75):
+  for group in ('treated', 'control', 'comparison'):
+    bad = y.copy()
+    bad[np.flatnonzero(frame.get_column('group').eq(group).to_numpy())[3]] = np.nan
+    with pytest.raises(ValueError, match=group):
+      frw_a2_a6_stat(frame, basis, basis_d, bad, re75)
 
 
 def test_a2_a6_rejects_arrays_that_do_not_match_the_frame(frame, y, basis, basis_d, re75):

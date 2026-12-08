@@ -251,6 +251,11 @@ def test_agreement_accepts_two_draws_of_one_law_and_rejects_a_shift(rng):
   assert not agreement('x', a, b + 1.0, 0.95, seed=20261218).ok
 
 
+def test_agreement_rejects_a_shift_down_as_well_as_up(rng):
+  a, b = rng.normal(size=2000), rng.normal(size=2000)
+  assert not agreement('x', a, b - 1.0, 0.95, seed=20261218).ok
+
+
 def test_agreement_reports_the_endpoints_and_the_d4_tolerances(rng):
   frozen, frw = rng.exponential(size=2000), 1.05 * rng.exponential(size=300)
   level, seed = 0.90, 20261218
