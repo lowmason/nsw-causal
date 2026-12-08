@@ -118,3 +118,76 @@ def test_bundles_hold_the_memo_rows():
     (40, 41),
     (43, 44, 45, 46, 47, 48),
   ]
+
+
+MEMO = Path(__file__).resolve().parents[1] / 'reports' / 'nsw' / 'DESIGN_MEMO.md'
+SIM_TABLE = Path(__file__).resolve().parents[1] / 'scripts' / 'nsw_sim_table.py'
+
+
+def _memo_rows() -> dict[int, tuple[str, str, str]]:
+  """Row -> (scenario, arm, bias cell) from the memo's "Scores" table."""
+  out = {}
+  for line in MEMO.read_text().splitlines():
+    cells = [c.strip() for c in line.split('|')]
+    if (
+      len(cells) > 6
+      and cells[1].isdigit()
+      and cells[2].startswith('(')
+      and cells[3].startswith('A')
+    ):
+      out[int(cells[1])] = (cells[2].strip('()'), cells[3], cells[5])
+  return out
+
+
+def test_claims_match_the_memo_scenario_arm_and_bias():
+  memo = _memo_rows()
+  assert sorted(memo) == list(range(1, 50))
+  table = rules.score_table()
+  for r in table.iter_rows(named=True):
+    scenario, arm, bias_cell = memo[r['row']]
+    assert (r['scenario'], r['arm']) == (scenario, arm), r['row']
+    if r['kind'] is None:
+      assert bias_cell == 'not run', r['row']
+    else:
+      assert bias_cell.startswith(f'{r["bias"]:.4f} '), r['row']
+
+
+def _rendered() -> list[str]:
+  table = rules.score_table()
+  return rules.render(table, rules.bundle_table(table)).splitlines()
+
+
+def test_written_file_has_both_totals_and_both_score_cells():
+  text = '\n'.join(_rendered())
+  assert '- Two-tier rule: 40 hits, 4 misses, 5 not scored.' in text
+  assert '- First rule: 37 hits, 7 misses, 5 not scored.' in text
+  assert '*exploratory*' in text.split('## Totals')[1].split('\n')[0]
+  for row in (20, 25, 26):
+    cells = [
+      c.strip() for c in next(x for x in _rendered() if x.startswith(f'| {row} |')).split('|')
+    ]
+    assert cells[9] == 'miss'  # score under the first rule
+    assert cells[11] == 'hit'  # score under the two-tier rule
+
+
+def test_written_comparison_claims_match_the_memo():
+  memo = {}
+  for line in MEMO.read_text().splitlines():
+    cells = [c.strip() for c in line.split('|')]
+    if len(cells) > 7 and cells[1] in ('C1', 'C2', 'C3', 'C4'):
+      memo[cells[1]] = cells[6]
+  assert memo == dict.fromkeys(('C1', 'C2', 'C3', 'C4'), 'hit')
+  lines = _rendered()
+  for claim, verdict in memo.items():
+    assert any(x.startswith(f'- {claim}, ') and x.endswith(f': {verdict}.') for x in lines)
+
+
+def test_runs_match_the_sim_table_script_and_the_header_names_them():
+  spec = importlib.util.spec_from_file_location('nsw_sim_table_for_runs', SIM_TABLE)
+  sim_table = importlib.util.module_from_spec(spec)
+  sys.modules[spec.name] = sim_table
+  spec.loader.exec_module(sim_table)
+  assert rules.RUNS == sim_table.RUNS
+  header = next(x for x in _rendered() if x.startswith('- No outcome load'))
+  for run in sim_table.RUNS:
+    assert f'`{run}.parquet`' in header
