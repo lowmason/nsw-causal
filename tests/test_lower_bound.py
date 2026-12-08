@@ -15,7 +15,9 @@ from nsw_causal.sensitivity import MsmReplicates, _smallest_lambda, msm_bounds
 
 N_MEN = 200
 N_REPS = 50
-FAR = -1.5  # the brief's far case: ybar_c sits 1.5 below the Lambda = 1 control mean
+# The far case: ybar_c sits 1.3 below the Lambda = 1 control mean. The brief's 1.5 still rejects
+# at Lambda = 3 (T+ = -2.115), so the controller's ruling set the gap to 1.3 (bound 2.4238).
+FAR = -1.3
 BAND = -0.55  # |T| at Lambda = 1 lies between z_.95 and z_.975 (about 1.74)
 HIGH = 1.5  # ybar_c far above the Lambda = 1 control mean: the T- side rejects
 Z_025 = float(scipy.stats.norm.ppf(0.025))  # z_{alpha/2} at alpha = .05, about -1.96
