@@ -16,7 +16,7 @@
 ## Global Constraints
 
 - R1: a row in `reports/nsw/DEVIATIONS.md` ("After G5") is committed before each analysis runs and before any outcome load. Each outcome load appends one line to `reports/nsw/ACCESS_LOG.md`. Every new number carries *exploratory* and names its region (R, R_psid, R_L, R_P, R_P,psid). No new number has a frozen verdict.
-- Do not edit `DESIGN_FREEZE.md`, `DESIGN_MEMO.md`, `BLINDED_STATEMENT.md`, the predictions, any region file, any existing results file or parquet, any notebook, any existing script, or any existing module in `src/nsw_causal/` (`region_frames.REGIONS` included: the Stage 3 script iterates it). New code goes in new files. Private helpers may be imported read-only (`sensitivity._smallest_lambda`, `sensitivity._a2_odds_on`, `trim.LOGIT_ATOL`, `trim.NEWTON_STEPS`, `calibrate.BALANCE_ATOL`, `calibrate.NEWTON_STEPS`). Scripts may be loaded read-only by `importlib`, as `tests/test_second_readings.py` does.
+- Do not edit `DESIGN_FREEZE.md`, `DESIGN_MEMO.md`, `BLINDED_STATEMENT.md`, the predictions, any region file, any existing results file or parquet, any notebook, any existing script, or any existing module in `src/nsw_causal/` (`region_frames.REGIONS` included: the Stage 3 script iterates it). New code goes in new files. Private helpers may be imported read-only (`realdata._fingerprint`, `sensitivity._smallest_lambda`, `sensitivity._a2_odds_on`, `trim.LOGIT_ATOL`, `trim.NEWTON_STEPS`, `calibrate.BALANCE_ATOL`, `calibrate.NEWTON_STEPS`). Scripts may be loaded read-only by `importlib`, as `tests/test_second_readings.py` does.
 - R2, same population: within a contrast, the estimate, the benchmark and the bias come from one region and one replicate.
 - R3: Dorn and Guo (2023), its correction, Xu et al. (2020) and Masten, Poirier and Zhang (2024) are cited only after a full read (Task 1). A work that cannot be read in full is cited only beside *confirm*.
 - R4: the PSID-1 placebo verdict stays withheld. R_P,psid gets intervals and failure counts only, never a verdict label (R18).
@@ -42,8 +42,9 @@
 - **D2** (Lowell, plan review, 2026-12-08): the R19 quantile regression is refit in each frozen stratified replicate, as A2 is. Applied in: Task 5, Task 6.
 - **D3** (Lowell, plan review, 2026-12-08): R20 uses 8 blocks, one per source covariate: `age` (age, age2), `educ` (educ, educ2), `black`, `hisp`, `married`, `nodegree`, `re74` (re74, re74_2, u74), `re75` (re75, re75_2, u75). Per block, the frozen uncentered summary (quantiles 0.05, 0.25, 0.5, 0.75, 0.95 of r, the mean, the share in [1/Λ, Λ] on the grid), so the `re75` row reproduces the frozen calibration. Added column: the median of max(r/g, g/r), with g the geometric mean of r. Applied in: Task 7.
 - **D4** (Lowell, plan review, 2026-12-08): the R18 agreement rule on CPS-SSA-1. For each endpoint, |FRW − frozen| ≤ 3·√(se_FRW² + se_frozen²). Each SE is the SD of that endpoint over 1,000 resamples (with replacement) of the 2,000 finite replicate values, seed 20261218. Applied on R, R_P and R_L. A failure stops the task for a report; nothing is tuned. Applied in: Task 3, Task 4.
-- **D5** (Claude default, for plan review): the FRW scheme of Global Constraints: Exp(1) weights normalized within each group (the scheme of Xu et al. 2020 with the stratified bootstrap's fixed group sizes), seed 20261217. Applied in: Global Constraints, Task 3.
-- **D6** (Claude default, for plan review): three R19 values are fixed by Λ = 1, where h ≡ 1 and the sharp bounds equal the frozen ones. The R8 bound under the sharp bounds is 1 on R and R_psid, and the sharp Λ\* on R_psid is 1, because the frozen ones are. So the deferred `lower_bound` first-acceptance item is not triggered here and passes to Stage 5 unchanged. The sharp Λ\* search on R brackets from the frozen Λ\* (1.0752) to the first grid point whose sharp interval holds 0, which departs from plan G7's start at 3 and is logged in the R19 DEVIATIONS row. Applied in: Task 6.
+- **D5** (Lowell, plan review, 2026-12-08; Claude's default, approved): the FRW scheme of Global Constraints: Exp(1) weights normalized within each group (the scheme of Xu et al. 2020 with the stratified bootstrap's fixed group sizes), seed 20261217. Applied in: Global Constraints, Task 3.
+- **D6** (Lowell, plan review, 2026-12-08; Claude's default, approved): three R19 values are fixed by Λ = 1, where h ≡ 1 and the sharp bounds equal the frozen ones. The R8 bound under the sharp bounds is 1 on R and R_psid, and the sharp Λ\* on R_psid is 1, because the frozen ones are. So the deferred `lower_bound` first-acceptance item is not triggered here and passes to Stage 5 unchanged. The sharp Λ\* search on R brackets from the frozen Λ\* (1.0752) to the first grid point whose sharp interval holds 0, which departs from plan G7's start at 3 and is logged in the R19 DEVIATIONS row. Applied in: Task 6.
+- **D7** (Lowell, plan review, 2026-12-08): D4 is a family of 88 checks (22 columns: 14 on R, 3 on R_P, 5 on R_L; × 2 levels × 2 endpoints). At k = 3 one or more may fail by chance alone (roughly 10–20%). The rule stays. The DEVIATIONS row states the count, a failed row is printed in `frw.md` as a finding and reported to Lowell, and the test checks only that the printed table follows the rule. This replaces D4's "a failure stops the task". Applied in: Task 4.
 
 ---
 
@@ -178,14 +179,16 @@ git commit -m "feat(frw): add the fractional-random-weight resampler and weighte
 
 **Files:**
 - Modify: `reports/nsw/DEVIATIONS.md` (one row)
-- Create: `scripts/nsw_frw.py`; `reports/nsw/results/frw.md` and `reports/nsw/results/boot_frw_<region>.parquet` for R, R_psid, R_L, R_P and R_P_psid (written by the script)
-- Test: `tests/test_frw_run.py` (loads the script by `importlib`)
+- Create: `scripts/nsw_frw.py`; `reports/nsw/results/frw.md`, `reports/nsw/results/boot_frw_<region>.parquet` for R, R_psid, R_L, R_P and R_P_psid, and `reports/nsw/results/boot_frozen_R_P.parquet`, `boot_frozen_R_P_psid.parquet` (written by the script)
+- Test: `tests/test_frw_run.py` (loads this script and `scripts/nsw_lower_bound.py` by `importlib`)
 
 **Interfaces:**
 - Consumes: Task 3; `region_frames.REGIONS`, `region_frames.covariate_frame`, `region_frames.read_lalonde_outcomes`, `realdata.outcome_vector`, `realdata.summarize_boot`, `nsw.load_outcomes`, `nsw.log_access`.
 - Produces: `R_P_PSID = dataclasses.replace(REGIONS['R_psid'], name='R_P,psid', region_file='region_placebo_psid.parquet', region_sha256='dc2b6cc92aa8f7991317b02c4d8f9ca53ae33bfe60449d8a2fe1802de80270d2', stored_boot='', sizes={'treated': 71, 'control': 79, 'comparison': 1051})` (`psid.md:13`, `:14`).
-- Produces: `RUNS`: R and R_psid → `frw_arm_stat(..., with_benchmark=True)` with all of `ARMS_BOOT`; R_L → `frw_a2_a6_stat`; R_P and R_P,psid → `frw_placebo_stat` merged with `frw_pretrend_stat`. `load_frw(region: str) -> pl.DataFrame` (the written parquet), `load_frw_points(region: str) -> dict[str, float]` (its metadata), `frozen_points(region: str) -> dict[str, float]` (the frozen statistic on the full groups, recomputed on covariates and the committed parquets' points; no outcome load), `agreements() -> list[Agreement]` (D4, from the committed parquets).
-- Produces: `frozen_draws(region: str) -> pl.DataFrame`: the stored parquet (`boot_r_cps_step6`, `boot_r_psid`, `boot_r_lalonde`, and `placebo_boot` for R_P's `delta_p`, `exp_p`); for the pre-trend on R_P and for both statistics on R_P,psid, which have no stored replicates, the frozen stratified bootstrap rerun on covariates (seed 20261209), asserted against `pretrend.md:20`, `psid.md:155`, `psid.md:156` and `psid.md:176` at the printed digits.
+- Produces: `RUNS`: R and R_psid → `frw_arm_stat(..., with_benchmark=True)` with all of `ARMS_BOOT`; R_L → `frw_a2_a6_stat`; R_P and R_P,psid → `frw_placebo_stat` merged with `frw_pretrend_stat`. `load_frw(region: str) -> pl.DataFrame` (the written parquet). `load_points(region: str) -> tuple[dict[str, float], dict[str, float]]`: the parquet metadata keys `point` (the FRW stat at unit weights) and `frozen_point` (the frozen statistic on the full groups), both computed during the run. The frozen steps' parquets carry no point metadata, so this is where the run records them. `agreements() -> list[Agreement]` (D4, from the committed parquets only).
+- Produces: `boot_frozen_R_P.parquet` and `boot_frozen_R_P_psid.parquet`: the frozen stratified replicates of the statistics with no stored replicates (the pre-trend on R_P; the placebo and the pre-trend on R_P,psid), regenerated on covariates by the script, so no test reruns a bootstrap.
+- No test calls an outcome loader: each call writes an `ACCESS_LOG.md` row.
+- Produces: `frozen_draws(region: str) -> pl.DataFrame`: the stored parquet (`boot_r_cps_step6`, `boot_r_psid`, `boot_r_lalonde`, and `placebo_boot` for R_P's `delta_p`, `exp_p`), joined by `rep` with `boot_frozen_<region>.parquet` where it exists. The script makes those files once by rerunning the frozen stratified bootstrap on covariates (seed 20261209), asserted against `pretrend.md:20`, `psid.md:155`, `psid.md:156` and `psid.md:176` at the printed digits.
 - Produces: `main()`. Three outcome loads, in this order: `nsw.load_outcomes(('treated', 'control', 'cps'), PURPOSE)` (R, R_L's CPS rows), `nsw.load_outcomes(('treated', 'control', 'psid'), PURPOSE)` (R_psid), and `read_lalonde_outcomes()` preceded by `nsw.log_access(REPO_ROOT, ('lalonde treated', 'lalonde control'), PURPOSE, 'granted')`, with `PURPOSE = 'post-G5 exploratory fractional-random-weight bootstrap (R18)'`. R_P and R_P,psid load no outcome.
 
 - [ ] **Step 1: Write the failing tests** (they read the committed outputs of Step 5).
@@ -196,12 +199,21 @@ def test_r_p_psid_placebo_has_no_verdict():
   assert 'withheld (R4)' in row
   assert not any(label in row for label in ('pass', 'inconclusive', 'material discrepancy', 'detected difference'))
 
-def test_cps_agreement_rows_all_pass():
-  assert all(a.ok for a in script.agreements())  # R, R_P, R_L, every column, levels 0.90 and 0.95
+def test_agreement_table_matches_the_rule():
+  # the printed table is what D4 gives on the committed draws; pass or fail is a finding (D7)
+  assert agreement_rows(read('frw.md')) == [(a.column, a.level, a.ok) for a in script.agreements()]
 
 def test_frw_points_are_the_frozen_points():
   for region in script.RUNS:
-    assert script.load_frw_points(region) == pytest.approx(script.frozen_points(region), abs=1e-10)
+    point, frozen = script.load_points(region)
+    assert point == pytest.approx(frozen, abs=1e-10)
+
+def test_frozen_points_match_the_record():
+  # bench and b_A2 on R and R_psid against `nsw_lower_bound.SAMPLES`, within half a printed unit
+  for sample in lower_bound_script.SAMPLES:
+    _, frozen = script.load_points(sample.region)
+    assert abs(1000 * frozen['bench'] - sample.bench.value) <= sample.bench.half_unit
+    assert abs(1000 * frozen['b_A2'] - sample.b_a2.value) <= sample.b_a2.half_unit
 
 def test_r_p_psid_sizes():
   sizes = {k: v.size for k, v in bootstrap_groups(covariate_frame(script.R_P_PSID)).items()}
@@ -209,21 +221,21 @@ def test_r_p_psid_sizes():
 ```
 
 - [ ] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_frw_run.py -v`. Expected: FAIL (the script does not exist).
-- [ ] **Step 3: Add the DEVIATIONS row and commit it before any load.** Dated the run day: change (all frozen bootstrap arms, the benchmark and `bench_adj` on R and R_psid, A2, A6 and the benchmark on R_L, the placebo and the pre-trend contrast on R_P and R_P,psid, rerun with FRW weights, D1 and D5), files, timing (after G5, all outcomes open), the three loads (one load serves several statistics), the agreement rule of D4 stated in full, that the R_P,psid placebo gets an interval and its verdict stays withheld (R4), that a `LinAlgError` counts as a failed replicate while `simrun.ARM_FAILURES` stays unchanged, and the label *exploratory*. Commit: `docs(deviations): log the FRW rerun before its outcome loads`.
+- [ ] **Step 3: Add the DEVIATIONS row and commit it before any load.** Dated the run day: change (all frozen bootstrap arms, the benchmark and `bench_adj` on R and R_psid, A2, A6 and the benchmark on R_L, the placebo and the pre-trend contrast on R_P and R_P,psid, rerun with FRW weights, D1 and D5), files, timing (after G5, all outcomes open), the three loads (one load serves several statistics), the agreement rule of D4 stated in full with its 88 checks and D7's handling of a failed row, that the R_P,psid placebo gets an interval and its verdict stays withheld (R4), that a `LinAlgError` counts as a failed replicate while `simrun.ARM_FAILURES` stays unchanged, and the label *exploratory*. Commit: `docs(deviations): log the FRW rerun before its outcome loads`.
 - [ ] **Step 4: Implement `scripts/nsw_frw.py`.** Record the `ACCESS_LOG.md` bytes and the SHA-256 of every `data/processed/nsw/*.parquet` before any load. Per region: `covariate_frame`, outcomes by `outcome_vector` (R_L rows as `scripts/nsw_new_estimates.py` builds them), then `frw_bootstrap(groups, stat, 2000, seed=20261217)`. Point values from the stat at unit weights. Before anything is written, assert:
   1. At unit weights, every key equals the frozen statistic on the full groups (`realdata.arm_stat`, `placebo_stat`, `pretrend_stat`, `sampledef.a2_a6_stat`), within 1e-10.
-  2. On R, replicates 0 to 9 of the frozen scheme are regenerated (`stratified_bootstrap` with seed 20261209 and a stat that records the draw); each draw's `realdata._fingerprint` equals the stored `fingerprint`; the FRW stat at `count_weights` of that draw equals the stored `att_<arm>`, `b_<arm>`, `bench` and `bench_adj` within 1e-8. On R_P the same for `delta_p` against `placebo_boot.parquet`.
+  2. On R, replicates 0 to 9 of the frozen scheme are regenerated (`stratified_bootstrap` with seed 20261209 and a stat that records the draw); each draw's `realdata._fingerprint` equals the stored `fingerprint`; the FRW stat at `count_weights` of that draw equals the stored `att_<arm>`, `b_<arm>`, `bench` and `bench_adj` within 1e-8. On R_P the same for `delta_p` against `placebo_boot.parquet`. If an arm misses 1e-8 (A3's balance tolerance is 1e-6), print the largest difference per arm and stop; do not loosen the tolerance without Lowell.
   3. `frozen_draws` reproduces the four hand-checked rows at their printed digits.
   4. The old access log is a byte prefix of the new one, with exactly the three new `granted` rows above.
   5. Every `data/processed/nsw/*.parquet` has the same SHA-256 as before.
 
   Then compute D4's agreement on R (every `att_`, `b_`, `bench`, `bench_adj`), R_P (`delta_p`, `exp_p`, `pretrend`) and R_L (`att_A2`, `att_A6`, `b_A2`, `b_A6`, `bench`), at 0.90 and 0.95. Write the five parquets (points as JSON in the metadata, as Stage 3 did) and `frw.md`: a header (command, git SHA, packages, raw and region digests, the three loads, D4 and D5 in words, Task 1's citation of Xu et al., *exploratory*); per region a table with the frozen point, the frozen 90% and 95% intervals and failed count beside the FRW intervals, failed count, `linalg_` count and, for A3, the mean of `a3_dropped`; the agreement table; the R_P,psid placebo and pre-trend rows with "withheld (R4)"; a line stating whether any A1 fit raised `LinAlgError` under either scheme. Dollars in the tables.
-- [ ] **Step 5: Run the script.** Run: `uv run python scripts/nsw_frw.py`. Expected: the five asserts pass and the files are written. If an assert or an agreement row fails, stop and report; do not tune.
+- [ ] **Step 5: Run the script.** Run: `uv run python scripts/nsw_frw.py`. Expected: the five asserts pass and the files are written. If an assert fails, stop and report; do not tune. If an agreement row fails, the file records it as a finding (D7); report it to Lowell with the task report.
 - [ ] **Step 6: Run the tests.** Run: `uv run pytest tests/test_frw_run.py -v`. Expected: PASS.
 - [ ] **Step 7: Commit**
 
 ```bash
-git add scripts/nsw_frw.py tests/test_frw_run.py reports/nsw/results/frw.md reports/nsw/results/boot_frw_*.parquet reports/nsw/ACCESS_LOG.md
+git add scripts/nsw_frw.py tests/test_frw_run.py reports/nsw/results/frw.md reports/nsw/results/boot_frw_*.parquet reports/nsw/results/boot_frozen_*.parquet reports/nsw/ACCESS_LOG.md
 git commit -m "feat(frw): rerun the frozen statistics with fractional random weights"
 ```
 
@@ -315,7 +327,7 @@ def test_values_fixed_by_lambda_one():
   2. The frozen `ci_lambda`, Λ\* and Λ_b recomputed here equal the printed values of `SAMPLES` at their printed digits.
   3. At Λ = 1 the sharp point bounds and interval equal the frozen ones exactly; at each grid Λ above 1 the sharp point bounds and the sharp interval lie inside the frozen ones (the Verification bullet).
   4. The R8 bound under the sharp bounds: `sharp_bound_test` at Λ = 1 equals `bound_test` at Λ = 1, which accepts, so the bound is 1 on both regions (D6).
-  5. Sharp Λ\* on R: `low` = the frozen Λ\*, `high` = the first grid Λ whose sharp interval holds 0. After bisection, at 10 evenly spaced Λ in [`low`, Λ\* − 0.001] the sharp interval excludes 0. Sharp Λ\* on R_psid is 1.
+  5. Sharp Λ\* on R: `low` = the frozen Λ\*, `high` = the first grid Λ whose sharp interval holds 0; if none up to 3 does, `high` doubles from 3 up to 96 as plan G7 does. After bisection, at 10 evenly spaced Λ in [`low`, Λ\* − 0.001] the sharp interval excludes 0. Sharp Λ\* on R_psid is 1. Sharp Λ_b on each region gets the same check on its point bounds at 10 evenly spaced Λ in [1, Λ_b − 0.001]: none brackets ȳ_c.
   6. Two new `granted` rows; processed digests unchanged.
 
   Write `sharp_bounds.md`: header (command, SHA, packages, digests, loads, Task 1 citation of Dorn and Guo and its correction, D2, D6, *exploratory*); per region the grid table with frozen and sharp ν⁻, ν⁺ and CI_Λ side by side; Λ\*, Λ_b and the R8 bound under both; and the plain statement that the R8 bound and the R_psid Λ\* are 1 under both because the test and the interval accept at Λ = 1. If a sharp bound returns a value above 1 against D6, stop and report: the deferred first-acceptance check then applies.
