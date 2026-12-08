@@ -1,5 +1,7 @@
 # Stage 3: New Estimators on the Existing Regions Implementation Plan
 
+**Status: COMPLETE (2026-12-08)** — executed via subagent-driven-development; deferred items in specs/deferred_items.md
+
 > **For agentic workers:** REQUIRED SUB-SKILL: implement this plan task-by-task via subagent-driven-development (the default) — or executing-plans when your human partner chose inline execution at the handoff. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 > Roadmap: specs/nsw-benchmark-roadmap.md, Stage 3 — on plan completion, tick the
@@ -40,7 +42,7 @@ Plan approved by Lowell at plan review on 2026-12-08, with the three defaults be
 
 - **D1** (Lowell, plan review, 2026-12-08): R13, R14 and R15 run on R, R_psid, R_L and R_N, as plan 4 D1 added R_N. R16 runs on R_P only, not R_P,psid, which holds the withheld placebo and 44 failed pre-trend replicates. R17 runs on R and R_psid, the two regions where A5 ran. The retransformation check runs on R only, because it targets the −\$1,488. Applied in: Global Constraints, Task 3, Task 4, Task 5, Task 6.
 - **D2** (Lowell, plan review, 2026-12-08): the doubly robust A6 gets the readings of a verdict arm: the verdict at δ, R5, R6 and R11. The pseudo-treated bias, the adjusted benchmark and the A2 and A6 biases against it are reported with intervals and no verdict. Applied in: Task 4.
-- **D3** (Lowell, plan review, 2026-12-08): the R17 variance model is log σᵢ = s₀ + zᵢ · s, on the two-part model's standardized basis z, with s₀ ~ Normal(log 0.58, 0.75), centered at the mean of the frozen HalfNormal(0.73), and each slope ~ Normal(0, 0.25) per standard deviation of its basis term. The prior is checked by prior predictive draws (Task 5 Step 3). Applied in: Task 5.
+- **D3** (Lowell, plan review, 2026-12-08): the R17 variance model is log σᵢ = s₀ + zᵢ · s, on the two-part model's standardized basis z, with s₀ ~ Normal(log 0.494, 0.5), centered at the median of the frozen HalfNormal(0.73), and each slope ~ Normal(0, 0.05) per standard deviation of its basis term. Lowell's original draft had Normal(log 0.58, 0.75) and Normal(0, 0.25), centered at the frozen prior's mean; the prior predictive check of Task 5 Step 3 (2026-12-08) showed that this prior puts a 99th-percentile earnings of \$10.9M in the 95th-percentile draw. Narrowing the scales alone, with the center at log 0.58, still left the median-draw tail 11% heavier than the frozen prior's. Lowell chose to center at the median, which passes the gate at the pinned seed (median draw \$79,900 against \$81,300; 95th percentile \$413,000 against \$564,000) and misses by \$300 at the median on one of the four other seeds. The gate of Task 5 Step 3 reads: no heavier predictive tail than the frozen two-part prior. Applied in: Task 5.
 
 ---
 
@@ -52,10 +54,10 @@ Plan approved by Lowell at plan review on 2026-12-08, with the three defaults be
 **Interfaces:**
 - Produces: one entry for Sant'Anna, P. H. C., and Zhao, J. (2020). Doubly robust difference-in-differences estimators. *Journal of Econometrics* 219(1), 101–122 (arXiv 1812.01723). It states what was read, how and when, and gives locators for: the panel-data DR estimator τ^dr and its weights w₁ = D / E[D] and w₀ = (p(X)(1 − D) / (1 − p(X))) / E[p(X)(1 − D) / (1 − p(X))]; the outcome model μ₀,Δ(X) for the change among the untreated; the double-robustness property; and how the "improved" DR estimator differs. Task 2 cites only these facts.
 
-- [ ] **Step 1: Resolve the citation** with OpenAlex or Crossref: title, authors, year, volume, pages.
-- [ ] **Step 2: Read the work in full** (arXiv full text or a legal open copy). Check that the panel estimator's control mean is mean over treated men of μ̂₀,Δ(X) plus the normalized-odds-weighted mean of ΔY − μ̂₀,Δ(X) over comparison men. If it is not, stop and report: Task 2's formula depends on it.
-- [ ] **Step 3: Write the entry.** No *confirm* when read in full. If it cannot be read in full, mark it *confirm*, cite it only beside *confirm*, and list it in the task report.
-- [ ] **Step 4: Commit**
+- [x] **Step 1: Resolve the citation** with OpenAlex or Crossref: title, authors, year, volume, pages.
+- [x] **Step 2: Read the work in full** (arXiv full text or a legal open copy). Check that the panel estimator's control mean is mean over treated men of μ̂₀,Δ(X) plus the normalized-odds-weighted mean of ΔY − μ̂₀,Δ(X) over comparison men. If it is not, stop and report: Task 2's formula depends on it.
+- [x] **Step 3: Write the entry.** No *confirm* when read in full. If it cannot be read in full, mark it *confirm*, cite it only beside *confirm*, and list it in the task report.
+- [x] **Step 4: Commit**
 
 ```bash
 git add specs/nsw-refrences.md
@@ -86,7 +88,8 @@ git commit -m "docs(refs): add Sant'Anna and Zhao (2020)"
 
 Each fit catches `FAILURES` on its own: NaN in its keys and `fail_<key> = 1.0`, the others untouched.
 
-- [ ] **Step 1: Write the failing tests.** Fixture: `rng = np.random.default_rng(0)`; 40 treated, 50 control and 300 comparison men; `x` standard normal (2 columns), `basis = [1, x]`, `basis_d = basis`, `re75` uniform(0, 5), `y` = 2 + x @ (1, −1) + noise; groups as `realdata.bootstrap_groups` keys.
+- [x] **Step 1: Write the failing tests.** Fixture: `rng = np.random.default_rng(0)`; 40 treated, 50 control and 300 comparison men; `x` standard normal (2 columns), `basis = [1, x]`, `basis_d = basis`, `re75` uniform(0, 5), `y` = 2 + x @ (1, −1) + noise; groups as `realdata.bootstrap_groups` keys.
+> Deviation: `test_pseudo_treated_mean_balances_the_controls` asserted exact odds-weighted balance, which holds for inverse probability tilting but not for frozen A2 (logit maximum likelihood). Its assertion is now the logit score identity plus approximate balance at abs=1e-2 (ledger ruling, spec line 52).
 
 ```python
 def test_a6_dr_with_zero_beta_is_frozen_a6():
@@ -121,10 +124,11 @@ def test_stat_counts_a_singular_control_fit():
   assert out['fail_or'] == 1.0 and math.isnan(out['bench_or']) and out['fail_A2'] == 0.0
 ```
 
-- [ ] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_dr.py tests/test_benchmarks.py tests/test_region_stat.py -v`. Expected: FAIL with `ModuleNotFoundError`.
-- [ ] **Step 3: Implement the interfaces above.** Build the wrong-weights case of `test_a6_dr_is_doubly_robust` so that comparison men differ from treated men in `x`; if the 0.05 and 0.3 margins do not hold at the fixture size, raise the sample size, not the margins.
-- [ ] **Step 4: Run the tests to see them pass.** Run: `uv run pytest tests/test_dr.py tests/test_benchmarks.py tests/test_region_stat.py -v && uv run ruff check src tests && uv run ruff format --check .`. Expected: PASS, no ruff findings.
-- [ ] **Step 5: Commit**
+- [x] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_dr.py tests/test_benchmarks.py tests/test_region_stat.py -v`. Expected: FAIL with `ModuleNotFoundError`.
+- [x] **Step 3: Implement the interfaces above.** Build the wrong-weights case of `test_a6_dr_is_doubly_robust` so that comparison men differ from treated men in `x`; if the 0.05 and 0.3 margins do not hold at the fixture size, raise the sample size, not the margins.
+> Deviation: `adjusted_benchmark` raises `LinAlgError` on a rank-deficient control regression, so a singular replicate counts as `fail_or = 1`.
+- [x] **Step 4: Run the tests to see them pass.** Run: `uv run pytest tests/test_dr.py tests/test_benchmarks.py tests/test_region_stat.py -v && uv run ruff check src tests && uv run ruff format --check .`. Expected: PASS, no ruff findings.
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/nsw_causal/dr.py src/nsw_causal/benchmarks.py src/nsw_causal/region_stat.py tests/test_dr.py tests/test_benchmarks.py tests/test_region_stat.py
@@ -152,7 +156,7 @@ git commit -m "feat(estimators): add the doubly robust A6, the adjusted benchmar
   Copy the full digests from the cited lines.
 - Produces: `covariate_frame(spec: RegionSpec) -> pl.DataFrame`: the retained frame in `retained_frame` order, built as the notebook that wrote the region built it (`nsw_08_psid.py` for R_psid, `nsw_10_lalonde.py` `lalonde_covariates` and `FRAME_COLUMNS` for R_L, `nsw_11_dw_no74.py` `FRAME_COLUMNS` for R_N). It checks the raw-file digests against their `SHA256SUMS` and raises `ValueError` if the frame has a `re78` column. `read_lalonde_outcomes() -> dict[str, np.ndarray]` returns the LaLonde files' last column in \$1,000s; it is the only function here that reads an outcome, and it writes no log row (the caller does, Task 4).
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```python
 @pytest.mark.parametrize('name', list(REGIONS))
@@ -171,10 +175,11 @@ def test_a_wrong_digest_stops():
     covariate_frame(dataclasses.replace(REGIONS['R_N'], region_sha256='0' * 64))
 ```
 
-- [ ] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_region_frames.py -v`. Expected: FAIL with `ModuleNotFoundError`.
-- [ ] **Step 3: Implement the interfaces above.**
-- [ ] **Step 4: Run the tests to see them pass.** Run: `uv run pytest tests/test_region_frames.py -v && uv run ruff check src tests`. Expected: PASS. `git diff --stat reports/nsw/ACCESS_LOG.md` prints nothing.
-- [ ] **Step 5: Commit**
+- [x] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_region_frames.py -v`. Expected: FAIL with `ModuleNotFoundError`.
+- [x] **Step 3: Implement the interfaces above.**
+> Deviation: `RegionDigestError` is imported from `realdata`, and the raw-file digests are checked against `SHA256SUMS`. A review fix made the covariate path read the LaLonde files with `usecols` that leave out `re78`.
+- [x] **Step 4: Run the tests to see them pass.** Run: `uv run pytest tests/test_region_frames.py -v && uv run ruff check src tests`. Expected: PASS. `git diff --stat reports/nsw/ACCESS_LOG.md` prints nothing.
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/nsw_causal/region_frames.py tests/test_region_frames.py
@@ -196,7 +201,7 @@ git commit -m "feat(regions): rebuild the region frames without outcomes"
 - Produces: `dr_readings(region: str, summary: pl.DataFrame, draws: pl.DataFrame) -> dict[str, object]`, from the new parquet only (no hand-copied points): the verdict at δ and its R5 label, the verdicts at `DELTA_NET` and at `sign_preserving_delta(bench point)`, `effect_in_ci`, `standardized_difference` with `n_used`, `std_diff_agrees`, and `pretrend_gate`. With more than 20 failed replicates every reading reads `withheld: <n> failed replicates (G10)`.
 - Produces: `main()`. Three outcome loads, in this order: `nsw.load_outcomes(('treated', 'control', 'cps'), PURPOSE)` (serves R, R_N, R_P, and the CPS rows of R_L), `nsw.load_outcomes(('treated', 'control', 'psid'), PURPOSE)` (R_psid), and `read_lalonde_outcomes()` preceded by `nsw.log_access(REPO_ROOT, ('lalonde treated', 'lalonde control'), PURPOSE, 'granted')` (R_L), with `PURPOSE = 'post-G5 exploratory new estimators (R13-R16)'`.
 
-- [ ] **Step 1: Write the failing tests** (they read the committed parquets; they are written in Step 5).
+- [x] **Step 1: Write the failing tests** (they read the committed parquets; they are written in Step 5).
 
 ```python
 def test_new_parquets_reproduce_stored_columns():
@@ -219,9 +224,11 @@ def test_dr_readings_r_psid_not_supported():
   assert script.dr_readings('R_psid', ...)['pretrend'] == readings.NOT_SUPPORTED
 ```
 
-- [ ] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_new_estimates.py -v`. Expected: FAIL (the script does not exist).
-- [ ] **Step 3: Add the DEVIATIONS rows and commit them before any load.** Four rows, dated the run day, each with change, files, timing (after G5, all outcomes open), reason and label *exploratory*: R13 (the pseudo-treated bias on R, R_psid, R_L and R_N, A2's method, joint replicates), R14 (the adjusted benchmark on the same regions, not `bench_adj`), R15 (the doubly robust A6 on the same regions, seed 20261209), R16 (A6 and the doubly robust A6 on R_P, with the benchmark recomputed on R_P, which needs the controls' RE78 on R_P). Name the three loads above in the R13 row, and state that one load serves several analyses. Commit: `docs(deviations): log the Stage 3 estimators before their outcome loads`.
-- [ ] **Step 4: Implement `scripts/nsw_new_estimates.py`.** Record the `ACCESS_LOG.md` bytes and the SHA-256 of every `data/processed/nsw/*.parquet` before any load. For each region: `covariate_frame`, outcomes by `outcome_vector` (LaLonde rows built as `nsw_10_lalonde.py` builds them), `basis = phi(frame, spec.phi_terms)`, `basis_d = phi(frame, spec.phi_d_terms)`, then `stratified_bootstrap(groups, stat, 2000, seed=20261209)` with `stat = region_stat(...)`, and on R_P the stat merged with `realdata.placebo_stat(frame)`. Point values from `stat(groups)`. Before anything is written, assert:
+- [x] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_new_estimates.py -v`. Expected: FAIL (the script does not exist).
+- [x] **Step 3: Add the DEVIATIONS rows and commit them before any load.** Four rows, dated the run day, each with change, files, timing (after G5, all outcomes open), reason and label *exploratory*: R13 (the pseudo-treated bias on R, R_psid, R_L and R_N, A2's method, joint replicates), R14 (the adjusted benchmark on the same regions, not `bench_adj`), R15 (the doubly robust A6 on the same regions, seed 20261209), R16 (A6 and the doubly robust A6 on R_P, with the benchmark recomputed on R_P, which needs the controls' RE78 on R_P). Name the three loads above in the R13 row, and state that one load serves several analyses. Commit: `docs(deviations): log the Stage 3 estimators before their outcome loads`.
+> Deviation: the R13 row was narrowed in place after the loads, to name the 13 columns that assert 1 compares (303ae19). The change touches no number and no date.
+- [x] **Step 4: Implement `scripts/nsw_new_estimates.py`.** Record the `ACCESS_LOG.md` bytes and the SHA-256 of every `data/processed/nsw/*.parquet` before any load. For each region: `covariate_frame`, outcomes by `outcome_vector` (LaLonde rows built as `nsw_10_lalonde.py` builds them), `basis = phi(frame, spec.phi_terms)`, `basis_d = phi(frame, spec.phi_d_terms)`, then `stratified_bootstrap(groups, stat, 2000, seed=20261209)` with `stat = region_stat(...)`, and on R_P the stat merged with `realdata.placebo_stat(frame)`. Point values from `stat(groups)`. Before anything is written, assert:
+> Deviation: `region_stat` also runs on R_P, so `boot_new_R_P.parquet` stores A2, R13 and R14 columns that nothing reports (disclosed in the R16 row of `DEVIATIONS.md`, 1b7eefd). The placebo statistic's `fail_A2` is kept under a new name. Point values sit in each parquet's metadata as JSON.
   1. Every column named in `test_new_parquets_reproduce_stored_columns` equals the stored parquet per replicate, same NaN pattern, within 1e-10. On R_P, `delta_p` equals `placebo_boot.parquet`.
   2. `b_A6DR` with β = 0 equals `b_A6`: recompute on the full groups with `a6_dr(..., beta=0)`, within 1e-12 (the Verification reduction on real data).
   3. `b_A2 = b_pt + gap_pt` per replicate and at the point within 1e-10, and on the printed dollars: the three printed values come from the same unrounded numbers, and the printed `b_A2` minus printed `b_pt` minus printed gap is at most 0.01 in size.
@@ -230,9 +237,9 @@ def test_dr_readings_r_psid_not_supported():
   6. Every `data/processed/nsw/*.parquet` has the same SHA-256 as before.
 
   Then write the five parquets and `new_estimates.md`: a header (command, git SHA, packages, raw and region digests, the three loads, *exploratory*, the statement that `bench_or` is not `bench_adj`, the Task 1 citation for R15, no citation for R14), and one section per requirement. R13: per region, frozen b̂ of A2, pseudo-treated b̂ and the gap, each with 90% and 95% intervals and failed counts, beside a line that the gap measures chance imbalance between the two experimental arms. R14: `bench` and `bench_or` side by side, and `b_or_A2`, `b_or_A6` beside the frozen `b_A2`, `b_A6`, with no verdict. R15: frozen A6 beside the doubly robust A6 (ATT, b̂, intervals, failed counts) and `dr_readings`. R16: on R_P, the benchmark, A6 and the doubly robust A6 with `dr_readings`, beside the R rows, with no difference between regions. Dollars in the tables.
-- [ ] **Step 5: Run the script.** Run: `uv run python scripts/nsw_new_estimates.py`. Expected: all asserts pass; the files are written. If an assert fails, stop and report; do not tune.
-- [ ] **Step 6: Run the tests.** Run: `uv run pytest tests/test_new_estimates.py -v`. Expected: PASS.
-- [ ] **Step 7: Commit**
+- [x] **Step 5: Run the script.** Run: `uv run python scripts/nsw_new_estimates.py`. Expected: all asserts pass; the files are written. If an assert fails, stop and report; do not tune.
+- [x] **Step 6: Run the tests.** Run: `uv run pytest tests/test_new_estimates.py -v`. Expected: PASS.
+- [x] **Step 7: Commit**
 
 ```bash
 git add scripts/nsw_new_estimates.py tests/test_new_estimates.py reports/nsw/results/new_estimates.md reports/nsw/results/boot_new_*.parquet reports/nsw/ACCESS_LOG.md
@@ -251,7 +258,8 @@ git commit -m "feat(estimates): run the Stage 3 estimators on five regions"
 - Consumes: `a5.basis_scaling`, `a5.two_part_priors`, `a5._linear_part`, `a5._diagnostics`, `a5.fit_a5`, `a5.a5_control_mean`, `a5.A5Fit`, `design.A5_PRIORS`, `region_frames` (Task 3).
 - Produces: `a5_two_part_het_model(phi_c, y_c, priors, *, scaling=None) -> None`: `a5_two_part_model` with `amount_sigma` replaced by σᵢ = exp(`_linear_part('log_sigma', z, ...)`), priors of D3. `het_mean(logit_coef: np.ndarray, amount_coef: np.ndarray, log_sigma_coef: np.ndarray, phi_t: np.ndarray) -> np.ndarray`: (draws, n_t) values of `expit(phi_t @ logit) * exp(phi_t @ amount + exp(2 * phi_t @ log_sigma) / 2)`. `fit_a5_het(phi_t, phi_c, y_c, priors, seed, num_warmup=1000, num_samples=1000, num_chains=4) -> A5Fit` with `model='two_part_het'`, `sigma_draws` the comparison-mean σ, and `mu_t_draws = het_mean(...)`.
 
-- [ ] **Step 1: Write the failing tests.** Before writing them, read the `bayesian-workflow` skill and the ArviZ 1.x documentation for `rhat` and `ess`.
+- [x] **Step 1: Write the failing tests.** Before writing them, read the `bayesian-workflow` skill and the ArviZ 1.x documentation for `rhat` and `ess`.
+> Deviation: the slow test recovers a slope of 0.513 against a true 0.6, inside the plan's 0.3 to 0.9 margin, because the slope prior N(0, 0.05) shrinks it.
 
 ```python
 def test_het_mean_reduces_to_constant_variance():
@@ -267,12 +275,14 @@ def test_fit_a5_het_recovers_unequal_variance():
   assert 0.3 < posterior_mean_slope < 0.9 and fit.diagnostics['n_divergences'] == 0
 ```
 
-- [ ] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_a5_het.py -v -m "slow or not slow"`. Expected: FAIL with `ModuleNotFoundError`.
-- [ ] **Step 3: Implement `a5_het.py`.** Draw 1,000 prior predictive samples of Y on R's comparison basis (no outcome needed) and report the share of zeros and the 0.5 and 0.99 quantiles beside the frozen two-part prior's, in the task report. If the prior puts visible mass above \$200,000, stop and ask Lowell before changing it.
-- [ ] **Step 4: Run the tests to see them pass.** Run: `uv run pytest tests/test_a5_het.py -v -m "slow or not slow" && uv run ruff check src tests`. Expected: PASS.
-- [ ] **Step 5: Add the DEVIATIONS row and commit it before the loads.** Change: A5 under both outcome models with no switch rule on R and R_psid, plus the two-part model with unequal log-scale variance on R only. Two loads, `treated, cps` and `treated, psid`. No control outcome: b̂ uses the retained control mean on record (\$4,871.65, `benchmark.md:26`; \$5,866.21, `psid.md:185`) held fixed, as the frozen A5 line does. Seeds as Global Constraints. Commit: `docs(deviations): log A5 under both models before its outcome loads`.
-- [ ] **Step 6: Implement and run `scripts/nsw_a5_both.py`.** Run: `uv run python scripts/nsw_a5_both.py`. Before writing, assert: the R two-part control-mean row equals `a5.md:24` at six significant digits; the R Normal diagnostics equal `a5.md:33`; the R_psid Normal control-mean row equals `psid.md:251`; two new `granted` rows; processed digests unchanged. Write `a5_both.md`: per region, the control mean and b̂ under the Normal model, the two-part model and (R only) the unequal-variance model, with posterior intervals, diagnostics and **no verdict**, labeled *exploratory*. State the change in b̂ from the two-part model to the unequal-variance model in dollars, and read it plainly with no threshold: it says how much of the −\$1,488 the constant-variance retransformation explains on R.
-- [ ] **Step 7: Commit**
+- [x] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_a5_het.py -v -m "slow or not slow"`. Expected: FAIL with `ModuleNotFoundError`.
+- [x] **Step 3: Implement `a5_het.py`.** Draw 1,000 prior predictive samples of Y on R's comparison basis (no outcome needed) and report the share of zeros and the 0.5 and 0.99 quantiles beside the frozen two-part prior's, in the task report. If the prior's predictive tail is heavier than the frozen two-part prior's (the 99th percentile of the per-draw q99, compared at the median and the 95th percentile of draws), stop and ask Lowell before changing it.
+> Deviation: the gate failed twice. Lowell first chose tighter scales, then centering s0 at the median of the frozen HalfNormal (D3, plan commits 9996999, 97fc4b2). The gate now reads "no heavier tail than the frozen two-part prior", and one of four other seeds misses by \$300.
+- [x] **Step 4: Run the tests to see them pass.** Run: `uv run pytest tests/test_a5_het.py -v -m "slow or not slow" && uv run ruff check src tests`. Expected: PASS.
+- [x] **Step 5: Add the DEVIATIONS row and commit it before the loads.** Change: A5 under both outcome models with no switch rule on R and R_psid, plus the two-part model with unequal log-scale variance on R only. Two loads, `treated, cps` and `treated, psid`. No control outcome: b̂ uses the retained control mean on record (\$4,871.65, `benchmark.md:26`; \$5,866.21, `psid.md:185`) held fixed, as the frozen A5 line does. Seeds as Global Constraints. Commit: `docs(deviations): log A5 under both models before its outcome loads`.
+> Deviation: the final whole-branch review added `scripts/nsw_a5_het_prior.py`, `results/a5_het_prior.md` and their tests, so that the prior-gate figures can be rerun from the repository (no outcome load, no new DEVIATIONS row).
+- [x] **Step 6: Implement and run `scripts/nsw_a5_both.py`.** Run: `uv run python scripts/nsw_a5_both.py`. Before writing, assert: the R two-part control-mean row equals `a5.md:24` at six significant digits; the R Normal diagnostics equal `a5.md:33`; the R_psid Normal control-mean row equals `psid.md:251`; two new `granted` rows; processed digests unchanged. Write `a5_both.md`: per region, the control mean and b̂ under the Normal model, the two-part model and (R only) the unequal-variance model, with posterior intervals, diagnostics and **no verdict**, labeled *exploratory*. State the change in b̂ from the two-part model to the unequal-variance model in dollars, and read it plainly with no threshold: it says how much of the −\$1,488 the constant-variance retransformation explains on R.
+- [x] **Step 7: Commit**
 
 ```bash
 git add src/nsw_causal/a5_het.py tests/test_a5_het.py scripts/nsw_a5_both.py reports/nsw/results/a5_both.md reports/nsw/ACCESS_LOG.md
@@ -287,7 +297,7 @@ git commit -m "feat(a5): report A5 under both models and the retransformation ch
 **Interfaces:**
 - Consumes: `results/new_estimates.md`, `results/a5_both.md`, Task 1's entry.
 
-- [ ] **Step 1: Add the blocks.** Each is headed "New estimate (added after the sign-off, *exploratory*)", sits at the end of the section it qualifies, links its results file and names the region of every number. Frozen text stays unchanged.
+- [x] **Step 1: Add the blocks.** Each is headed "New estimate (added after the sign-off, *exploratory*)", sits at the end of the section it qualifies, links its results file and names the region of every number. Frozen text stays unchanged.
 
 | REPORT section | Blocks |
 |---|---|
@@ -298,8 +308,8 @@ git commit -m "feat(a5): report A5 under both models and the retransformation ch
 | "LaLonde's full male sample" | R13–R15 on R_L |
 | "The 2×2 sample decomposition" | R13–R15 on R_N |
 
-- [ ] **Step 2: Update the status paragraph** (`REPORT.md:5`), "Deviations", "Commands and runs" and the access-log count: Stage 3 added on the run date, awaiting Lowell's review, five more `granted` rows.
-- [ ] **Step 3: Run the verification.**
+- [x] **Step 2: Update the status paragraph** (`REPORT.md:5`), "Deviations", "Commands and runs" and the access-log count: Stage 3 added on the run date, awaiting Lowell's review, five more `granted` rows.
+- [x] **Step 3: Run the verification.**
 
 ```bash
 git diff nsw-design-freeze-v1 -- reports/nsw/DESIGN_FREEZE.md reports/nsw/DESIGN_MEMO.md
@@ -311,11 +321,19 @@ uv run ruff check .
 ```
 
 Expected: the first and third print nothing, the digests print OK, pytest passes, ruff reports nothing. Check by `grep` that each number added to the report carries *exploratory* and a region name, and that each DEVIATIONS row date is not later than its ACCESS_LOG lines.
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add reports/nsw/REPORT.md
 git commit -m "docs(report): add the Stage 3 estimates beside their frozen counterparts"
 ```
 
-- [ ] **Step 5: Stop for Lowell's sign-off (R4).** Lowell reviews the new blocks and the two results files. The roadmap stage is not ticked before his sign-off.
+- [x] **Step 5: Stop for Lowell's sign-off (R4).** Lowell reviews the new blocks and the two results files. The roadmap stage is not ticked before his sign-off.
+
+## Handoff to later stages
+
+Every later stage: the results headers stamp branch SHAs (`new_estimates.md` at 05da363, `a5_both.md` at 8f9a916, `a5_het_prior.md` at 1b7eefd), so a stage branch merges with a merge commit, never a rebase or a squash. Estimator code and parquets are in \$1,000s, and the results files are in dollars.
+
+- **Stage 7 (wording corrections)** consumes "the report sections added by Stages 1–6". As built: six blocks in `reports/nsw/REPORT.md`, each headed "New estimate (added after the sign-off, *exploratory*)" at the end of "The benchmark and the verdicts", "A2 beside A6 (done-means 3a)", "Arm A5 under the Bayesian reporting rule", "PSID-1", "LaLonde's full male sample" and "The 2×2 sample decomposition". Stage 3 lines also sit in the status paragraph, "Deviations", "Commands and runs" and the access-log paragraph. Traps: the old access-log sentence and the "Seeds" list of "Reproducibility" (20261215 and 20261216 are missing) were left unchanged, and page one and "Limitations" have no pointer to Stage 3. Items deferred into this stage: `specs/deferred_items.md`, § 5-nsw-benchmark — 2026-12-08, the first item.
+- **Stage 5 (second region)** reuses what Stage 3 built, though its roadmap `Consumes` names only Stage 2. As built: `src/nsw_causal/region_stat.py` (`region_stat`, the replicate statistic with the frozen A2/A6 columns plus the R13 to R15 columns), `src/nsw_causal/dr.py` (`a6_dr`), `src/nsw_causal/benchmarks.py` (`adjusted_benchmark`, `pseudo_treated_mean`), `src/nsw_causal/region_frames.py` (`REGIONS`, `covariate_frame`, one `RegionSpec` per region) and `scripts/nsw_new_estimates.py` (`PRETREND`, `dr_readings`). Traps: `region_stat` and `realdata.placebo_stat` both return `fail_A2`, so rename one when you merge them. `a6_dr` takes `beta` as an array, never a scalar. A new region needs a `RegionSpec` with its digest and sizes, and the covariate path must never parse an outcome column.
+- **Stage 4 and Stage 6** consume nothing from this stage as written. Stage 4's bootstrap rerun may need `region_stat` and `scripts/nsw_new_estimates.py`'s reproduction asserts (a stored column must equal the stored replicates within 1e-10, with the same NaN pattern). Stage 6 may reuse `a6_dr` and `adjusted_benchmark` as pure functions.
