@@ -662,6 +662,24 @@ def test_deviations_texts_read_head_through_git_show_and_the_working_file():
   assert len(script.deviation_rows(head)) == 1
 
 
+def test_deviations_texts_take_head_from_git_show_when_the_working_file_differs(
+  tmp_path, monkeypatch
+):
+  # A working file that holds a row not yet committed: HEAD must still come from `git show`.
+  calls = []
+
+  def git(*args):
+    calls.append(args)
+    return 'the text at HEAD\n'
+
+  (tmp_path / 'reports' / 'nsw').mkdir(parents=True)
+  (tmp_path / 'reports' / 'nsw' / 'DEVIATIONS.md').write_text('the working text\n')
+  monkeypatch.setattr(script, '_git', git)
+  monkeypatch.setattr(script, 'ROOT', tmp_path)
+  assert script.deviations_texts() == ('the text at HEAD\n', 'the working text\n')
+  assert calls == [('show', 'HEAD:reports/nsw/DEVIATIONS.md')]
+
+
 def test_the_committed_row_states_the_change():
   (row,) = script.deviation_rows(_committed_deviations())
   for snippet in (
@@ -1425,6 +1443,12 @@ def test_committed_file_states_lambda_star_one_and_the_checks():
   assert 'The `re75` row is the frozen calibration (`psid.md:307` to `psid.md:316`)' in (
     _flat(psid_section)
   )
+  # The committed sections are what the script's templates give for the Lambda* on record.
+  for region, section in (('R', r_section), ('R_psid', psid_section)):
+    run = script.RegionRun(region, {}, script.read_stars(region), {}, {}, '', 0.0)
+    assert f'{script.region_heading(region)}\n' in text
+    assert _flat(script.stars_text(run) + script.ones_text(run)) in _flat(section)
+    assert f'the frozen calibration ({script.record_span(region)})' in _flat(section)
   checks = text.split('## Checks before writing (plan 6, Task 7 Step 5)', 1)[1]
   assert 'All four checks passed before this file was written.' in checks
   assert 'the 11 values on record equal the `re75` row at their printed digits' in checks
