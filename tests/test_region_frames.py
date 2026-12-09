@@ -117,7 +117,8 @@ def test_region_names_and_files():
   }
 
 
-# Task 5 writes the stored bootstraps of the four R21 regions.
+# Task 5 writes the stored bootstraps of the four R21 regions. TASK 5 MUST REMOVE the skip of
+# the stored-bootstrap check below (the `if name not in R21_REGIONS` guard) once they exist.
 R21_REGIONS = ('R_O', 'R_O_psid', 'R_O_P', 'R_O_P_psid')
 
 

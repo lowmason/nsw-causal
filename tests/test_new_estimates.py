@@ -22,10 +22,6 @@ from nsw_causal.design import CONFIG
 from nsw_causal.realdata import arm_stat, summarize_boot
 from nsw_causal.region_frames import REGIONS as ALL_REGIONS
 
-# This script's regions are the five of plan 5. The R21 regions (plan 7) have their own outcome
-# script and stored bootstraps (Task 5), so they stay out of these loops.
-REGIONS = {n: s for n, s in ALL_REGIONS.items() if n in ('R', 'R_psid', 'R_L', 'R_N', 'R_P')}
-
 SCRIPT = Path(__file__).resolve().parents[1] / 'scripts' / 'nsw_new_estimates.py'
 STORED = ('bench', 'ybar_c', 'cm_A2', 'att_A2', 'b_A2', 'cm_A6', 'att_A6', 'b_A6')
 WITHHELD_21 = 'withheld: 21 failed replicates (G10)'
@@ -41,6 +37,10 @@ def _load_script():
 
 
 script = _load_script()
+
+# The script's own scope: the five regions of plan 5. The R21 regions (plan 7) have their own
+# outcome script and stored bootstraps (Task 5).
+REGIONS = {n: ALL_REGIONS[n] for n in script.PLAN5_REGIONS}
 
 
 @pytest.fixture(autouse=True)
@@ -647,3 +647,20 @@ def test_results_file_prints_the_identity_from_the_stored_points():
 
 def test_results_file_labels_and_citations():
   _check_labels(_results_text())
+
+
+def test_plan5_scope_is_the_five_regions():
+  assert script.PLAN5_REGIONS == ('R', 'R_psid', 'R_L', 'R_N', 'R_P')
+
+
+def test_region_digests_name_exactly_the_plan5_regions():
+  named = [line.split(':')[0].strip(' -') for line in script._region_digests()]
+  assert named == list(script.PLAN5_REGIONS)
+
+
+def test_frames_are_built_for_exactly_the_plan5_regions(monkeypatch):
+  seen = []
+  monkeypatch.setattr(script, 'covariate_frame', lambda spec, root: seen.append(spec.name))
+  frames = script.plan5_frames()
+  assert list(frames) == list(script.PLAN5_REGIONS)
+  assert seen == list(script.PLAN5_REGIONS)
