@@ -12,6 +12,7 @@ import importlib.util
 import math
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -219,7 +220,13 @@ def test_deviation_errors_accept_the_committed_row_on_or_after_its_date():
     (DEV_HEAD, DEV_HEAD, '2026-12-09', '0 "After G5" rows'),
     (DEV_HEAD + _dev_row() * 2, DEV_HEAD + _dev_row() * 2, '2026-12-09', '2 "After G5" rows'),
     (DEV_HEAD + _dev_row(), DEV_HEAD + _dev_row(), '2026-12-08', "dated '2026-12-09'"),
-    (DEV_HEAD + _dev_row('9 Dec'), DEV_HEAD + _dev_row('9 Dec'), '2026-12-09', "dated '9 Dec'"),
+    # Not ISO, and it sorts before the run's date, so only the form check refuses it.
+    (
+      DEV_HEAD + _dev_row('12/09/2026'),
+      DEV_HEAD + _dev_row('12/09/2026'),
+      '2026-12-09',
+      "dated '12/09/2026'",
+    ),
   ],
   ids=['uncommitted', 'no row', 'two rows', 'dated after the run', 'not a date'],
 )
@@ -231,7 +238,14 @@ def test_deviation_errors_refuse_each_wrong_log(head, work, today, message):
 def test_deviations_texts_read_head_and_the_working_file():
   head, work = script.deviations_texts()
   assert work == (ROOT / 'reports' / 'nsw' / 'DEVIATIONS.md').read_text()
-  assert head == work  # the R19 row was committed before the run
+  # HEAD is read on its own: a later analysis writes its DEVIATIONS row before committing it.
+  committed = subprocess.run(
+    ['git', '-C', str(ROOT), 'show', 'HEAD:reports/nsw/DEVIATIONS.md'],
+    check=True,
+    capture_output=True,
+    text=True,
+  ).stdout
+  assert head == committed
   assert len(script.deviation_rows(head)) == 1
 
 
