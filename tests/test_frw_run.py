@@ -1437,6 +1437,190 @@ def test_bootstrap_regenerates_only_the_statistics_with_no_stored_replicates(
   assert 'bench_adj' in calls[0][1]
 
 
+# `main` on stubs: no covariate, outcome or results file is read or written for real.
+
+N_FAKE = 30
+
+
+def _fake_draws(region: str, seed: int, *, frozen: bool) -> pl.DataFrame:
+  """N_FAKE replicates with every column of `region` and the flags that `main` reads."""
+  rng = np.random.default_rng(seed)
+  columns = list(script.RUNS[region].columns)
+  arms_ = sorted({a for a in map(script.arm_of, columns) if a is not None})
+  out = {'rep': list(range(N_FAKE)), **{c: rng.normal(1.0, 0.5, N_FAKE) for c in columns}}
+  out |= {f'fail_{a}': np.zeros(N_FAKE) for a in arms_}
+  if not frozen:
+    out |= {f'linalg_{a}': np.zeros(N_FAKE) for a in arms_}
+  if script.RUNS[region].statistic == 'arms':
+    out['a3_dropped'] = np.zeros(N_FAKE)
+  return pl.DataFrame(out)
+
+
+class FakeMain:
+  """`main` with its covariates, statistics, outcome routes and files replaced.
+
+  `failing` names the check to break: 'sizes', 'assert 1' (R_L), 'assert 2' (R), 'assert 3'
+  (R_P,psid), 'assert 4' (a refused row) or 'assert 5' (a processed parquet changes).
+  """
+
+  def __init__(self, tmp_path, monkeypatch, failing=None):
+    self.failing = failing
+    self.results = tmp_path / 'results'
+    self.processed = tmp_path / 'processed'
+    self.log = tmp_path / 'ACCESS_LOG.md'
+    self.results.mkdir()
+    self.processed.mkdir()
+    (self.processed / 'region_x.parquet').write_bytes(b'x')
+    self.log.write_bytes(LOG)
+    self.prepared = {}
+    self.bootstraps = {}
+    for setting, value in (
+      ('RESULTS_DIR', self.results),
+      ('OUTPUT', self.results / 'frw.md'),
+      ('PROCESSED_DIR', self.processed),
+      ('N_BOOT', N_FAKE),
+      ('covariate_frame', lambda spec, root=None: spec),
+      ('bootstrap_groups', self.groups),
+      ('outcome_vector', lambda frame, outcomes: np.zeros(1)),
+      ('prepare', self.prepare),
+      ('bootstrap', self.bootstrap),
+      ('record_check', self.record_check),
+      ('stored_frame', self.stored_frame),
+      ('header', lambda head, log_rows: '# header\n'),
+    ):
+      monkeypatch.setattr(script, setting, value)
+    monkeypatch.setattr(nsw, 'ACCESS_LOG', self.log)  # absolute: `ROOT / ACCESS_LOG` is this file
+    monkeypatch.setattr(nsw, 'load_outcomes', self.load)
+    monkeypatch.setattr(nsw, 'log_access', self.log_access)
+    monkeypatch.setattr(region_frames, 'read_lalonde_outcomes', self.lalonde)
+
+  def _append(self, samples, status='granted'):
+    with self.log.open('ab') as log:
+      log.write(_log_rows([samples], status=status))
+
+  def load(self, samples, purpose, root=None):
+    refused = self.failing == 'assert 4' and 'psid' in samples
+    self._append(samples, 'refused' if refused else 'granted')
+    rows = [(s, r) for s in samples for r in range(2)]
+    return pl.DataFrame(
+      {
+        'sample': pl.Series([s for s, _ in rows], dtype=nsw.SAMPLE_DTYPE),
+        'row': pl.Series([r for _, r in rows], dtype=pl.UInt32),
+        're78': [1000.0] * len(rows),
+      }
+    )
+
+  def log_access(self, root, samples, purpose, status):
+    self._append(samples, status)
+
+  def lalonde(self, root=None):
+    return {'treated': np.array([1.0]), 'control': np.array([2.0])}
+
+  def groups(self, spec):
+    sizes = dict(spec.sizes)
+    if self.failing == 'sizes' and spec.name == 'R_L':
+      sizes['comparison'] -= 1
+    return {key: np.arange(n) for key, n in sizes.items()}
+
+  def prepare(self, region, frame, y):
+    broken = {'assert 1': 'R_L', 'assert 2': 'R'}.get(self.failing)
+    faults = [f'{region} ({self.failing}): fake'] if region == broken else []
+    columns = script.RUNS[region].columns
+    gaps = {'R': {'fingerprint': 0.0, 'att_A3': 1e-9}, 'R_P': {'delta_p': 1e-9}}
+    self.prepared[region] = script.Prepared(
+      {c: 0.5 for c in columns},
+      {c: 0.25 for c in columns},
+      1e-12,
+      gaps.get(region, {}),
+      faults,
+      10 if region == 'R' else None,
+    )
+    return self.prepared[region]
+
+  def bootstrap(self, region, frame, y):
+    if self.failing == 'assert 5' and region == 'R':
+      (self.processed / 'region_x.parquet').write_bytes(b'changed')
+    regenerated = None
+    if script.RUNS[region].regenerated:
+      whole = _fake_draws(region, 7, frozen=True)
+      keep = {'R_P': ['rep', 'pretrend', 'fail_pretrend']}.get(region, whole.columns)
+      regenerated = whole.select(keep)
+    self.bootstraps[region] = script.Result(_fake_draws(region, 5, frozen=False), regenerated, 1.0)
+    return self.bootstraps[region]
+
+  def record_check(self, region, frozen_point, regenerated):
+    return (
+      [f'{region} (assert 3): fake'] if self.failing == 'assert 3' and region == 'R_P,psid' else []
+    )
+
+  def stored_frame(self, region):
+    if not script.RUNS[region].spec.stored_boot:
+      return None
+    stored = _fake_draws(region, 3, frozen=True)
+    return stored.select('rep', 'delta_p', 'exp_p', 'fail_A2') if region == 'R_P' else stored
+
+  def new_rows(self) -> int:
+    return self.log.read_bytes()[len(LOG) :].decode().count('\n')
+
+
+@pytest.mark.parametrize(
+  ('failing', 'message', 'rows'),
+  [
+    ('sizes', 'R_L: group sizes', 0),
+    ('assert 3', r'R_P,psid \(assert 3\)', 0),
+    ('assert 2', r'R \(assert 2\)', 1),
+    ('assert 1', r'R_L \(assert 1\)', 3),
+    ('assert 4', 'ACCESS_LOG.md row', 3),
+    ('assert 5', 'processed parquets changed', 3),
+  ],
+)
+def test_main_stops_at_a_failed_check_before_any_write(
+  tmp_path, monkeypatch, failing, message, rows
+):
+  real_log = (ROOT / 'reports' / 'nsw' / 'ACCESS_LOG.md').read_bytes()
+  fake = FakeMain(tmp_path, monkeypatch, failing)
+  with pytest.raises(AssertionError, match=message):
+    script.main()
+  assert sorted(p.name for p in fake.results.iterdir()) == []
+  # The placebo regions run before any load, and R's checks between the first and the second.
+  assert fake.new_rows() == rows
+  assert (ROOT / 'reports' / 'nsw' / 'ACCESS_LOG.md').read_bytes() == real_log
+
+
+def test_main_writes_the_files_once_the_five_checks_pass(tmp_path, monkeypatch):
+  real_log = (ROOT / 'reports' / 'nsw' / 'ACCESS_LOG.md').read_bytes()
+  fake = FakeMain(tmp_path, monkeypatch)
+  script.main()
+  assert fake.new_rows() == 3
+  assert sorted(p.name for p in fake.results.iterdir()) == [
+    'boot_frozen_R_P.parquet',
+    'boot_frozen_R_P_psid.parquet',
+    'boot_frw_R.parquet',
+    'boot_frw_R_L.parquet',
+    'boot_frw_R_P.parquet',
+    'boot_frw_R_P_psid.parquet',
+    'boot_frw_R_psid.parquet',
+    'frw.md',
+  ]
+  for region in script.RUNS:
+    assert_frame_equal(script.load_frw(region), fake.bootstraps[region].frw)
+    point, frozen = script.load_points(region)
+    assert point == fake.prepared[region].point
+    assert frozen == fake.prepared[region].frozen_point
+  for region in ('R_P', 'R_P,psid'):
+    written = pl.read_parquet(script.frozen_path(region))
+    assert_frame_equal(written, fake.bootstraps[region].regenerated)
+  text = (fake.results / 'frw.md').read_text()
+  assert text.startswith('# header\n')
+  assert '10 of 10 fingerprints' in text
+  assert "A3's dropped terms are the frozen arm's on 10 of 10 draws" in text
+  for region in script.RUNS:
+    assert f'\n## {region}: ' in text
+  printed = [(column, level) for column, level, _ in agreement_rows(text)]
+  assert printed == [(column, level) for _, column, level in script.agreement_plan()]
+  assert (ROOT / 'reports' / 'nsw' / 'ACCESS_LOG.md').read_bytes() == real_log
+
+
 def test_record_check_on_the_committed_regenerated_replicates():
   for region in ('R_P', 'R_P,psid'):
     regenerated = pl.read_parquet(script.frozen_path(region))
