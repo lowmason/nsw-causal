@@ -287,9 +287,12 @@ def run_candidates(args: argparse.Namespace, fit: Callable[..., Fits], root: Pat
   failed = [c for c in checks if not c['reproduced']]
   if failed:
     for c in failed:
-      print(
-        f'region_stability {c["sample"]} {c["kind"]}: {c["differing"]} men differ from {c["file"]}'
+      detail = (
+        f'{c["differing"]} men differ from {c["file"]}'
+        if c['differing'] is not None
+        else f'{c["file"]} covers other men than the fit (region_stability is undefined)'
       )
+      print(f'region_stability {c["sample"]} {c["kind"]}: {detail}')
     print('The same model and seeds do not reproduce the frozen regions: nothing written.')
     return 1
   table = candidate_table(fits, ratios, load_covariates(ALL_SAMPLES, root))

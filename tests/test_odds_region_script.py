@@ -203,12 +203,14 @@ def _stub_fits(doubled=False):
   }
 
 
-def _write_frozen(root: Path, monkeypatch, fits, flip=None) -> dict:
+def _write_frozen(root: Path, monkeypatch, fits, flip=None, drop_row=None, cut=None, q=Q) -> dict:
   """Write the four frozen files (the retained region of each stub fit) and pin their digests."""
   (root / PROCESSED).mkdir(parents=True, exist_ok=True)
   pinned = {}
   for (sample, kind), (fit, _refit, _d) in fits.items():
-    keep = retained_region(fit, FROZEN_CUT[sample], Q).keep
+    keep = retained_region(fit, (cut or FROZEN_CUT)[sample], q).keep
+    if drop_row == (sample, kind):
+      keep = keep.slice(1)
     if flip == (sample, kind):
       keep = keep.with_columns(pl.int_range(pl.len()).ne(0).and_(pl.col('kept')).alias('kept'))
     name = f'frozen_{sample}_{kind}.parquet'
@@ -334,3 +336,59 @@ def test_candidate_table_uses_phi_d_terms_for_placebo():
 def test_unknown_mode_is_refused(root):
   with pytest.raises(SystemExit):
     script.main(['nonsense'], fit=lambda cuts: {}, root=root)
+
+
+def _between_fits(share_draws=None):
+  """Men 0..1 sit at 0.85 in every draw: between the frozen cuts 0.8 (PSID) and 0.9 (CPS).
+  Man 2 is above 0.9 in 3 of 4 draws (share 0.75). Man 3 is in 1 of 4 (share 0.25)."""
+  fits = {}
+  for sample in SAMPLES:
+    rows = _rows(sample)
+    mean = np.full(rows.height, 0.3)
+    draws = np.tile(mean, (4, 1))
+    draws[:, [0, 1]] = 0.85
+    draws[:3, 2] = 0.99
+    draws[:1, 3] = 0.99
+    for kind in KINDS:
+      fit = MembershipFit(
+        draws=draws.copy(), mean=draws.mean(axis=0), rows=rows, settings={'seed': 7}
+      )
+      fits[(sample, kind)] = (fit, fit, False)
+  return fits
+
+
+def test_reproduction_uses_each_samples_frozen_cut(root, monkeypatch):
+  fits = _between_fits()
+  # The true cut per sample: 0.8 drops the two 0.85 men for PSID, 0.9 keeps them for CPS.
+  _write_frozen(root, monkeypatch, fits)
+  checks = script.reproduction_checks(fits, root=root)
+  assert all(c['reproduced'] for c in checks)
+  psid = fits[('psid', 'main')][0]
+  assert retained_region(psid, 0.8, Q).keep.get_column('kept').sum() != (
+    retained_region(psid, 0.9, Q).keep.get_column('kept').sum()
+  )
+  # Files built at the other sample's cut are not reproduced.
+  _write_frozen(root, monkeypatch, fits, cut={'cps': 0.8, 'psid': 0.9})
+  assert not any(c['reproduced'] for c in script.reproduction_checks(fits, root=root))
+
+
+def test_reproduction_uses_q_of_one_half(root, monkeypatch):
+  fits = _between_fits()
+  _write_frozen(root, monkeypatch, fits)
+  assert all(c['reproduced'] for c in script.reproduction_checks(fits, root=root))
+  for wrong_q in (0.2, 0.8):
+    _write_frozen(root, monkeypatch, fits, q=wrong_q)
+    assert not any(c['reproduced'] for c in script.reproduction_checks(fits, root=root))
+
+
+def test_frozen_file_with_other_men_fails_with_a_clear_message(root, monkeypatch, capsys):
+  fits = _stub_fits()
+  _write_frozen(root, monkeypatch, fits, drop_row=('cps', 'placebo'))
+  checks = script.reproduction_checks(fits, root=root)
+  bad = next(c for c in checks if (c['sample'], c['kind']) == ('cps', 'placebo'))
+  assert bad['reproduced'] is False and bad['differing'] is None
+  code = script.main(['candidates'], fit=lambda cuts: fits, root=root)
+  assert code != 0 and not (root / RESULTS).exists()
+  out = capsys.readouterr().out
+  assert 'None men' not in out
+  assert 'covers other men' in out and 'cps placebo' in out
