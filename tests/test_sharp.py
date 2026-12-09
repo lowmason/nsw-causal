@@ -642,6 +642,10 @@ def test_sharp_lambda_b_finds_the_lambda_where_the_sharp_upper_bound_reaches_yba
 
 def test_sharp_lambda_b_is_none_beyond_the_cap():
   assert sharp_lambda_b(OB, XB, YB, float(YB.max()) + 1.0, cap=4.0) is None
+  # A ybar_c that the sharp upper bound reaches at Lambda = 6: past a cap of 4, within 96.
+  ybar_c = sharp_point_bounds(OB, XB, YB, 6.0)[1]
+  assert sharp_lambda_b(OB, XB, YB, ybar_c, cap=4.0) is None
+  assert 6.0 <= sharp_lambda_b(OB, XB, YB, ybar_c) <= 6.0 + 1e-3
 
 
 def a2_inputs() -> tuple[np.ndarray, np.ndarray, np.ndarray, float, np.ndarray]:
@@ -678,6 +682,23 @@ def test_sharp_bound_test_uses_the_sharp_bounds(lam, alpha):
   assert (got.sd_minus, got.sd_plus) == pytest.approx((sd_minus, sd_plus), abs=1e-9)
   assert (got.t_minus, got.t_plus) == pytest.approx((t_minus, t_plus), abs=1e-8)
   assert got.reject == (min(t_plus, t_minus) < scipy.stats.norm.ppf(alpha / 2.0))
+
+
+@pytest.mark.parametrize('side', ['minus', 'plus'])
+def test_sharp_bound_test_uses_the_two_sided_critical_value(side):
+  # One t statistic at -1.8, between z(0.05) = -1.64 and z(0.025) = -1.96, and then at -2.0,
+  # past z(0.025). At alpha = 0.05 the test rejects only the second.
+  odds, basis_k, y_c, _, ybar_c_reps = a2_inputs()
+  lam = 1.25
+  nu_minus, nu_plus = sharp_point_bounds(odds, basis_k, y_c, lam)
+  per_rep = reference_rep_bounds(sreps, lam)
+  sd_minus = float(np.std(ybar_c_reps - per_rep[:, 1], ddof=1))
+  sd_plus = float(np.std(ybar_c_reps - per_rep[:, 0], ddof=1))
+  for t, reject in ((1.8, False), (2.0, True)):
+    ybar_c = nu_plus + t * sd_minus if side == 'minus' else nu_minus - t * sd_plus
+    got = sharp_bound_test(odds, basis_k, y_c, ybar_c, sreps, ybar_c_reps, lam)
+    assert min(got.t_minus, got.t_plus) == pytest.approx(-t, abs=1e-9)
+    assert got.reject == reject
 
 
 def test_sharp_bound_test_rejects_far_from_the_bounds():
