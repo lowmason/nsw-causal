@@ -8,17 +8,22 @@ import nsw_causal.arms as arms
 from nsw_causal.basis import phi
 from nsw_causal.nsw import SAMPLE_DTYPE
 from nsw_causal.odds_region import (
+  BIAS_COLUMNS,
   CANDIDATE_COLUMNS,
   CANDIDATE_RATIOS,
   FROZEN_CUT,
   FROZEN_RATIO,
+  MAX_FAILED,
   N_COMPARISON,
   N_NSW,
   PICK_MARKER,
   PickNotLoggedError,
   Q,
+  bias_rows,
+  bracket_row,
   candidate_summary,
   cut_for_ratio,
+  placebo_row,
   ratio_for_cut,
   require_logged_pick,
   same_as_frozen,
@@ -271,3 +276,164 @@ def test_candidate_summary_changed_counts_treated_and_control():
     _fit(()), _fit((0, N_TREATED)), _covariates(), 'cps', 'main', RATIO, TERMS
   )
   assert row['changed_nsw'] == 2
+
+
+# Task 5: the verdict and reading rows. Values in $1,000s.
+
+WITHHELD = 'withheld (G10)'
+READING_COLUMNS = (
+  'verdict_delta',
+  'correspondence',
+  'verdict_net',
+  'verdict_sign',
+  'effect_in_ci',
+  'std_diff',
+  'std_diff_agrees',
+)
+N_DRAWS = 2000
+
+
+def _spread(lo: float, hi: float, n_nan: int = 0) -> np.ndarray:
+  values = np.linspace(lo, hi, N_DRAWS)
+  values[:n_nan] = np.nan
+  return values
+
+
+def _draws(b_a2=None, b_a6=None, bench=None) -> pl.DataFrame:
+  return pl.DataFrame(
+    {
+      'rep': np.arange(N_DRAWS),
+      'bench': _spread(-0.4, 1.6) if bench is None else bench,
+      'att_A2': _spread(0.0, 2.0),
+      'b_A2': _spread(0.1, 0.9) if b_a2 is None else b_a2,
+      'att_A6': _spread(0.0, 2.0),
+      'b_A6': _spread(-4.0, 4.0) if b_a6 is None else b_a6,
+    }
+  )
+
+
+POINT = {'bench': -0.5, 'att_A2': 0.3, 'b_A2': 0.5, 'att_A6': 0.7, 'b_A6': 0.1}
+
+
+def _arm(frame: pl.DataFrame, arm: str) -> dict:
+  return frame.filter(pl.col('arm').eq(arm)).row(0, named=True)
+
+
+def test_bias_rows_frozen_and_second_readings():
+  rows = bias_rows(POINT, _draws(), None)
+  assert rows.get_column('arm').to_list() == ['A2', 'A6']
+  assert rows.columns == list(BIAS_COLUMNS)
+  a2 = _arm(rows, 'A2')
+  assert a2['verdict_delta'] == 'inconsistent, agrees within delta'
+  assert a2['correspondence'] == 'trivial difference'
+  assert a2['verdict_net'] == 'inconsistent, agrees within delta'  # margin DELTA_NET
+  # the sign-preserving margin is |bench| = 0.5: the 90% interval [0.14, 0.86] is not inside
+  assert a2['verdict_sign'] == 'inconsistent'
+  assert a2['att'] == POINT['att_A2'] and a2['b'] == POINT['b_A2']
+  assert a2['n_failed'] == 0 and a2['withheld'] is False
+  assert a2['lo90'] == pytest.approx(0.14, abs=1e-3) and a2['hi90'] == pytest.approx(0.86, abs=1e-3)
+  assert a2['lo95'] == pytest.approx(0.12, abs=1e-3) and a2['hi95'] == pytest.approx(0.88, abs=1e-3)
+  # bench 95% interval [-0.35, 1.55] holds att_A2 = 0.3
+  assert a2['effect_in_ci'] == 'yes'
+  sd = float(np.std(_spread(0.1, 0.9), ddof=1))
+  assert a2['std_diff'] == f'{0.5 / sd:.2f}'
+  assert a2['std_diff_agrees'] == 'no'  # 0.5 / 0.23 > 1.96
+
+
+def test_bias_rows_net_margin_differs_from_delta():
+  # 90% interval about [0.29, 1.91]: inside 3.4, not inside 1.35
+  rows = bias_rows(POINT | {'bench': 2.5}, _draws(b_a2=_spread(0.2, 2.0)), None)
+  a2 = _arm(rows, 'A2')
+  assert a2['verdict_delta'] == 'inconsistent, agrees within delta'
+  assert a2['verdict_net'] == 'inconsistent'
+  assert a2['verdict_sign'] == 'inconsistent, agrees within delta'  # margin 2.5
+
+
+def test_bias_rows_effect_outside_benchmark_interval_and_small_std_diff():
+  rows = bias_rows(POINT | {'att_A6': 1.6}, _draws(), None)
+  a6 = _arm(rows, 'A6')
+  assert a6['effect_in_ci'] == 'no'  # bench 95% interval ends at 1.55
+  assert a6['verdict_delta'] == 'inconclusive' and a6['correspondence'] == 'indeterminacy'
+  assert a6['std_diff_agrees'] == 'yes'
+
+
+def test_bias_rows_withheld_above_max_failed():
+  rows = bias_rows(POINT, _draws(b_a2=_spread(0.1, 0.9, n_nan=MAX_FAILED + 1)), (-1.0, -0.5))
+  a2, a6 = _arm(rows, 'A2'), _arm(rows, 'A6')
+  assert a2['n_failed'] == 21 and a2['withheld'] is True
+  assert all(a2[c] == WITHHELD for c in READING_COLUMNS)
+  assert a2['pretrend_gate'] is None
+  assert a6['withheld'] is False and a6['verdict_delta'] != WITHHELD
+
+
+def test_bias_rows_withheld_a6_withholds_its_gate():
+  rows = bias_rows(POINT, _draws(b_a6=_spread(-4.0, 4.0, n_nan=21)), (-1.0, -0.5))
+  a6 = _arm(rows, 'A6')
+  assert all(a6[c] == WITHHELD for c in (*READING_COLUMNS, 'pretrend_gate'))
+
+
+def test_bias_rows_at_max_failed_not_withheld():
+  rows = bias_rows(POINT, _draws(b_a2=_spread(0.1, 0.9, n_nan=MAX_FAILED)), None)
+  a2 = _arm(rows, 'A2')
+  assert MAX_FAILED == 20
+  assert a2['n_failed'] == 20 and a2['withheld'] is False
+  assert a2['verdict_delta'] == 'inconsistent, agrees within delta'
+
+
+def test_bias_rows_pretrend_gate_only_on_a6():
+  rows = bias_rows(POINT, _draws(), (-1.0, -0.5))
+  assert _arm(rows, 'A2')['pretrend_gate'] is None
+  assert _arm(rows, 'A6')['pretrend_gate'] == 'not supported by the pre-trend'
+  rows = bias_rows(POINT, _draws(), (-1.0, 0.5))
+  assert _arm(rows, 'A6')['pretrend_gate'] == 'pre-trend interval contains zero'
+  rows = bias_rows(POINT, _draws(), None)
+  assert _arm(rows, 'A6')['pretrend_gate'] == 'no pre-trend contrast'
+
+
+def test_bias_rows_one_arm():
+  rows = bias_rows(POINT, _draws(), None, arms=('A6',))
+  assert rows.get_column('arm').to_list() == ['A6']
+
+
+def test_bracket_row():
+  assert bracket_row({'bench': 1.0, 'att_A2': 0.5, 'att_A6': 1.5})
+  assert bracket_row({'bench': 1.0, 'att_A2': 1.5, 'att_A6': 0.5})
+  assert not bracket_row({'bench': 2.0, 'att_A2': 0.5, 'att_A6': 1.5})
+  assert not bracket_row({'bench': 0.2, 'att_A2': 0.5, 'att_A6': 1.5})
+
+
+def _placebo_draws(lo: float, hi: float, n_nan: int = 0) -> pl.DataFrame:
+  return pl.DataFrame({'rep': np.arange(N_DRAWS), 'delta_p': _spread(lo, hi, n_nan)})
+
+
+def test_placebo_row_difference_branch():
+  # 90% interval [-2.0, -0.5] after the tails are cut
+  row = placebo_row({'delta_p': -1.2}, _placebo_draws(-2.25 + 1 / 6, -0.25 - 1 / 6))
+  assert row['lo90'] == pytest.approx(-2.0, abs=1e-3) and row['hi90'] == pytest.approx(
+    -0.5, abs=1e-3
+  )
+  assert row['verdict'] == 'inconclusive'
+  assert row['second_reading'] == 'detected difference'
+  assert row['delta_p'] == -1.2 and row['n_failed'] == 0
+
+
+def test_placebo_row_pass():
+  row = placebo_row({'delta_p': 0.0}, _placebo_draws(-0.5, 0.5))
+  assert row['verdict'] == 'pass' and row['second_reading'] == 'pass'
+
+
+def test_placebo_row_withheld():
+  row = placebo_row({'delta_p': -1.2}, _placebo_draws(-2.25 + 1 / 6, -0.25 - 1 / 6, n_nan=21))
+  assert row['n_failed'] == 21
+  assert row['verdict'] == WITHHELD and row['second_reading'] == WITHHELD
+
+
+def test_placebo_row_at_max_failed_not_withheld():
+  row = placebo_row({'delta_p': -1.2}, _placebo_draws(-2.25 + 1 / 6, -0.25 - 1 / 6, n_nan=20))
+  assert row['verdict'] == 'inconclusive' and row['second_reading'] == 'detected difference'
+
+
+def test_bias_rows_sign_margin_is_the_size_of_a_negative_benchmark():
+  # |bench| = 1.0 holds the 90% interval [0.14, 0.86]; a signed margin of -1.0 would not
+  rows = bias_rows(POINT | {'bench': -1.0}, _draws(), None)
+  assert _arm(rows, 'A2')['verdict_sign'] == 'inconsistent, agrees within delta'

@@ -4,7 +4,8 @@ The frozen cut c is on the membership probability, which carries the sample-size
 n_comparison / n_nsw. A density-ratio cut r* removes the offset, so one r* means the same thing
 in CPS-SSA-1 and PSID-1. `candidate_summary` shows covariate-only quantities, so a reader of the
 table sees no outcome before the pick. `require_logged_pick` stops a run on a ratio that
-`DEVIATIONS.md` ("After G5") does not name.
+`DEVIATIONS.md` ("After G5") does not name. Task 5 adds the verdict and reading rows of the
+new regions: `bias_rows`, `bracket_row` and `placebo_row`, with G10 at `MAX_FAILED`.
 """
 
 import re
@@ -14,11 +15,13 @@ import numpy as np
 import polars as pl
 
 import nsw_causal.arms as arms
+from nsw_causal import readings
 from nsw_causal.basis import phi
 from nsw_causal.nsw import NSW_SAMPLES
-from nsw_causal.realdata import retained_frame
+from nsw_causal.realdata import retained_frame, summarize_boot
 from nsw_causal.simrun import ARM_FAILURES
 from nsw_causal.trim import MembershipFit, OverlapError, retained_region
+from nsw_causal.verdicts import DELTA, DELTA_P, bias_verdict, placebo_verdict
 
 N_NSW = 445  # treated 185 + control 260
 N_COMPARISON = {'cps': 15992, 'psid': 2490}
@@ -167,3 +170,127 @@ def same_as_frozen(new_keep: pl.DataFrame, frozen_keep: pl.DataFrame) -> bool:
     ).sort('sample', 'row')
 
   return canonical(new_keep).equals(canonical(frozen_keep))
+
+
+# Task 5: the verdict and reading rows of the R21 regions. Values in $1,000s.
+
+MAX_FAILED = 20  # G10 (plan 2): more failed replicates than this withholds a verdict
+WITHHELD = 'withheld (G10)'
+BIAS_COLUMNS: tuple[str, ...] = (
+  'arm',
+  'att',
+  'b',
+  'lo90',
+  'hi90',
+  'lo95',
+  'hi95',
+  'n_failed',
+  'withheld',
+  'verdict_delta',
+  'correspondence',
+  'verdict_net',
+  'verdict_sign',
+  'effect_in_ci',
+  'std_diff',
+  'std_diff_agrees',
+  'pretrend_gate',
+)
+_READING_COLUMNS = BIAS_COLUMNS[9:16]
+_BIAS_SCHEMA: dict[str, pl.DataType] = {
+  'arm': pl.String,
+  **dict.fromkeys(BIAS_COLUMNS[1:7], pl.Float64),
+  'n_failed': pl.Int64,
+  'withheld': pl.Boolean,
+  **dict.fromkeys((*_READING_COLUMNS, 'pretrend_gate'), pl.String),
+}
+
+
+def _join(verdict: tuple[str, ...]) -> str:
+  return ', '.join(verdict)
+
+
+def _yes_no(flag: bool) -> str:
+  return 'yes' if flag else 'no'
+
+
+def bias_rows(
+  point: dict[str, float],
+  draws: pl.DataFrame,
+  pretrend_ci90: tuple[float, float] | None,
+  arms: Sequence[str] = ('A2', 'A6'),
+) -> pl.DataFrame:
+  """One row per arm with exactly `BIAS_COLUMNS`: the frozen verdict at delta and its readings.
+
+  The bias intervals come from `summarize_boot` on `b_<arm>`, and R6's 95% interval from
+  `summarize_boot` on `bench`. The verdict and reading columns are text, verdict tuples joined
+  with ', '. With more than `MAX_FAILED` failed replicates of `b_<arm>`, each of them reads
+  `WITHHELD` (G10). `pretrend_gate` is filled for A6 only.
+  """
+  bench = summarize_boot(point, draws, ['bench']).row(0, named=True)
+  bench_ci95 = (bench['lo95'], bench['hi95'])
+  delta_sign = readings.sign_preserving_delta(point['bench'])
+  rows = []
+  for arm in arms:
+    column = f'b_{arm}'
+    bias = summarize_boot(point, draws, [column]).row(0, named=True)
+    failed = int(bias['n_failed'])
+    withheld = failed > MAX_FAILED
+    row = {
+      'arm': arm,
+      'att': point[f'att_{arm}'],
+      'b': point[column],
+      **{key: bias[key] for key in ('lo90', 'hi90', 'lo95', 'hi95')},
+      'n_failed': failed,
+      'withheld': withheld,
+      'pretrend_gate': None,
+    }
+    if withheld:
+      row |= dict.fromkeys(_READING_COLUMNS, WITHHELD)
+      if arm == 'A6':
+        row['pretrend_gate'] = WITHHELD
+      rows.append(row)
+      continue
+    ci95, ci90 = (bias['lo95'], bias['hi95']), (bias['lo90'], bias['hi90'])
+    verdict = bias_verdict(ci95, ci90, DELTA)
+    z, _ = readings.standardized_difference(point[column], draws.get_column(column).to_numpy())
+    row |= {
+      'verdict_delta': _join(verdict),
+      'correspondence': readings.correspondence(verdict),
+      'verdict_net': _join(bias_verdict(ci95, ci90, readings.DELTA_NET)),
+      'verdict_sign': _join(bias_verdict(ci95, ci90, delta_sign)),
+      'effect_in_ci': _yes_no(readings.effect_in_ci(row['att'], bench_ci95)),
+      'std_diff': f'{z:.2f}',
+      'std_diff_agrees': _yes_no(readings.std_diff_agrees(z)),
+    }
+    if arm == 'A6':
+      row['pretrend_gate'] = readings.pretrend_gate(pretrend_ci90)
+    rows.append(row)
+  return pl.DataFrame(rows, schema=_BIAS_SCHEMA)
+
+
+def bracket_row(point: dict[str, float]) -> bool:
+  """R10: whether the benchmark lies between the A2 and the A6 effect estimates."""
+  return readings.brackets(point['bench'], point['att_A2'], point['att_A6'])
+
+
+def placebo_row(point: dict[str, float], draws: pl.DataFrame) -> dict:
+  """The placebo on its own region: the frozen label (freeze section 4) and R7's second reading.
+
+  Keys `delta_p, lo90, hi90, n_failed, verdict, second_reading`. With more than `MAX_FAILED`
+  failed replicates of `delta_p`, the two labels read `WITHHELD` (G10; plan 7, D2).
+  """
+  summary = summarize_boot(point, draws, ['delta_p']).row(0, named=True)
+  failed = int(summary['n_failed'])
+  out = {
+    'delta_p': point['delta_p'],
+    'lo90': summary['lo90'],
+    'hi90': summary['hi90'],
+    'n_failed': failed,
+  }
+  if failed > MAX_FAILED:
+    return out | {'verdict': WITHHELD, 'second_reading': WITHHELD}
+  ci90 = (summary['lo90'], summary['hi90'])
+  return out | {
+    'verdict': placebo_verdict(ci90, DELTA_P),
+    'second_reading': readings.placebo_second_reading(ci90, DELTA_P),
+  }
