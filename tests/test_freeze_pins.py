@@ -5,8 +5,10 @@ imported from a freeze-derived constant, so a change to the code that disagrees 
 fails here instead of passing against itself. No data file is read and no outcome is loaded.
 """
 
+import hashlib
 import inspect
 from dataclasses import asdict, fields
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -164,3 +166,24 @@ def test_predictive_check_seed_is_keyword_only():
   with pytest.raises(TypeError, match='positional'):
     predictive_check(fit, phi_near, y_near, 20261212)
   assert predictive_check(fit, phi_near, y_near, seed=20261212)['seed'] == 20261212
+
+
+FROZEN_PROCESSED = {
+  # Plan 7 Global Constraints R1: the eight files that exist at the plan's commit.
+  'near_treated_cps.parquet': '6ca7ea4c22fcddd3c0ed93a3fa50eed499c2d316c9350fab2f82d666d6cdac12',
+  'near_treated_psid.parquet': '9f6b685702b45204a6cde75b09262d22d1ed3dfc15f5a12f5faf5a588b73b42b',
+  'region_cps.parquet': 'ced6a3e2c43056d3b569d567256eece9fcbdec451c226f54aa399c027d8541a8',
+  'region_dw_no74_cps.parquet': 'f1b9b9b23101a4cf098ec48ca6d115e6f54d9d8f2ce7e014f9a48cf6bec38e58',
+  'region_lalonde_cps.parquet': '1db7de9ecd52c8963a84cfd1e00b87a83c2e4b77f30ed60348f1a8f53f095911',
+  'region_placebo_cps.parquet': '481b4b574d786c77e30b35e164ee7a34abc208db02e7df64af1ddeb96044f2d1',
+  'region_placebo_psid.parquet': 'dc2b6cc92aa8f7991317b02c4d8f9ca53ae33bfe60449d8a2fe1802de80270d2',
+  'region_psid.parquet': 'cfb70c1b6f93af014ce5698d50413c26ffc8c69beda360761eeef00f58f086be',
+}
+
+
+def test_frozen_processed_digests_unchanged():
+  folder = Path(__file__).resolve().parents[1] / 'data' / 'processed' / 'nsw'
+  actual = {
+    name: hashlib.sha256((folder / name).read_bytes()).hexdigest() for name in FROZEN_PROCESSED
+  }
+  assert actual == FROZEN_PROCESSED

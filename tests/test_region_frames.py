@@ -70,7 +70,17 @@ def test_a_wrong_digest_stops():
 
 
 def test_region_names_and_files():
-  assert list(REGIONS) == ['R', 'R_psid', 'R_L', 'R_N', 'R_P']
+  assert list(REGIONS) == [
+    'R',
+    'R_psid',
+    'R_L',
+    'R_N',
+    'R_P',
+    'R_O',
+    'R_O_psid',
+    'R_O_P',
+    'R_O_P_psid',
+  ]
   assert {n: s.name for n, s in REGIONS.items()} == {n: n for n in REGIONS}
   assert {n: s.region_file for n, s in REGIONS.items()} == {
     'R': 'region_cps.parquet',
@@ -78,6 +88,10 @@ def test_region_names_and_files():
     'R_L': 'region_lalonde_cps.parquet',
     'R_N': 'region_dw_no74_cps.parquet',
     'R_P': 'region_placebo_cps.parquet',
+    'R_O': 'region_odds_cps.parquet',
+    'R_O_psid': 'region_odds_psid.parquet',
+    'R_O_P': 'region_odds_placebo_cps.parquet',
+    'R_O_P_psid': 'region_odds_placebo_psid.parquet',
   }
   assert {n: s.stored_boot for n, s in REGIONS.items()} == {
     'R': 'boot_r_cps_step6.parquet',
@@ -85,6 +99,10 @@ def test_region_names_and_files():
     'R_L': 'boot_r_lalonde.parquet',
     'R_N': 'boot_r_dw_no74.parquet',
     'R_P': 'placebo_boot.parquet',
+    'R_O': 'boot_odds_R_O.parquet',
+    'R_O_psid': 'boot_odds_R_O_psid.parquet',
+    'R_O_P': 'boot_odds_R_O_P.parquet',
+    'R_O_P_psid': 'boot_odds_R_O_P_psid.parquet',
   }
   assert {n: (s.nsw_source, s.comparison) for n, s in REGIONS.items()} == {
     'R': ('dw', 'cps'),
@@ -92,7 +110,15 @@ def test_region_names_and_files():
     'R_L': ('lalonde', 'cps'),
     'R_N': ('dw', 'cps'),
     'R_P': ('dw', 'cps'),
+    'R_O': ('dw', 'cps'),
+    'R_O_psid': ('dw', 'psid'),
+    'R_O_P': ('dw', 'cps'),
+    'R_O_P_psid': ('dw', 'psid'),
   }
+
+
+# Task 5 writes the stored bootstraps of the four R21 regions.
+R21_REGIONS = ('R_O', 'R_O_psid', 'R_O_P', 'R_O_P_psid')
 
 
 @pytest.mark.parametrize('name', list(REGIONS))
@@ -100,7 +126,8 @@ def test_pinned_digest_is_the_file_and_the_record(name):
   spec = REGIONS[name]
   actual = hashlib.sha256((PROCESSED / spec.region_file).read_bytes()).hexdigest()
   assert spec.region_sha256 == actual
-  assert (RESULTS / spec.stored_boot).is_file()
+  if name not in R21_REGIONS:
+    assert (RESULTS / spec.stored_boot).is_file()
   if spec.region_file in REGION_DIGESTS:
     assert spec.region_sha256 == REGION_DIGESTS[spec.region_file]
 
@@ -109,7 +136,7 @@ def test_terms_follow_the_region():
   from nsw_causal.design import CONFIG
   from nsw_causal.sampledef import NO74_PHI, NO74_PHI_D
 
-  for name in ('R', 'R_psid', 'R_P'):
+  for name in ('R', 'R_psid', 'R_P', *R21_REGIONS):
     assert REGIONS[name].phi_terms == CONFIG.phi_terms
     assert REGIONS[name].phi_d_terms == CONFIG.phi_d_terms
   for name in ('R_L', 'R_N'):
@@ -124,9 +151,20 @@ def test_frame_order_columns_and_groups(name):
   assert frame.get_column('group').dtype == pl.Enum(['treated', 'control', 'comparison'])
   has74 = {'re74', 'u74'} <= set(frame.columns)
   assert has74 is (name not in ('R_L', 'R_N'))
-  comparison = {'psid'} if name == 'R_psid' else {'cps'}
+  comparison = {REGIONS[name].comparison}
   groups = frame.select(pl.col('sample').cast(pl.String), pl.col('group').cast(pl.String))
   assert set(groups.filter(pl.col('group').eq('comparison')).get_column('sample')) == comparison
+
+
+def test_odds_region_frames_match_sizes():
+  # Plan 7, Task 4: the four R21 regions, rebuilt with no outcome, hold the built men.
+  for name in R21_REGIONS:
+    spec = REGIONS[name]
+    frame = covariate_frame(spec)
+    sizes = {k: v.size for k, v in bootstrap_groups(frame).items()}
+    assert sizes == spec.sizes
+    assert 're78' not in frame.columns
+    assert spec.nsw_source == 'dw'
 
 
 def test_lalonde_frame_uses_the_lalonde_men():

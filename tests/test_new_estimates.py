@@ -20,7 +20,11 @@ from nsw_causal.basis import phi
 from nsw_causal.bootstrap import stratified_bootstrap
 from nsw_causal.design import CONFIG
 from nsw_causal.realdata import arm_stat, summarize_boot
-from nsw_causal.region_frames import REGIONS
+from nsw_causal.region_frames import REGIONS as ALL_REGIONS
+
+# This script's regions are the five of plan 5. The R21 regions (plan 7) have their own outcome
+# script and stored bootstraps (Task 5), so they stay out of these loops.
+REGIONS = {n: s for n, s in ALL_REGIONS.items() if n in ('R', 'R_psid', 'R_L', 'R_N', 'R_P')}
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'scripts' / 'nsw_new_estimates.py'
 STORED = ('bench', 'ybar_c', 'cm_A2', 'att_A2', 'b_A2', 'cm_A6', 'att_A6', 'b_A6')

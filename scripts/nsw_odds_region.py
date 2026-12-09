@@ -36,8 +36,10 @@ from nsw_causal.odds_region import (
   N_COMPARISON,
   N_NSW,
   Q,
+  _changed_nsw,
   candidate_summary,
   cut_for_ratio,
+  require_logged_pick,
   same_as_frozen,
 )
 from nsw_causal.realdata import load_region
@@ -64,6 +66,17 @@ PICKED_RATIO = CANDIDATE_RATIOS[2]
 PROCESSED = Path('data/processed/nsw')
 OUTPUT = Path('reports/nsw/results/odds_region_candidates.md')
 COMMAND = 'uv run python scripts/nsw_odds_region.py candidates'
+BUILD_OUTPUT = Path('reports/nsw/results/odds_region_build.md')
+BUILD_COMMAND = 'uv run python scripts/nsw_odds_region.py build'
+DEVIATIONS = 'reports/nsw/DEVIATIONS.md'
+
+# The four new regions: (sample, kind) -> (region name, file). Plan 7, Task 4.
+BUILT_FILES: dict[tuple[str, str], tuple[str, str]] = {
+  ('cps', 'main'): ('R_O', 'region_odds_cps.parquet'),
+  ('psid', 'main'): ('R_O,psid', 'region_odds_psid.parquet'),
+  ('cps', 'placebo'): ('R_O,P', 'region_odds_placebo_cps.parquet'),
+  ('psid', 'placebo'): ('R_O,P,psid', 'region_odds_placebo_psid.parquet'),
+}
 
 # The four frozen regions and their pinned SHA-256 digests (freeze section 5.4; plan 7).
 FROZEN_FILES: dict[tuple[str, str], tuple[str, str]] = {
@@ -296,6 +309,142 @@ def render(fits: Fits, checks: list[dict], table: pl.DataFrame, command: str, ro
   return '\n'.join(lines)
 
 
+def committed_deviations(root: Path = nsw.REPO_ROOT) -> str:
+  """`DEVIATIONS.md` as committed at HEAD, never the working copy."""
+  text = _git_raw(root, 'show', f'HEAD:{DEVIATIONS}')
+  if text is None:
+    raise RuntimeError(f'cannot read the committed {DEVIATIONS} (git show HEAD:{DEVIATIONS})')
+  return text
+
+
+def _git_raw(root: Path, *args: str) -> str | None:
+  try:
+    done = subprocess.run(['git', '-C', str(root), *args], capture_output=True, text=True)
+  except OSError:
+    return None
+  return done.stdout if done.returncode == 0 else None
+
+
+def write_region(region: Region, path: Path) -> str:
+  """Write `region.keep` sorted by `sample, row` to a new `path` and return its SHA-256.
+
+  Raises `FileExistsError` when `path` exists, and leaves it unchanged.
+  """
+  if path.exists():
+    raise FileExistsError(f'{path} exists: a region file is never overwritten')
+  path.parent.mkdir(parents=True, exist_ok=True)
+  region.keep.sort('sample', 'row').write_parquet(path)
+  return _sha256(path)
+
+
+def _counts(keep: pl.DataFrame) -> pl.DataFrame:
+  return (
+    keep.select(pl.col('sample').cast(pl.String), 'kept', 'reason')
+    .group_by('sample', 'kept', 'reason')
+    .len()
+    .rename({'len': 'n'})
+    .sort('sample', 'kept', 'reason')
+  )
+
+
+def build_regions(fits: Fits, cuts: dict[str, float], root: Path) -> list[dict]:
+  """Build and compare the four regions in memory. Nothing is written."""
+  built = []
+  for (sample, kind), (fit, refit, doubled) in sorted(fits.items()):
+    c = cuts[sample]
+    region = retained_region(fit, c, Q)
+    frozen_name, frozen_digest = FROZEN_FILES[(sample, kind)]
+    frozen = load_region(root / PROCESSED / frozen_name, frozen_digest)
+    name, file = BUILT_FILES[(sample, kind)]
+    built.append(
+      {
+        'sample': sample,
+        'kind': kind,
+        'name': name,
+        'file': file,
+        'c': c,
+        'region': region,
+        'doubled': doubled,
+        'changed_nsw': _changed_nsw(region.keep, retained_region(refit, c, Q).keep),
+        'frozen_file': frozen_name,
+        'same_as_frozen': same_as_frozen(region.keep, frozen),
+        'counts': _counts(region.keep),
+      }
+    )
+  return built
+
+
+def render_build(built: list[dict], command: str, root: Path) -> str:
+  sha = _git(root, 'rev-parse', 'HEAD') or 'unknown'
+  summary = pl.DataFrame(
+    [
+      {
+        'sample': b['sample'],
+        'kind': b['kind'],
+        'region': b['name'],
+        'c': b['c'],
+        'doubled': b['doubled'],
+        'changed_nsw': b['changed_nsw'],
+        'file': b['file'],
+        'sha256': b['digest'],
+        'frozen_file': b['frozen_file'],
+        'same_as_frozen': b['same_as_frozen'],
+      }
+      for b in built
+    ]
+  )
+  counts = pl.concat(
+    [b['counts'].select(pl.lit(b['name']).alias('region'), pl.all()) for b in built]
+  )
+  lines = [
+    '# R21 regions built at the picked cut (no outcome)',
+    '',
+    f'- Branch commit: {sha}',
+    f'- Command: `{command}`',
+    f'- Library: bartz {version("bartz")}, `mc_gbart(type="pbart")`',
+    f'- Pick: density ratio {PICKED_RATIO:.5g}, logged in `{DEVIATIONS}` (After G5)',
+    f'- Seeds: {SEEDS[0]} (defines the region), {SEEDS[1]} (stability refit)',
+    f'- Settings: ndpost {NDPOST}, nskip {NSKIP}, chains {CHAINS}, q = {Q}; '
+    f'stability rule: more than {MAX_CHANGED} NSW men changing status doubles both once.',
+    '- Labels: c is *closed form*. The counts, `changed_nsw` and `same_as_frozen` are '
+    '*estimate*. Every number here is *exploratory*.',
+    '',
+    '## The four regions',
+    '',
+    '`changed_nsw` is the number of NSW men whose status differs between the two seeds at the '
+    'picked cut. `doubled` says whether the stability rule doubled ndpost and nskip. '
+    '`same_as_frozen` compares sample, row, kept and reason with the frozen region of the '
+    'same sample and kind.',
+    '',
+    *_markdown_table(summary),
+    '',
+    '## Counts by sample and reason',
+    '',
+    *_markdown_table(counts),
+    '',
+  ]
+  return '\n'.join(lines)
+
+
+def run_build(args: argparse.Namespace, fit: Callable[..., Fits], root: Path) -> int:
+  require_logged_pick(committed_deviations(root), PICKED_RATIO)
+  targets = {key: root / PROCESSED / file for key, (_name, file) in BUILT_FILES.items()}
+  for path in targets.values():
+    if path.exists():
+      raise FileExistsError(f'{path} exists: a region file is never overwritten')
+  cuts = picked_cuts()
+  fits = fit(cuts)
+  built = build_regions(fits, cuts, root)
+  for b in built:
+    b['digest'] = write_region(b['region'], targets[(b['sample'], b['kind'])])
+    print(f'{b["name"]}: c {b["c"]:.6g}, {b["file"]} {b["digest"]}, doubled {b["doubled"]}')
+  out = root / BUILD_OUTPUT
+  out.parent.mkdir(parents=True, exist_ok=True)
+  out.write_text(render_build(built, BUILD_COMMAND, root))
+  print(f'wrote {BUILD_OUTPUT}')
+  return 0
+
+
 def run_candidates(args: argparse.Namespace, fit: Callable[..., Fits], root: Path) -> int:
   ratios = sorted({*CANDIDATE_RATIOS, *args.extra_ratio})
   fits = fit(FROZEN_CUT)
@@ -329,8 +478,9 @@ def main(argv: list[str], fit: Callable[..., Fits] = fit_all, root: Path = nsw.R
   modes = parser.add_subparsers(dest='mode', required=True)
   candidates = modes.add_parser('candidates', help='covariate-only candidate table')
   candidates.add_argument('--extra-ratio', type=float, action='append', default=[])
+  modes.add_parser('build', help='build the four R21 region files at the picked cut')
   args = parser.parse_args(argv)
-  handlers = {'candidates': run_candidates}
+  handlers = {'candidates': run_candidates, 'build': run_build}
   return handlers[args.mode](args, fit, root)
 
 

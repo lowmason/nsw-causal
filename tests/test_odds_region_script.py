@@ -19,10 +19,11 @@ from nsw_causal.odds_region import (
   CANDIDATE_COLUMNS,
   CANDIDATE_RATIOS,
   FROZEN_CUT,
+  PickNotLoggedError,
   Q,
   candidate_summary,
 )
-from nsw_causal.trim import MembershipFit, retained_region
+from nsw_causal.trim import MembershipFit, Region, retained_region
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'scripts' / 'nsw_odds_region.py'
 RESULTS = Path('reports/nsw/results/odds_region_candidates.md')
@@ -392,3 +393,153 @@ def test_frozen_file_with_other_men_fails_with_a_clear_message(root, monkeypatch
   out = capsys.readouterr().out
   assert 'None men' not in out
   assert 'covers other men' in out and 'cps placebo' in out
+
+
+# ---- mode `build` (Task 4) ----
+
+BUILD_RESULTS = Path('reports/nsw/results/odds_region_build.md')
+BUILT = {
+  ('cps', 'main'): 'region_odds_cps.parquet',
+  ('psid', 'main'): 'region_odds_psid.parquet',
+  ('cps', 'placebo'): 'region_odds_placebo_cps.parquet',
+  ('psid', 'placebo'): 'region_odds_placebo_psid.parquet',
+}
+PICK_ROW = f'| 2026-12-09 | R21 cut: density ratio {script.PICKED_RATIO:.5g}, picked | x |\n'
+
+
+def _logged(monkeypatch, text=PICK_ROW):
+  monkeypatch.setattr(script, 'committed_deviations', lambda root: '## After G5\n\n' + text)
+
+
+def _small_region() -> Region:
+  keep = pl.DataFrame(
+    {
+      'sample': pl.Series(['treated', 'treated', 'cps'], dtype=SAMPLE_DTYPE),
+      'row': pl.Series([1, 0, 0], dtype=pl.UInt32),
+      'kept': [True, False, True],
+      'reason': ['retained', 'nsw: membership share at or above c reaches q', 'retained'],
+    }
+  )
+  return Region(keep, 0.7, Q, 1)
+
+
+def test_write_region_refuses_existing_path(tmp_path):
+  path = tmp_path / 'region.parquet'
+  path.write_bytes(b'frozen bytes')
+  with pytest.raises(FileExistsError):
+    script.write_region(_small_region(), path)
+  assert path.read_bytes() == b'frozen bytes'
+
+
+def test_write_region_sorts_and_returns_the_digest(tmp_path):
+  path = tmp_path / 'region.parquet'
+  digest = script.write_region(_small_region(), path)
+  assert digest == hashlib.sha256(path.read_bytes()).hexdigest()
+  written = pl.read_parquet(path)
+  assert written.columns == ['sample', 'row', 'kept', 'reason']
+  assert written.select('sample', 'row').equals(
+    written.select('sample', 'row').sort('sample', 'row')
+  )
+  assert written.height == 3
+
+
+def test_build_refuses_without_committed_pick(root, monkeypatch):
+  _logged(monkeypatch, '| 2026-12-09 | R21 cut: density ratio 43.64, picked | x |\n')
+
+  def fit(cuts):
+    raise AssertionError('no fit may run before the pick is committed')
+
+  with pytest.raises(PickNotLoggedError):
+    script.main(['build'], fit=fit, root=root)
+  assert not any((root / PROCESSED / name).exists() for name in BUILT.values())
+  assert not (root / BUILD_RESULTS).exists()
+
+
+def test_build_reads_the_committed_file_not_the_working_copy(root):
+  # The fixture repo commits no DEVIATIONS.md, so the committed pick is absent.
+  (root / 'reports/nsw/DEVIATIONS.md').write_text('## After G5\n\n' + PICK_ROW)
+  with pytest.raises(Exception, match='DEVIATIONS'):
+    script.committed_deviations(root)
+
+
+def test_build_writes_four_regions_and_a_results_file(root, monkeypatch):
+  _logged(monkeypatch)
+  fits = _stub_fits()
+  _write_frozen(root, monkeypatch, fits)
+  seen = {}
+
+  def fit(cuts):
+    seen.update(cuts)
+    return fits
+
+  code = script.main(['build'], fit=fit, root=root)
+
+  assert code == 0
+  assert seen == script.picked_cuts()
+  for (sample, kind), name in BUILT.items():
+    written = pl.read_parquet(root / PROCESSED / name)
+    expected = retained_region(fits[(sample, kind)][0], script.picked_cuts()[sample], Q).keep
+    assert written.equals(expected.sort('sample', 'row'))
+  text = (root / BUILD_RESULTS).read_text()
+  for word in ('re78', 'bias', 'att'):
+    assert word not in text
+  for name in BUILT.values():
+    assert hashlib.sha256((root / PROCESSED / name).read_bytes()).hexdigest() in text
+  for label in ('exploratory', 'same_as_frozen', 'changed_nsw', 'doubled', 'Branch commit'):
+    assert label in text
+  assert f'{script.picked_cuts()["cps"]:.6g}' in text
+
+
+def test_build_reports_same_as_frozen_as_it_is(root, monkeypatch):
+  # Frozen files built at the picked cut equal the new regions; at the frozen cut they differ.
+  _logged(monkeypatch)
+  fits = _stub_fits()
+  _write_frozen(root, monkeypatch, fits, flip=('cps', 'main'))
+  script.main(['build'], fit=lambda cuts: fits, root=root)
+  text = (root / BUILD_RESULTS).read_text()
+  rows = [ln for ln in text.splitlines() if ln.startswith('| cps | main')]
+  assert rows and 'False' in rows[0]
+  rows = [ln for ln in text.splitlines() if ln.startswith('| psid | placebo')]
+  assert rows and 'True' in rows[0]
+
+
+def test_build_flags_a_doubled_stability_rule(root, monkeypatch):
+  _logged(monkeypatch)
+  fits = {
+    key: (fit, refit, key == ('psid', 'main')) for key, (fit, refit, _d) in _stub_fits().items()
+  }
+  _write_frozen(root, monkeypatch, fits)
+  script.main(['build'], fit=lambda cuts: fits, root=root)
+  lines = (root / BUILD_RESULTS).read_text().splitlines()
+  header = next(ln for ln in lines if ln.startswith('| sample | kind | region'))
+  col = [c.strip() for c in header.strip('|').split('|')].index('doubled')
+  doubled = {}
+  for ln in lines:
+    cells = [c.strip() for c in ln.strip('|').split('|')]
+    if (
+      ln.startswith('| ')
+      and len(cells) == len(header.strip('|').split('|'))
+      and cells[0]
+      in (
+        'cps',
+        'psid',
+      )
+    ):
+      doubled[(cells[0], cells[1])] = cells[col]
+  assert doubled[('psid', 'main')] == 'true' or doubled[('psid', 'main')] == 'True'
+  assert {v for k, v in doubled.items() if k != ('psid', 'main')} <= {'false', 'False'}
+
+
+def test_build_refuses_an_existing_region_before_fitting(root, monkeypatch):
+  _logged(monkeypatch)
+  (root / PROCESSED).mkdir(parents=True, exist_ok=True)
+  existing = root / PROCESSED / BUILT[('psid', 'placebo')]
+  existing.write_bytes(b'already here')
+
+  def fit(cuts):
+    raise AssertionError('no fit may run when a target exists')
+
+  with pytest.raises(FileExistsError):
+    script.main(['build'], fit=fit, root=root)
+  assert existing.read_bytes() == b'already here'
+  assert not (root / PROCESSED / BUILT[('cps', 'main')]).exists()
