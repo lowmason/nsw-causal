@@ -426,6 +426,17 @@ STATUS_15 = (
   '(HiGHS Status 15: model_status is Unknown; primal_status is Feasible)',
 )
 ITERATION_LIMIT = (1, 'Iteration limit reached. (HiGHS Status 14: model_status is Iteration limit)')
+# Neither LP can be infeasible or unbounded, so these stand for numerical trouble (scipy 1.18.1).
+INFEASIBLE = (
+  2,
+  'The problem is infeasible. '
+  '(HiGHS Status 8: model_status is Infeasible; primal_status is Infeasible)',
+)
+UNBOUNDED = (
+  3,
+  'The problem is unbounded. '
+  '(HiGHS Status 10: model_status is Unbounded; primal_status is Feasible)',
+)
 
 
 def scripted_linprog(fail: set[int], calls: list, failure: tuple[int, str] = STATUS_15):
@@ -466,7 +477,11 @@ def qr_case() -> tuple[np.ndarray, np.ndarray, np.ndarray]:
   return xx, 1.0 + 2.0 * xx[:, 1] + rng.standard_t(3, size=n), rng.integers(1, 5, n).astype(float)
 
 
-@pytest.mark.parametrize('failure', [STATUS_15, ITERATION_LIMIT], ids=['status 15', 'iterations'])
+@pytest.mark.parametrize(
+  'failure',
+  [STATUS_15, ITERATION_LIMIT, INFEASIBLE, UNBOUNDED],
+  ids=['status 15', 'iterations', 'infeasible', 'unbounded'],
+)
 def test_linear_quantile_retries_a_solve_that_is_not_optimal_with_presolve_on(monkeypatch, failure):
   calls: list = []
   monkeypatch.setattr(sharp, 'linprog', scripted_linprog({0}, calls, failure))
@@ -478,7 +493,11 @@ def test_linear_quantile_retries_a_solve_that_is_not_optimal_with_presolve_on(mo
   np.testing.assert_allclose(beta, qr_by_subsets(xx, yy, 0.3, c), rtol=0, atol=1e-9)
 
 
-@pytest.mark.parametrize('failure', [STATUS_15, ITERATION_LIMIT], ids=['status 15', 'iterations'])
+@pytest.mark.parametrize(
+  'failure',
+  [STATUS_15, ITERATION_LIMIT, INFEASIBLE, UNBOUNDED],
+  ids=['status 15', 'iterations', 'infeasible', 'unbounded'],
+)
 def test_sharp_bounds_retry_a_solve_that_is_not_optimal_with_presolve_on(monkeypatch, failure):
   odds, yy, q_minus, q_plus = small_case(1)
   calls: list = []
