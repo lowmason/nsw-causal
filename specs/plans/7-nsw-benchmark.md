@@ -34,7 +34,7 @@
 1. **An outcome-dependent column in the candidate table.** A person reading the table before the pick sees no quantity that depends on RE78, the placebo or the pre-trend. Pinned in Task 1 (`test_candidate_summary_columns_are_covariate_only`).
 2. **A run before the pick is committed.** Running the outcome script with an uncommitted or missing R21 row writes no `ACCESS_LOG.md` line and stops. Pinned in Task 1 (`test_require_logged_pick_*`) and Task 5 (`test_run_refuses_without_committed_pick`).
 3. **A frozen region file overwritten.** The build mode refuses to write to any existing path. The eight digests stay. Pinned in Task 4 (`test_write_region_refuses_existing_path`, `test_frozen_processed_digests_unchanged`).
-4. **No overlap at an extreme candidate.** A candidate whose cut empties a group shows "no overlap" in its row, and the table is still written. Pinned in Task 1 (`test_candidate_summary_no_overlap`).
+4. **No overlap, or a failed A2 fit, at an extreme candidate.** A candidate whose cut empties a group shows "no overlap" in its row, one whose A2 fit fails shows "A2 fit failed", and the table is still written. Pinned in Task 1 (`test_candidate_summary_no_overlap`, `test_candidate_summary_a2_fit_failed`).
 5. **A pick equal to a frozen ratio.** At r\* = 323.43 the CPS region equals frozen R, and the results file says so, and its A2 bias equals the frozen one. Pinned in Task 1 (`test_same_as_frozen`) and Task 7 Step 3 (the frozen-match line).
 
 ## Decisions
@@ -59,7 +59,7 @@
   - `FROZEN_CUT = {'cps': 0.9, 'psid': 0.8}`, `FROZEN_RATIO = {s: ratio_for_cut(FROZEN_CUT[s], N_NSW, N_COMPARISON[s])}`
   - `CANDIDATE_RATIOS: tuple[float, ...]`: 5 points, geometric between `FROZEN_RATIO['psid']` and `FROZEN_RATIO['cps']`, both ends included (22.38, 43.64, 85.08, 165.89, 323.43)
   - `CANDIDATE_COLUMNS: tuple[str, ...]` = `('ratio', 'sample', 'kind', 'c', 'treated', 'control', 'comparison', 'nsw_dropped', 'changed_nsw', 'kish_ess', 'max_weight_share', 'overlap')`
-  - `candidate_summary(fit: MembershipFit, refit: MembershipFit, covariates: pl.DataFrame, sample: str, kind: str, ratio: float, terms: Sequence[str]) -> dict`: one row with exactly `CANDIDATE_COLUMNS`. `kind` is `'main'` or `'placebo'`. `kish_ess` and `max_weight_share` are of the A2 weights fitted on `phi(terms)` among the retained treated and comparison men (outcome argument zeros). `overlap` is `'yes'` or `'no overlap'`; on `OverlapError` the count and weight columns are null.
+  - `candidate_summary(fit: MembershipFit, refit: MembershipFit, covariates: pl.DataFrame, sample: str, kind: str, ratio: float, terms: Sequence[str]) -> dict`: one row with exactly `CANDIDATE_COLUMNS`. `kind` is `'main'` or `'placebo'`. `kish_ess` and `max_weight_share` are of the A2 weights fitted on `phi(terms)` among the retained treated and comparison men (outcome argument zeros). `overlap` is `'yes'`, `'no overlap'` (on `OverlapError`: count and weight columns null) or `'A2 fit failed'` (on one of `simrun.ARM_FAILURES` from the A2 fit: counts filled, weight columns null).
   - `PICK_MARKER = 'R21 cut: density ratio {ratio:.5g}'`
   - `require_logged_pick(deviations_text: str, ratio: float) -> None`: raises `PickNotLoggedError(ValueError)` unless a table row under the `## After G5` heading contains `PICK_MARKER.format(ratio=ratio)`.
   - `same_as_frozen(new_keep: pl.DataFrame, frozen_keep: pl.DataFrame) -> bool`: equal `sample, row, kept, reason` after sorting by `sample, row`.
@@ -94,6 +94,10 @@ def test_candidate_summary_rejects_outcome_column():
 def test_candidate_summary_no_overlap():
   # draws all 1.0 for NSW men -> every NSW man dropped -> row['overlap'] == 'no overlap',
   # row['kish_ess'] is None, no exception
+
+def test_candidate_summary_a2_fit_failed(monkeypatch):
+  # arms.a2_odds monkeypatched to raise LogisticConvergenceError -> row['overlap'] == 'A2 fit failed',
+  # counts filled, row['kish_ess'] is None
 
 def test_require_logged_pick_accepts_row_under_after_g5(): ...
 def test_require_logged_pick_rejects_missing_row(): ...       # PickNotLoggedError
@@ -133,9 +137,11 @@ git commit -m "feat(odds_region): cut algebra, candidate summary and pick gate f
 
 **Interfaces:**
 - Consumes: Task 1; `trim.fit_membership_bart`, `trim.retained_region`, `trim.region_stability`; `realdata.load_region`, `realdata.REGION_DIGESTS`; `region_frames.REGIONS` (frozen digests of `region_psid` and, below, `region_placebo_psid` dc2b6cc92aa8f7991317b02c4d8f9ca53ae33bfe60449d8a2fe1802de80270d2); `nsw.load_covariates`.
-- Produces: `main(argv: list[str], fit: Callable[..., dict] = fit_all, root: Path = nsw.REPO_ROOT) -> int` with modes `candidates [--extra-ratio R ...]` and `build` (Task 4); `fit_all(samples=('cps','psid'), kinds=('main','placebo')) -> dict[tuple[str, str], tuple[MembershipFit, MembershipFit]]` (seed 20261207 fit, seed 20261208 refit, after the stability rule); `reproduction_checks(fits) -> list[dict]`; `candidate_table(fits, ratios) -> pl.DataFrame` with `CANDIDATE_COLUMNS`, one row per ratio × sample × kind (20 rows on `CANDIDATE_RATIOS`), sorted by `ratio, sample, kind`.
+- Produces: `main(argv: list[str], fit: Callable[..., dict] = fit_all, root: Path = nsw.REPO_ROOT) -> int` with modes `candidates [--extra-ratio R ...]` and `build` (Task 4); `fit_all(cuts: dict[str, float], samples=('cps','psid'), kinds=('main','placebo')) -> dict[tuple[str, str], tuple[MembershipFit, MembershipFit, bool]]` (seed 20261207 fit, seed 20261208 refit, and whether the stability rule doubled, with the rule applied at `cuts[sample]`); `stability_doubles(fit, refit, c) -> bool` (more than 5 NSW men change status at cut c); `reproduction_checks(fits) -> list[dict]`; `candidate_table(fits, ratios) -> pl.DataFrame` with `CANDIDATE_COLUMNS`, one row per ratio × sample × kind (20 rows on `CANDIDATE_RATIOS`), sorted by `ratio, sample, kind`.
 
 - [ ] **Step 1: Write the failing test**
+
+`test_stability_doubles` on hand-made fits: 5 NSW men changing status → `False`; 6 → `True`; comparison men changing status never count. `test_fit_all_refits_once_when_doubled` (stub fitter): a doubled call uses ndpost 4000 and nskip 4000, and there is no second doubling.
 
 `test_candidates_mode_writes_no_region_and_no_log` runs `main(['candidates'], fit=<stub returning hand-made fits>)` on a temp copy of the repo layout: `reports/nsw/ACCESS_LOG.md` bytes unchanged, no new file under `data/processed/nsw/`, and the results file's table header equals `CANDIDATE_COLUMNS`.
 
@@ -146,7 +152,7 @@ Expected: FAIL (`scripts/nsw_odds_region.py` missing)
 
 - [ ] **Step 3: Implement the `candidates` mode**
 
-For each sample and kind, fit with both seeds and apply the stability rule at the frozen cut (as `notebooks/nsw_08_psid.py` `build_region`). Then:
+For each sample and kind, `fit_all(FROZEN_CUT)` fits with both seeds and applies the stability rule at the frozen cut (as `notebooks/nsw_08_psid.py` `build_region`; freeze line 211 found no doubling in all four). The candidate rows report `changed_nsw` at each candidate cut on these fits; the rule itself is applied again at the picked cut in Task 4. Then:
 
 1. **Reproduction check.** For each of the four (sample, kind), `retained_region(fit, FROZEN_CUT[sample], Q)` must satisfy `same_as_frozen` against the frozen file (`region_cps`, `region_placebo_cps`, `region_psid`, `region_placebo_psid`, loaded through `load_region` with their pinned digests). If any fails, print `region_stability` against the frozen file, write nothing, and exit non-zero: the "same model and seeds" premise has failed, and Lowell decides.
 2. **Candidate table.** `candidate_summary` for every ratio in `CANDIDATE_RATIOS`, with `terms = CONFIG.phi_terms` (main) or `CONFIG.phi_d_terms` (placebo).
@@ -171,7 +177,7 @@ git commit -m "feat(scripts): R21 candidate cuts on the offset-corrected odds sc
 
 - [ ] **Step 1:** Show Lowell `reports/nsw/results/odds_region_candidates.md` (the reproduction table and the candidate table). Ask for one ratio. Lowell may pick a ratio outside the grid; if so, rerun the `candidates` mode with that ratio appended (`--extra-ratio <r>`) before going on.
 - [ ] **Step 2:** Append one row to `reports/nsw/DEVIATIONS.md` under "After G5", dated the day of the pick. The Change cell starts with `PICK_MARKER.format(ratio=r)` and names: the cut in each sample (c_cps, c_psid), the four new region files, the analyses of Tasks 5–7 and the outcome loads they make (treated, control and comparison RE78 on `R_O` and `R_O,psid`), and D1 and D2. Timing: after G5, before any outcome load on the new regions. Label: *exploratory*.
-- [ ] **Step 3:** Set `PICKED_RATIO = <r>` in `scripts/nsw_odds_region.py`, and commit both.
+- [ ] **Step 3:** Set `PICKED_RATIO` in `scripts/nsw_odds_region.py` as the grid expression, never a retyped number: `CANDIDATE_RATIOS[i]`, or the exact extra ratio Lowell gave. The draws are float32, so a cut moved by 1e-6 can flip a man near q = 0.5. Add `picked_cuts() -> dict[str, float]`: `FROZEN_CUT[s]` when `PICKED_RATIO == FROZEN_RATIO[s]`, else `cut_for_ratio(PICKED_RATIO, N_NSW, N_COMPARISON[s])`. Commit both files.
 
 ```bash
 git add reports/nsw/DEVIATIONS.md scripts/nsw_odds_region.py
@@ -208,7 +214,7 @@ Expected: the new tests FAIL (`write_region` and the `REGIONS` keys missing); `t
 
 - [ ] **Step 3: Implement the `build` mode**
 
-It reads `git show HEAD:reports/nsw/DEVIATIONS.md` (the committed file, not the working copy) and calls `require_logged_pick(text, PICKED_RATIO)` before any fit. It refits with `fit_all`, applies `retained_region(fit, cut_for_ratio(PICKED_RATIO, N_NSW, N_COMPARISON[s]), Q)` to the seed-20261207 fit, and writes each region with `write_region` (`keep.sort('sample', 'row')`). `odds_region_build.md` records, per region: c, the counts by sample and reason, `changed_nsw` and whether the stability rule doubled, the digest, and `same_as_frozen` against the frozen region of that sample and kind.
+It reads `git show HEAD:reports/nsw/DEVIATIONS.md` (the committed file, not the working copy) and calls `require_logged_pick(text, PICKED_RATIO)` before any fit. It computes `picked_cuts()` and refits with `fit_all(picked_cuts())`, so the stability rule is applied at the picked cut. If it doubles, the doubled seed-20261207 fit defines the region. It applies `retained_region(fit, picked_cuts()[s], Q)` to that fit, and writes each region with `write_region` (`keep.sort('sample', 'row')`). `odds_region_build.md` records, per region: c, the counts by sample and reason, `changed_nsw` and whether the stability rule doubled, the digest, and `same_as_frozen` against the frozen region of that sample and kind.
 
 - [ ] **Step 4: Run the build, add the specs, run the tests**
 
@@ -276,7 +282,7 @@ The script starts as `scripts/nsw_new_estimates.py` does (imports and JAX settin
 - [ ] **Step 4: Run the tests to verify they pass**
 
 Run: `uv run pytest tests/test_odds_region.py tests/test_odds_region_run.py -v` → PASS.
-Run: `uv run python scripts/nsw_odds_region_run.py --dry-run --n-boot 50` → writes `odds_region.dry.md`, ACCESS_LOG unchanged. Delete the dry file; it is not committed.
+Run: `uv run python scripts/nsw_odds_region_run.py --dry-run --n-boot 50` → writes `odds_region.dry.md`, ACCESS_LOG unchanged. Acceptance check on the dry file, since the real run in Task 7 must not need a rerun: it has the header (branch SHA, command, seeds, region digests, the R21 row's date); per region, the bias table of `bias_rows` with the frozen δ verdict, the correspondence labels (R5), the three readings (R6, with the note that the standardized difference is an adaptation because the bias and the benchmark share the treated men), the bracketing line (R10, saying Ding and Li's Conditions 1 and 2 were not checked), the pre-trend gate (R11); the placebo row (R7, D2); a line per region saying whether it equals a frozen region (`same_as_frozen`), and when it does, whether its A2 bias equals the frozen stored one within 1e-10; every number with *exploratory* and its region name. Delete the dry file; it is not committed.
 
 - [ ] **Step 5: Commit**
 
@@ -294,7 +300,7 @@ git commit -m "feat(odds_region): verdict and reading rows and the R21 run scrip
 
 **Interfaces:**
 - Consumes: `sensitivity.collect_replicates`, `lambda_star`, `lambda_b`, `msm_bounds`, `_a2_odds_on`; `lower_bound.lower_bound`, `bound_test`, `support_inclusion`, `kept_reps`; Task 5's main draws (`ybar_c`, `fail_A2`, `ybar_t`, `cm_A2`).
-- Produces: `fine_grid_check(odds, y_c, ybar_c, reps, ybar_c_reps, bound: float, step: float = 0.001) -> tuple[bool, float | None]`: every Λ on the grid from 1 to `bound` (exclusive) is rejected by `bound_test`; returns `(holds, first Λ not rejected or None)`.
+- Produces: `fine_grid_check(odds, y_c, ybar_c, reps, ybar_c_reps, bound: float, points: int = 500) -> tuple[bool, float | None]`: every Λ in `np.linspace(1, bound, points + 1)[:-1]` is rejected by `bound_test`; returns `(holds, first Λ not rejected or None)`. A fixed point count bounds the cost, whatever the bound.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -311,7 +317,7 @@ In the script, per main region and after the outcome load (no second load): `sup
 - [ ] **Step 4: Run the tests and a dry run**
 
 Run: `uv run pytest tests/test_odds_region.py -v` → PASS.
-Run: `uv run python scripts/nsw_odds_region_run.py --dry-run --n-boot 50` → the sensitivity table appears in the dry file. Delete the dry file.
+Run: `uv run python scripts/nsw_odds_region_run.py --dry-run --n-boot 50` → the dry file passes Task 5's acceptance check and also has the sensitivity table: Λ\*, Λ_b, the R8 bound, the support-inclusion result, the fine-grid line (or the plain statement when the bound is 1) and R9's wording that Λ also absorbs misspecification of the logistic odds model. Keep a copy of the dry file's section headings for Task 7, then delete the dry file.
 
 - [ ] **Step 5: Commit**
 
@@ -328,7 +334,7 @@ git commit -m "feat(odds_region): sensitivity, R8 bound and fine-grid check on t
 
 - [ ] **Step 1: Confirm the gate.** `git log -1 --format=%H -- reports/nsw/DEVIATIONS.md` names the Task 3 commit, and that commit is an ancestor of HEAD.
 - [ ] **Step 2: Run.** `uv run python scripts/nsw_odds_region_run.py`. Expected: exactly two new `ACCESS_LOG.md` lines (one per main region), the reproduction asserts pass, the eight frozen digests unchanged.
-- [ ] **Step 3: Check the results file.** It has: the header (branch SHA, command, seeds, region digests, the R21 row's date); per region, the bias table of `bias_rows` beside the frozen δ verdict, the correspondence labels (R5), the three readings (R6, with the RCT-DUPLICATE adaptation note), the bracketing line (R10, with Ding and Li's unchecked conditions), the pre-trend gate (R11); the placebo row (R7, D2); the sensitivity table (Λ\*, Λ_b, R8 bound, support inclusion, R9's misspecification wording); a line per region saying whether it equals a frozen region (`same_as_frozen`), and when it does, that its A2 bias equals the frozen one within 1e-10 (*estimate*). Every number carries *exploratory* and its region name.
+- [ ] **Step 3: Check the results file.** Its section headings equal those of the Task 6 dry file. If a section is missing, stop and report: do not rerun, because a rerun adds `ACCESS_LOG.md` lines.
 - [ ] **Step 4: Commit**
 
 ```bash
