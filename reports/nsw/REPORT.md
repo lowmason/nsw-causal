@@ -352,7 +352,7 @@ Sources: [`sharp_bounds.md`](results/sharp_bounds.md) (`specs/nsw-benchmark.md` 
 
 | Region | Λ\* frozen | Λ\* sharp | Λ_b frozen | Λ_b sharp | R8 bound frozen | R8 bound sharp | Label |
 |---|---|---|---|---|---|---|---|
-| R | 1.0752 | 1.0964 | 1.0225 | 1.0303 | 1.0000 | 1.0000 | *estimate*s, frozen as recorded, sharp *exploratory* |
+| R | 1.0752 | 1.0964 | 1.0225 | 1.0303 | 1.0000 | 1.0000 | *estimate*s. Λ\* and Λ_b frozen as recorded. R8 bounds and sharp values *exploratory* |
 
 Source: `sharp_bounds.md:66`. Λ\* and Λ_b are bisected to 0.001 (`sharp_bounds.md:26`, *assumption*).
 
@@ -843,7 +843,7 @@ Sources: [`frw.md`](results/frw.md) (`specs/nsw-benchmark.md` requirement 18), [
 
 | Region | Λ\* frozen | Λ\* sharp | Λ_b frozen | Λ_b sharp | R8 bound frozen | R8 bound sharp | Label |
 |---|---|---|---|---|---|---|---|
-| R_psid | 1.0000 | 1.0000 | 1.1738 | 1.2812 | 1.0000 | 1.0000 | *estimate*s, frozen as recorded, sharp *exploratory* |
+| R_psid | 1.0000 | 1.0000 | 1.1738 | 1.2812 | 1.0000 | 1.0000 | *estimate*s. Λ\* and Λ_b frozen as recorded. R8 bounds and sharp values *exploratory* |
 
 Source: `sharp_bounds.md:67`.
 
