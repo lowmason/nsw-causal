@@ -431,8 +431,8 @@ def test_linear_quantile_intercept_only_is_the_sample_quantile(tau):
   [
     ((np.ones((4, 1)), np.arange(4.0), 0.0), 'tau'),
     ((np.ones((4, 1)), np.arange(4.0), 1.0), 'tau'),
-    ((np.ones(4), np.arange(4.0), 0.5), 'x'),
-    ((np.ones((5, 1)), np.arange(4.0), 0.5), 'x'),
+    ((np.ones(4), np.arange(4.0), 0.5), 'one row per entry'),
+    ((np.ones((5, 1)), np.arange(4.0), 0.5), 'one row per entry'),
     ((np.ones((4, 1)), np.array([0.0, 1.0, np.nan, 3.0]), 0.5), 'finite'),
     ((np.ones((4, 1)), np.arange(4.0), 0.5, np.ones(3)), 'count'),
     ((np.ones((4, 1)), np.arange(4.0), 0.5, np.array([1.0, 0.0, 1.0, 1.0])), 'count'),
@@ -568,20 +568,25 @@ def test_sharp_ci_rejects_bad_input():
     sharp_ci_lambda(one, 2.0)
 
 
-def fake_interval(threshold: float, calls: list):
-  """An interval that holds 0 exactly when lam >= threshold."""
+# Two intervals that exclude 0: one wholly above it and one wholly below it.
+ABOVE, BELOW = (0.5, 1.0), (-1.0, -0.5)
+
+
+def fake_interval(threshold: float, calls: list, outside: tuple[float, float] = ABOVE):
+  """An interval that holds 0 exactly when lam >= threshold, and is `outside` below it."""
 
   def interval(s, lam, alpha, workers, pool=None):
     calls.append((lam, alpha))
-    return (-1.0, 1.0) if lam >= threshold else (0.5, 1.0)
+    return (-1.0, 1.0) if lam >= threshold else outside
 
   return interval
 
 
+@pytest.mark.parametrize('outside', [ABOVE, BELOW], ids=['above', 'below'])
 @pytest.mark.parametrize('tol', [1e-3, 1e-2])
-def test_sharp_lambda_star_bisects_to_the_first_acceptance(monkeypatch, tol):
+def test_sharp_lambda_star_bisects_to_the_first_acceptance(monkeypatch, tol, outside):
   calls: list = []
-  monkeypatch.setattr(sharp, '_interval', fake_interval(1.37, calls))
+  monkeypatch.setattr(sharp, '_interval', fake_interval(1.37, calls, outside))
   got = sharp_lambda_star(sreps, 1.0752, 1.5, alpha=0.1, tol=tol)
   assert 1.37 <= got <= 1.37 + tol
   assert calls and all(alpha == 0.1 for _, alpha in calls)
@@ -593,30 +598,38 @@ def test_sharp_lambda_star_returns_low_when_low_already_holds(monkeypatch):
   assert sharp_lambda_star(sreps, 1.0752, 1.5) == 1.0752
 
 
-def test_sharp_lambda_star_refuses_a_high_end_that_excludes_zero(monkeypatch):
-  monkeypatch.setattr(sharp, '_interval', fake_interval(2.0, []))
+@pytest.mark.parametrize('outside', [ABOVE, BELOW], ids=['above', 'below'])
+def test_sharp_lambda_star_refuses_a_high_end_that_excludes_zero(monkeypatch, outside):
+  monkeypatch.setattr(sharp, '_interval', fake_interval(2.0, [], outside))
   with pytest.raises(ValueError, match='high'):
     sharp_lambda_star(sreps, 1.0752, 1.5)
   with pytest.raises(ValueError, match='low'):
     sharp_lambda_star(sreps, 1.5, 1.5)
 
 
-def test_sharp_lambda_star_on_real_intervals():
-  # Shift the treated means so that CI_1 excludes 0 and the bisection has work to do.
+@pytest.mark.parametrize('side', ['above', 'below'])
+def test_sharp_lambda_star_on_real_intervals(side):
+  # Shift the treated means so that CI_1 lies wholly above or wholly below 0 and the bisection
+  # has work to do.
   ci_one = ci_lambda(sreps.reps, 1.0)
-  shift = 0.5 - ci_one[0]
+  shift = 0.5 - ci_one[0] if side == 'above' else -0.5 - ci_one[1]
   reps = sreps.reps
   shifted = SharpReplicates(
     reps=MsmReplicates(odds=reps.odds, y=reps.y, ybar_t=reps.ybar_t + shift, failed=reps.failed),
     rows=sreps.rows,
     basis=sreps.basis,
   )
+
+  def holds(lam: float) -> bool:
+    lo, hi = sharp_ci_lambda(shifted, lam)
+    return lo <= 0.0 <= hi
+
+  assert not holds(1.0)
   high = 1.0
-  while sharp_ci_lambda(shifted, high)[0] > 0.0:
+  while not holds(high):
     high *= 2.0
   got = sharp_lambda_star(shifted, 1.0, high, tol=0.05)
-  lo, hi = sharp_ci_lambda(shifted, got)
-  assert 1.0 < got <= high and lo <= 0.0 <= hi
+  assert 1.0 < got <= high and holds(got)
 
 
 # --- sharp_lambda_b, sharp_bound_test and sharp_lower_bound --------------------------------------
@@ -634,6 +647,16 @@ def test_sharp_lambda_b_is_one_at_the_a2_mean():
 
 def test_sharp_lambda_b_finds_the_lambda_where_the_sharp_upper_bound_reaches_ybar_c():
   ybar_c = sharp_point_bounds(OB, XB, YB, 2.0)[1]
+  got = sharp_lambda_b(OB, XB, YB, ybar_c)
+  assert 2.0 <= got <= 2.0 + 1e-3
+  # The frozen bounds reach the same value much earlier.
+  assert lambda_b(OB, YB, ybar_c) < 1.95
+
+
+def test_sharp_lambda_b_finds_the_lambda_where_the_sharp_lower_bound_reaches_ybar_c():
+  # A control mean below the A2 mean: only the lower bound can reach it.
+  ybar_c = sharp_point_bounds(OB, XB, YB, 2.0)[0]
+  assert ybar_c < msm_bounds(OB, YB, 1.0)[0]
   got = sharp_lambda_b(OB, XB, YB, ybar_c)
   assert 2.0 <= got <= 2.0 + 1e-3
   # The frozen bounds reach the same value much earlier.
