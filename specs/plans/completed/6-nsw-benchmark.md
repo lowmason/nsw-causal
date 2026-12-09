@@ -1,5 +1,7 @@
 # Stage 4: Resampling and Sensitivity Implementation Plan
 
+**Status: COMPLETE (2026-12-09)** — executed via subagent-driven-development; deferred items in specs/deferred_items.md, or specs/completed/deferred_items.md once archived
+
 > **For agentic workers:** REQUIRED SUB-SKILL: implement this plan task-by-task via subagent-driven-development (the default) — or executing-plans when your human partner chose inline execution at the handoff. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 > Roadmap: specs/nsw-benchmark-roadmap.md, Stage 4 — on plan completion, tick the
@@ -59,10 +61,11 @@ Plan approved by Lowell at plan review on 2026-12-08, with the decisions below.
 **Interfaces:**
 - Produces: entries that state what was read, how and when, with locators. Dorn, J., and Guo, K. (2023), *JASA* 118(544), 2645–2657, and its correction (https://doi.org/10.1080/01621459.2024.2402959): (a) the estimator of the sharp upper and lower bounds on a missing (control) mean under the marginal sensitivity model, and its normalization; (b) the quantile model (which conditional quantile, at τ = Λ/(1 + Λ), of which outcome given which covariates, among which units); (c) the rule for a unit whose outcome equals the fitted quantile, and the treatment of an outcome with a point mass; (d) what the correction changes. Xu, Gotwalt, Hong, King and Meeker (2020), *The American Statistician* 74(4), 345–358: the FRW weight law and its stated use for rare events and inestimable resamples. Masten, Poirier and Zhang (2024): the leave-one-covariate-out calibration and its PSID-1 application. Tasks 4 to 8 cite only these facts.
 
-- [ ] **Step 1: Resolve the citations** with OpenAlex or Crossref: titles, authors, year, volume, pages, DOIs (Masten et al.: confirm the venue and year).
-- [ ] **Step 2: Read each work in full** from a legal open copy (arXiv 2102.04543 for Dorn and Guo; the critique's links 33 and 41 for Xu et al.). Check that the sharp bound on the control mean is a normalized weighted mean Σ o h y / Σ o h with each h in [1/Λ, Λ], h = Λ above the fitted τ⁺-quantile for the upper bound and below the fitted τ⁻-quantile for the lower bound, τ⁺ = Λ/(1 + Λ), τ⁻ = 1/(1 + Λ), with ties split so that the constraint E[h | X] = 1 holds. If the estimator is not of this box-h, normalized form, stop and report: Tasks 5 and 6 depend on it (nesting, and the bracket of D6).
-- [ ] **Step 3: Write the entries.** No *confirm* when read in full. Otherwise mark it *confirm*, cite it only beside *confirm*, and list it in the task report.
-- [ ] **Step 4: Commit**
+- [x] **Step 1: Resolve the citations** with OpenAlex or Crossref: titles, authors, year, volume, pages, DOIs (Masten et al.: confirm the venue and year).
+- [x] **Step 2: Read each work in full** from a legal open copy (arXiv 2102.04543 for Dorn and Guo; the critique's links 33 and 41 for Xu et al.). Check the form of the sharp bound on the control mean. It is the linear program of the paper's eq. (33): the normalized weighted mean Σ o h y / Σ o h with each h in [1/Λ, Λ], two balance constraints (Σ o h = Σ o and Σ o h Q̂ = Σ o Q̂, with Q̂ the fitted τ⁺-quantile for the upper bound and the fitted τ⁻-quantile for the lower bound, τ⁺ = Λ/(1 + Λ), τ⁻ = 1/(1 + Λ)), a cutoff refit as γ̂₀ + γ̂₁Q̂, and h free in [1/Λ, Λ] on tied men. If the estimator is not of this form, stop and report: Tasks 5 and 6 depend on it (nesting, and the bracket of D6).
+> Deviation: the plan first described a box-h rule at the fitted quantile, with a tie rule. The read found the eq. (33) linear program instead (`specs/nsw-refrences.md`, Dorn and Guo entry (a) to (c); Lemma 3: a cutoff at the fitted quantile alone gives a one-sided bound). The controller chose the linear program at the Task 5 dispatch, and Lowell accepted it at the completion gate (2026-12-09). Tasks 5 and 6 follow it.
+- [x] **Step 3: Write the entries.** No *confirm* when read in full. Otherwise mark it *confirm*, cite it only beside *confirm*, and list it in the task report.
+- [x] **Step 4: Commit**
 
 ```bash
 git add specs/nsw-refrences.md
@@ -83,7 +86,7 @@ git commit -m "docs(refs): read Dorn and Guo, its correction, Xu et al. and Mast
   - `a0_w(y_c, u_c)`, `a1_w(phi_t, phi_c, y_c, u_t, u_c)`, `a2_w(phi_t, phi_c, y_c, u_t, u_c)`, `a3_w(frame_t, frame_c, y_c, terms, u_t, u_c)`, `a4_w(phi_t, phi_c, y_c, u_t, u_c)`, `a6_w(phi_d_t, phi_d_c, dy_c, u_t, u_c)`, each `-> ArmFit` with the frozen arm's name and `info` keys, `se_if = math.nan`. The treated mean of phi is u_t-weighted. A1 is weighted least squares; A2 and A6 use `fit_logistic_w` with weights (u_t, u_c) and comparison weights u_c · odds, normalized; A3 keeps `FALLBACK_ORDER` and `info['dropped']`; A4 is A1's prediction plus the A2-weighted mean of the WLS residuals.
   - `weighted_lstsq(x, y, weight) -> np.ndarray`.
 
-- [ ] **Step 1: Write the failing tests.** Fixture as plan 5 Task 2: `rng = np.random.default_rng(0)`, 40 treated and 300 comparison men, `x` standard normal (2 columns), `basis = [1, x, x²]`, `y = 2 + x @ (1, −1) + noise`.
+- [x] **Step 1: Write the failing tests.** Fixture as plan 5 Task 2: `rng = np.random.default_rng(0)`, 40 treated and 300 comparison men, `x` standard normal (2 columns), `basis = [1, x, x²]`, `y = 2 + x @ (1, −1) + noise`.
 
 ```python
 @pytest.mark.parametrize('arm', ['A0', 'A1', 'A2', 'A3', 'A4', 'A6'])
@@ -104,10 +107,11 @@ def test_entropy_balance_w_balances_the_base_weighted_target():
   assert w @ phi_c == pytest.approx(target, abs=1e-6) and w.sum() == pytest.approx(1.0)
 ```
 
-- [ ] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_weighted_arms.py -v`. Expected: FAIL with `ModuleNotFoundError`.
-- [ ] **Step 3: Implement the interfaces above.**
-- [ ] **Step 4: Run the tests to see them pass.** Run: `uv run pytest tests/test_weighted_arms.py -v && uv run ruff check src tests && uv run ruff format --check .`. Expected: PASS, no ruff findings.
-- [ ] **Step 5: Commit**
+> Deviation: `test_logistic_w_scaling_weights_moves_only_the_intercept` uses a saturated design (intercept plus cell indicators), because the plan leaves `x`, `s` and `w` undefined and its assert holds exactly only there. The assert lines are unchanged.
+- [x] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_weighted_arms.py -v`. Expected: FAIL with `ModuleNotFoundError`.
+- [x] **Step 3: Implement the interfaces above.**
+- [x] **Step 4: Run the tests to see them pass.** Run: `uv run pytest tests/test_weighted_arms.py -v && uv run ruff check src tests && uv run ruff format --check .`. Expected: PASS, no ruff findings.
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/nsw_causal/weighted_arms.py tests/test_weighted_arms.py
@@ -134,7 +138,7 @@ git commit -m "feat(frw): add weighted versions of the frozen bootstrap arms"
   - `frw_placebo_stat(frame) -> WStat` (`delta_p`, `exp_p`, `fail_A2`), `frw_pretrend_stat(frame) -> WStat` (`pretrend`, `fail_pretrend`), `frw_a2_a6_stat(frame, basis, basis_d, y, re75) -> WStat` (keys of `sampledef.a2_a6_stat`).
   - Each fit catches `sampledef.FAILURES` on its own: NaN in its keys, `fail_<x> = 1.0`, the others untouched.
 
-- [ ] **Step 1: Write the failing tests.** Fixture: a synthetic `retained_frame`-shaped frame with every column `phi(CONFIG.phi_terms)` and `PRETREND_TERMS` need, 40 treated, 50 control and 300 comparison men, `y` positive.
+- [x] **Step 1: Write the failing tests.** Fixture: a synthetic `retained_frame`-shaped frame with every column `phi(CONFIG.phi_terms)` and `PRETREND_TERMS` need, 40 treated, 50 control and 300 comparison men, `y` positive.
 
 ```python
 def test_frw_weights_have_mean_one_in_each_group():
@@ -168,10 +172,10 @@ def test_agreement_accepts_two_draws_of_one_law_and_rejects_a_shift():
 ```
 
 The same unit-weight and count-weight tests run for `frw_placebo_stat`, `frw_pretrend_stat` and `frw_a2_a6_stat`.
-- [ ] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_frw.py tests/test_frw_stat.py -v`. Expected: FAIL with `ModuleNotFoundError`.
-- [ ] **Step 3: Implement the interfaces above.** Build `singular_frame` so that the singularity is real in `np.linalg.solve`, not only near-singular.
-- [ ] **Step 4: Run the tests to see them pass.** Run: `uv run pytest tests/test_frw.py tests/test_frw_stat.py -v && uv run ruff check src tests && uv run ruff format --check .`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_frw.py tests/test_frw_stat.py -v`. Expected: FAIL with `ModuleNotFoundError`.
+- [x] **Step 3: Implement the interfaces above.** Build `singular_frame` so that the singularity is real in `np.linalg.solve`, not only near-singular.
+- [x] **Step 4: Run the tests to see them pass.** Run: `uv run pytest tests/test_frw.py tests/test_frw_stat.py -v && uv run ruff check src tests && uv run ruff format --check .`. Expected: PASS.
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/nsw_causal/frw.py src/nsw_causal/frw_stat.py tests/test_frw.py tests/test_frw_stat.py
@@ -194,7 +198,7 @@ git commit -m "feat(frw): add the fractional-random-weight resampler and weighte
 - Produces: `frozen_draws(region: str) -> pl.DataFrame`: the stored parquet (`boot_r_cps_step6`, `boot_r_psid`, `boot_r_lalonde`, and `placebo_boot` for R_P's `delta_p`, `exp_p`), joined by `rep` with `boot_frozen_<region>.parquet` where it exists. The script makes those files once by rerunning the frozen stratified bootstrap on covariates (seed 20261209), asserted against `pretrend.md:20`, `psid.md:155`, `psid.md:156` and `psid.md:176` at the printed digits.
 - Produces: `main()`. Three outcome loads, in this order: `nsw.load_outcomes(('treated', 'control', 'cps'), PURPOSE)` (R, R_L's CPS rows), `nsw.load_outcomes(('treated', 'control', 'psid'), PURPOSE)` (R_psid), and `read_lalonde_outcomes()` preceded by `nsw.log_access(REPO_ROOT, ('lalonde treated', 'lalonde control'), PURPOSE, 'granted')`, with `PURPOSE = 'post-G5 exploratory fractional-random-weight bootstrap (R18)'`. R_P and R_P,psid load no outcome.
 
-- [ ] **Step 1: Write the failing tests** (they read the committed outputs of Step 5).
+- [x] **Step 1: Write the failing tests** (they read the committed outputs of Step 5).
 
 ```python
 def test_r_p_psid_placebo_has_no_verdict():
@@ -223,9 +227,9 @@ def test_r_p_psid_sizes():
   assert sizes == script.R_P_PSID.sizes
 ```
 
-- [ ] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_frw_run.py -v`. Expected: FAIL (the script does not exist).
-- [ ] **Step 3: Add the DEVIATIONS row and commit it before any load.** Dated the run day: change (all frozen bootstrap arms, the benchmark and `bench_adj` on R and R_psid, A2, A6 and the benchmark on R_L, the placebo and the pre-trend contrast on R_P and R_P,psid, rerun with FRW weights, D1 and D5), files, timing (after G5, all outcomes open), the three loads (one load serves several statistics), the agreement rule of D4 stated in full with its 88 checks and D7's handling of a failed row, that the R_P,psid placebo gets an interval and its verdict stays withheld (R4), that a `LinAlgError` counts as a failed replicate while `simrun.ARM_FAILURES` stays unchanged, and the label *exploratory*. Commit: `docs(deviations): log the FRW rerun before its outcome loads`.
-- [ ] **Step 4: Implement `scripts/nsw_frw.py`.** Record the `ACCESS_LOG.md` bytes and the SHA-256 of every `data/processed/nsw/*.parquet` before any load. Per region: `covariate_frame`, outcomes by `outcome_vector` (R_L rows as `scripts/nsw_new_estimates.py` builds them), then `frw_bootstrap(groups, stat, 2000, seed=20261217)`. Point values from the stat at unit weights. Before anything is written, assert:
+- [x] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_frw_run.py -v`. Expected: FAIL (the script does not exist).
+- [x] **Step 3: Add the DEVIATIONS row and commit it before any load.** Dated the run day: change (all frozen bootstrap arms, the benchmark and `bench_adj` on R and R_psid, A2, A6 and the benchmark on R_L, the placebo and the pre-trend contrast on R_P and R_P,psid, rerun with FRW weights, D1 and D5), files, timing (after G5, all outcomes open), the three loads (one load serves several statistics), the agreement rule of D4 stated in full with its 88 checks and D7's handling of a failed row, that the R_P,psid placebo gets an interval and its verdict stays withheld (R4), that a `LinAlgError` counts as a failed replicate while `simrun.ARM_FAILURES` stays unchanged, and the label *exploratory*. Commit: `docs(deviations): log the FRW rerun before its outcome loads`.
+- [x] **Step 4: Implement `scripts/nsw_frw.py`.** Record the `ACCESS_LOG.md` bytes and the SHA-256 of every `data/processed/nsw/*.parquet` before any load. Per region: `covariate_frame`, outcomes by `outcome_vector` (R_L rows as `scripts/nsw_new_estimates.py` builds them), then `frw_bootstrap(groups, stat, 2000, seed=20261217)`. Point values from the stat at unit weights. Before anything is written, assert:
   1. At unit weights, every key equals the frozen statistic on the full groups (`realdata.arm_stat`, `placebo_stat`, `pretrend_stat`, `sampledef.a2_a6_stat`), within 1e-10.
   2. On R, replicates 0 to 9 of the frozen scheme are regenerated (`stratified_bootstrap` with seed 20261209 and a stat that records the draw); each draw's `realdata._fingerprint` equals the stored `fingerprint`; the FRW stat at `count_weights` of that draw equals the stored `att_<arm>`, `b_<arm>`, `bench` and `bench_adj` within 1e-8, except `att_A3` and `b_A3`, which are compared within 1e-6 (D8); A3's `dropped` list must also equal the stored one on each of the ten draws. On R_P the same for `delta_p` against `placebo_boot.parquet`. If an arm misses its tolerance, print the largest difference per arm and stop; do not loosen the tolerance without Lowell.
   3. `frozen_draws` reproduces the four hand-checked rows at their printed digits.
@@ -233,9 +237,9 @@ def test_r_p_psid_sizes():
   5. Every `data/processed/nsw/*.parquet` has the same SHA-256 as before.
 
   Then compute D4's agreement on R (every `att_`, `b_`, `bench`, `bench_adj`), R_P (`delta_p`, `exp_p`, `pretrend`) and R_L (`att_A2`, `att_A6`, `b_A2`, `b_A6`, `bench`), at 0.90 and 0.95. Write the five parquets (points as JSON in the metadata, as Stage 3 did) and `frw.md`: a header (command, git SHA, packages, raw and region digests, the three loads, D4 and D5 in words, Task 1's citation of Xu et al., *exploratory*); per region a table with the frozen point, the frozen 90% and 95% intervals and failed count beside the FRW intervals, failed count, `linalg_` count and, for A3, the mean of `a3_dropped`; the agreement table; the R_P,psid placebo and pre-trend rows with "withheld (R4)"; a line stating whether any A1 fit raised `LinAlgError` under either scheme. Dollars in the tables.
-- [ ] **Step 5: Run the script.** Run: `uv run python scripts/nsw_frw.py`. Expected: the five asserts pass and the files are written. If an assert fails, stop and report; do not tune. If an agreement row fails, the file records it as a finding (D7); report it to Lowell with the task report.
-- [ ] **Step 6: Run the tests.** Run: `uv run pytest tests/test_frw_run.py -v`. Expected: PASS.
-- [ ] **Step 7: Commit**
+- [x] **Step 5: Run the script.** Run: `uv run python scripts/nsw_frw.py`. Expected: the five asserts pass and the files are written. If an assert fails, stop and report; do not tune. If an agreement row fails, the file records it as a finding (D7); report it to Lowell with the task report.
+- [x] **Step 6: Run the tests.** Run: `uv run pytest tests/test_frw_run.py -v`. Expected: PASS.
+- [x] **Step 7: Commit**
 
 ```bash
 git add scripts/nsw_frw.py tests/test_frw_run.py reports/nsw/results/frw.md reports/nsw/results/boot_frw_*.parquet reports/nsw/results/boot_frozen_*.parquet reports/nsw/ACCESS_LOG.md
@@ -252,12 +256,12 @@ git commit -m "feat(frw): rerun the frozen statistics with fractional random wei
 - Consumes: Task 1's Dorn and Guo entry (form, quantile model, tie rule); `sensitivity.msm_bounds`, `sensitivity.MsmReplicates`, `sensitivity.collect_replicates`, `sensitivity._smallest_lambda`, `sensitivity.MIN_REPLICATES`, `bootstrap.stratified_bootstrap`, `realdata.bootstrap_groups`, `basis.phi`, `design.CONFIG`, `lower_bound.BoundTest`.
 - Produces:
   - `linear_quantile(x: np.ndarray, y: np.ndarray, tau: float, count: np.ndarray | None = None) -> np.ndarray`: coefficients of linear quantile regression, an exact LP solved by `scipy.optimize.linprog(method='highs')`; `count` weights the check loss, so a replicate fits on its unique rows.
-  - `sharp_bounds(odds: np.ndarray, y: np.ndarray, q_minus: np.ndarray, q_plus: np.ndarray, lam: float) -> tuple[float, float]`: the normalized box-h bounds of Task 1, Step 2, with Task 1's tie rule. At `lam == 1.0` it returns `msm_bounds(odds, y, 1.0)` exactly, and the callers fit no quantile model.
+  - `sharp_bounds(odds: np.ndarray, y: np.ndarray, q_minus: np.ndarray, q_plus: np.ndarray, lam: float) -> tuple[float, float]`: the control-side linear program of Dorn and Guo's eq. (33) (Task 1, Step 2), solved with HiGHS and clipped into `msm_bounds(odds, y, lam)` so that the sharp interval nests exactly. At `lam == 1.0` it returns `msm_bounds(odds, y, 1.0)` exactly, and the callers fit no quantile model.
   - `sharp_point_bounds(odds, basis_k, y_k, lam) -> tuple[float, float]`: fits the two quantile models on the comparison men (Task 1's model, default `basis_k = phi(CONFIG.phi_terms)` rows) and calls `sharp_bounds`.
   - `@dataclass(frozen=True) class SharpReplicates`: `reps: MsmReplicates`, `rows: list[np.ndarray]` (the drawn comparison positions of each kept replicate), `basis: np.ndarray`. `collect_sharp_replicates(frame, y, seed, n_boot=2000) -> SharpReplicates`: the draws of `collect_replicates`, asserting equal odds.
   - `sharp_ci_lambda(sreps, lam, alpha=0.05, *, workers: int = 1) -> tuple[float, float]`; `sharp_lambda_star(sreps, low: float, high: float, alpha=0.05, tol=1e-3, *, workers=1) -> float`; `sharp_lambda_b(odds, basis_k, y_c, ybar_c, tol=1e-3, cap=96.0) -> float | None`; `sharp_bound_test(odds, basis_k, y_c, ybar_c, sreps, ybar_c_reps, lam, alpha=0.05) -> BoundTest`; `sharp_lower_bound(...) -> float | None` (`_smallest_lambda` over `sharp_bound_test`).
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```python
 def test_sharp_equals_frozen_at_lambda_one():
@@ -287,10 +291,11 @@ def test_ci_does_not_depend_on_worker_count():
   assert sharp_ci_lambda(sreps, 1.5, workers=1) == sharp_ci_lambda(sreps, 1.5, workers=2)
 ```
 
-- [ ] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_sharp.py -v`. Expected: FAIL with `ModuleNotFoundError`.
-- [ ] **Step 3: Implement the interfaces above.** `sharp_ci_lambda` maps replicates over a `ProcessPoolExecutor` in replicate order and needs only the upper quantile model for the lower end and the lower model for the upper end. If `linear_quantile` ties are degenerate (several LP optima), take HiGHS's answer as is and say so in the docstring.
-- [ ] **Step 4: Run the tests to see them pass.** Run: `uv run pytest tests/test_sharp.py -v && uv run ruff check src tests && uv run ruff format --check .`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_sharp.py -v`. Expected: FAIL with `ModuleNotFoundError`.
+- [x] **Step 3: Implement the interfaces above.** `sharp_ci_lambda` maps replicates over a `ProcessPoolExecutor` in replicate order and needs only the upper quantile model for the lower end and the lower model for the upper end. If `linear_quantile` ties are degenerate (several LP optima), take HiGHS's answer as is and say so in the docstring.
+> Deviation: `sharp.py` solves every LP through a shared `_highs` helper. The first solve runs with presolve off, and a solve that is not optimal retries once with presolve on. The Task 6 preflight found HiGHS status 15 on replicates 1593, 338 and 1759 of R at Λ = 1.5 (fix round 3, af38ac2). Fix round 4 added the status 2 and 3 cases (20ca59d). `ruff format` rewraps plan tests 3, 5 and 6 with no assert changed.
+- [x] **Step 4: Run the tests to see them pass.** Run: `uv run pytest tests/test_sharp.py -v && uv run ruff check src tests && uv run ruff format --check .`. Expected: PASS.
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/nsw_causal/sharp.py tests/test_sharp.py
@@ -309,7 +314,7 @@ git commit -m "feat(sensitivity): add the Dorn and Guo sharp bounds"
 - Produces: `grid_rows(region: str) -> dict[float, GridRow]` and `result(region: str) -> SharpResult`, parsed from the committed `sharp_bounds.md`. `GridRow` has `frozen` and `sharp`, each with `nu_minus`, `nu_plus`, `ci_lo`, `ci_hi`; `SharpResult` has `lambda_star`, `sharp_lambda_star`, `lambda_b`, `sharp_lambda_b`, `bound`, `sharp_bound`.
 - Produces: `main()`. Two outcome loads, `treated, cps` and `treated, psid`, with `PURPOSE = 'post-G5 exploratory sharp bounds (R19)'`. No control outcome: the control mean of each replicate is the `ybar_c` column of the stored step file, and the point is the printed `ybar_c`, as `nsw_lower_bound.py` does.
 
-- [ ] **Step 1: Write the failing tests** (they read the committed `sharp_bounds.md`).
+- [x] **Step 1: Write the failing tests** (they read the committed `sharp_bounds.md`).
 
 ```python
 def test_sharp_at_one_equals_frozen_and_nests_above():
@@ -323,9 +328,9 @@ def test_values_fixed_by_lambda_one():
   assert script.result('R').sharp_bound == script.result('R_psid').sharp_bound == 1.0
 ```
 
-- [ ] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_sharp_run.py -v`. Expected: FAIL.
-- [ ] **Step 3: Add the DEVIATIONS row and commit it before any load.** Change (R19 on R and R_psid, the frozen stratified replicates, the quantile model refit per replicate, D2), the two loads, the Λ\* bracket of D6 as a departure from plan G7, and *exploratory*. Commit: `docs(deviations): log the sharp bounds before their outcome loads`.
-- [ ] **Step 4: Implement and run `scripts/nsw_sharp_bounds.py`.** Run it in the background: `uv run python scripts/nsw_sharp_bounds.py` (`workers` = the CPU count; expect about an hour on R). Before anything is written, assert:
+- [x] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_sharp_run.py -v`. Expected: FAIL.
+- [x] **Step 3: Add the DEVIATIONS row and commit it before any load.** Change (R19 on R and R_psid, the frozen stratified replicates, the quantile model refit per replicate, D2), the two loads, the Λ\* bracket of D6 as a departure from plan G7, and *exploratory*. Commit: `docs(deviations): log the sharp bounds before their outcome loads`.
+- [x] **Step 4: Implement and run `scripts/nsw_sharp_bounds.py`.** Run it in the background: `uv run python scripts/nsw_sharp_bounds.py` (`workers` = the CPU count; expect about an hour on R). Before anything is written, assert:
   1. `collect_sharp_replicates` reproduces the stored `att_A2` of the step file per kept replicate within 1e-10, with the same failed set (3 on R_psid).
   2. The frozen `ci_lambda`, Λ\* and Λ_b recomputed here equal the printed values of `SAMPLES` at their printed digits.
   3. At Λ = 1 the sharp point bounds and interval equal the frozen ones exactly; at each grid Λ above 1 the sharp point bounds and the sharp interval lie inside the frozen ones (the Verification bullet).
@@ -334,8 +339,9 @@ def test_values_fixed_by_lambda_one():
   6. Two new `granted` rows; processed digests unchanged.
 
   Write `sharp_bounds.md`: header (command, SHA, packages, digests, loads, Task 1 citation of Dorn and Guo and its correction, D2, D6, *exploratory*); per region the grid table with frozen and sharp ν⁻, ν⁺ and CI_Λ side by side; Λ\*, Λ_b and the R8 bound under both; and the plain statement that the R8 bound and the R_psid Λ\* are 1 under both because the test and the interval accept at Λ = 1. If a sharp bound returns a value above 1 against D6, stop and report: the deferred first-acceptance check then applies.
-- [ ] **Step 5: Run the tests.** Run: `uv run pytest tests/test_sharp_run.py -v`. Expected: PASS.
-- [ ] **Step 6: Commit**
+> Deviation: `sharp_bounds.md` does not record whether `_highs` retried any LP, and its header says so.
+- [x] **Step 5: Run the tests.** Run: `uv run pytest tests/test_sharp_run.py -v`. Expected: PASS.
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/nsw_sharp_bounds.py tests/test_sharp_run.py reports/nsw/results/sharp_bounds.md reports/nsw/ACCESS_LOG.md
@@ -353,7 +359,7 @@ git commit -m "feat(sensitivity): report the sharp bounds beside the frozen ones
 - Consumes: `sensitivity.calibration_ratios`, `sensitivity.GRID`, `design.CONFIG`, `region_frames.REGIONS`, `region_frames.covariate_frame`; the sharp Λ\* on R from `sharp_bounds.md`, transcribed with its line.
 - Produces: `BLOCKS: dict[str, tuple[str, ...]]` (D3, in that order); `block_ratios(frame: pl.DataFrame, block: str) -> np.ndarray` = `calibration_ratios(frame, CONFIG.phi_terms, reduced)` with the block's terms dropped; `block_summary(r: np.ndarray, lambdas: Sequence[float]) -> dict[str, float]` with keys `q05`, `q25`, `q50`, `q75`, `q95`, `mean`, `share_<lam>` and `spread_centered` (D3).
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```python
 def test_re75_block_is_the_frozen_ratio():
@@ -367,12 +373,13 @@ def test_spread_is_one_for_a_constant_ratio():
   assert block_summary(np.full(100, 1.3), GRID)['spread_centered'] == pytest.approx(1.0)
 ```
 
-- [ ] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_block_calibration.py -v`. Expected: FAIL with `ModuleNotFoundError`.
-- [ ] **Step 3: Implement the module.** A reduced fit that raises one of `sampledef.FAILURES` gives a row marked failed, not a crash.
-- [ ] **Step 4: Add the DEVIATIONS row** (R20 on R and R_psid, covariates only, no outcome load, D3, *exploratory*) and commit it before the run: `docs(deviations): log the block calibration`.
-- [ ] **Step 5: Implement and run `scripts/nsw_block_calibration.py`.** Run: `uv run python scripts/nsw_block_calibration.py`. Before writing, assert: the `re75` row reproduces `sensitivity.md:47`–`:65` on R and `psid.md:307`–`:311` on R_psid at the printed digits; `ACCESS_LOG.md` is unchanged. Write `block_calibration.md`: per region, one row per block with D3's columns and the share in [1/Λ\*, Λ\*] at the frozen and the sharp Λ\*; then the reading: for each block, whether Λ\* (frozen and sharp) lies below the block's `spread_centered`, stated plainly with no threshold beyond that comparison, and the R9 caveat that Λ also absorbs misspecification of the odds model. Cite Masten et al. only as Task 1 allows.
-- [ ] **Step 6: Run the tests.** Run: `uv run pytest tests/test_block_calibration.py -v`. Expected: PASS.
-- [ ] **Step 7: Commit**
+- [x] **Step 2: Run them to see them fail.** Run: `uv run pytest tests/test_block_calibration.py -v`. Expected: FAIL with `ModuleNotFoundError`.
+- [x] **Step 3: Implement the module.** A reduced fit that raises one of `sampledef.FAILURES` gives a row marked failed, not a crash.
+- [x] **Step 4: Add the DEVIATIONS row** (R20 on R and R_psid, covariates only, no outcome load, D3, *exploratory*) and commit it before the run: `docs(deviations): log the block calibration`.
+- [x] **Step 5: Implement and run `scripts/nsw_block_calibration.py`.** Run: `uv run python scripts/nsw_block_calibration.py`. Before writing, assert: the `re75` row reproduces `sensitivity.md:45`–`:65` on R and `psid.md:307`–`:316` on R_psid at the printed digits; `ACCESS_LOG.md` is unchanged. Write `block_calibration.md`: per region, one row per block with D3's columns and the share in [1/Λ\*, Λ\*] at the frozen and the sharp Λ\*; then the reading: for each block, whether Λ\* (frozen and sharp) lies below the block's `spread_centered`, stated plainly with no threshold beyond that comparison, and the R9 caveat that Λ also absorbs misspecification of the odds model. Cite Masten et al. only as Task 1 allows.
+> Deviation: the script checks the whole recorded record, 11 values on R and 10 on R_psid. The plan first named `sensitivity.md:47`–`:65` and `psid.md:307`–`:311`, which missed the R mean at `:45` and the R_psid shares at `:312`–`:316`.
+- [x] **Step 6: Run the tests.** Run: `uv run pytest tests/test_block_calibration.py -v`. Expected: PASS.
+- [x] **Step 7: Commit**
 
 ```bash
 git add src/nsw_causal/block_calibration.py scripts/nsw_block_calibration.py tests/test_block_calibration.py reports/nsw/results/block_calibration.md
@@ -387,7 +394,7 @@ git commit -m "feat(sensitivity): calibrate Lambda block by block"
 **Interfaces:**
 - Consumes: `results/frw.md`, `results/sharp_bounds.md`, `results/block_calibration.md`, Task 1's entries.
 
-- [ ] **Step 1: Add the blocks.** Each is headed "Resampling and sensitivity (added after the sign-off, *exploratory*)", sits at the end of the section it qualifies, links its results file and names the region of every number. Frozen text stays unchanged.
+- [x] **Step 1: Add the blocks.** Each is headed "Resampling and sensitivity (added after the sign-off, *exploratory*)", sits at the end of the section it qualifies, links its results file and names the region of every number. Frozen text stays unchanged.
 
 | REPORT section | Blocks |
 |---|---|
@@ -397,9 +404,10 @@ git commit -m "feat(sensitivity): calibrate Lambda block by block"
 | "PSID-1" | R18 on R_psid and R_P,psid (interval, failed counts, verdict withheld); R19 and R20 on R_psid |
 | "LaLonde's full male sample" | R18 on R_L |
 
-- [ ] **Step 2: Update the status paragraph** (`REPORT.md:5`), "Deviations", "Commands and runs" (the three commands, seeds 20261217 and 20261218) and the access-log count: Stage 4 added on the run date, awaiting Lowell's review, five more `granted` rows. Leave the "Seeds" list of "Reproducibility" to Stage 7 (§ 5-nsw-benchmark item).
-- [ ] **Step 3: Close the deferred item** of § 2-nsw-benchmark-spec on `simrun.ARM_FAILURES`: `→ done <date> (plan 6, Task 4)`, naming what `frw.md` says about `LinAlgError` and that the frozen tuple is unchanged. Leave the § 4-nsw-benchmark `lower_bound` item open (D6).
-- [ ] **Step 4: Run the verification.**
+- [x] **Step 2: Update the status paragraph** (`REPORT.md:5`), "Deviations", "Commands and runs" (the three commands, seeds 20261217 and 20261218) and the access-log count: Stage 4 added on the run date, awaiting Lowell's review, five more `granted` rows. Leave the "Seeds" list of "Reproducibility" to Stage 7 (§ 5-nsw-benchmark item).
+- [x] **Step 3: Close the deferred item** of § 2-nsw-benchmark-spec on `simrun.ARM_FAILURES`: `→ done <date> (plan 6, Task 4)`, naming what `frw.md` says about `LinAlgError` and that the frozen tuple is unchanged. Leave the § 4-nsw-benchmark `lower_bound` item open (D6).
+> Deviation: Task 8 also appended a section `## 6-nsw-benchmark — 2026-12-09` to `specs/deferred_items.md` with two open items (the unread correction, and the wording and pointers that Stage 4 left).
+- [x] **Step 4: Run the verification.**
 
 ```bash
 git diff nsw-design-freeze-v1 -- reports/nsw/DESIGN_FREEZE.md reports/nsw/DESIGN_MEMO.md
@@ -411,11 +419,21 @@ uv run ruff check .
 ```
 
 Expected: the first and third print nothing, the digests print OK, pytest passes, ruff reports nothing. Check by `grep` that each number added to the report carries *exploratory* and a region name, that each DEVIATIONS row date is not later than its ACCESS_LOG lines, and that no added sentence gives the R_P,psid placebo a verdict label.
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add reports/nsw/REPORT.md specs/deferred_items.md
 git commit -m "docs(report): add the Stage 4 resampling and sensitivity results"
 ```
 
-- [ ] **Step 6: Stop for Lowell's sign-off (R4).** Lowell reviews the new blocks and the three results files. The roadmap stage is not ticked before his sign-off.
+- [x] **Step 6: Stop for Lowell's sign-off (R4).** Lowell reviews the new blocks and the three results files. The roadmap stage is not ticked before his sign-off.
+
+## Handoff to later stages
+
+Every later stage: the results headers stamp branch SHAs (`frw.md` at 56a6abb, `sharp_bounds.md` at 20ca59d, `block_calibration.md` at e0a14b7), so a stage branch merges with a merge commit, never a rebase or a squash. Estimator code and parquets are in \$1,000s, and the results files are in dollars. Stage 4 added two seeds: 20261217 (the FRW draws) and 20261218 (the Monte Carlo SE resampling of the agreement rule). The sharp run reuses the frozen stratified replicates, seed 20261209.
+
+As built, Stage 4 differs from the roadmap's `Produces` and `Exit` in three ways. The FRW intervals cover five regions (R, R_psid, R_L, R_P and R_P,psid), and R_P,psid gets intervals and failure counts only, with no verdict (R4). The sharp bounds are the linear program of Dorn and Guo's eq. (33), not a box-h rule (ledger ruling, final review; Lowell accepted it on 2026-12-09). The agreement checks of the exit do not all pass: 86 of the 88 D7 checks hold, and the two that fail (the 90% upper end of `bench` and of `bench_adj` on R) are reported as findings. Lowell accepted them under D7 on 2026-12-09. The exit's Λ\* reading holds: on R and R_psid both Λ\* (frozen and sharp) lie below the `spread_centered` of all 8 blocks.
+
+- **Stage 5 (second region)** consumes Stage 2's readings and Stage 3's region code, and may reuse these Stage 4 pieces. As built: `src/nsw_causal/weighted_arms.py` (the frozen arms at any weights), `frw.py` and `frw_stat.py` (the FRW weights and the replicate statistics, equal to the frozen ones at count weights), `sharp.py` (the sharp bounds, `sharp_ci_lambda`, `sharp_lambda_star`, `sharp_lambda_b`) and `block_calibration.py` (`block_ratios`, `block_summary`), run by `scripts/nsw_frw.py`, `scripts/nsw_sharp_bounds.py` and `scripts/nsw_block_calibration.py`. Traps: every LP in `sharp.py` goes through `_highs`, which retries once with presolve on when HiGHS does not return an optimum (status 15 occurred on replicates 1593, 338 and 1759 of R at Λ = 1.5 in the Task 6 preflight), and the results do not record whether it fired. `sharp_ci_lambda` and `sharp_lambda_star` with `workers` above 1 start a spawn pool, so a calling script needs `if __name__ == '__main__':`. The sharp CI_Λ need not be monotone in Λ, so the sharp Λ\* is a bisection from the frozen Λ\* to the first accepting grid point, with a 10-point check below it. The deferred `lower_bound` first-acceptance item of `specs/deferred_items.md` § 4-nsw-benchmark is not triggered by Stage 4 (D6: the R8 bound is 1 under both bounds on R and R_psid), and it passes to Stage 5 unchanged.
+- **Stage 6 (simulation)** consumes nothing from this stage as written.
+- **Stage 7 (wording corrections)** consumes "the report sections added by Stages 1–6". As built: five blocks in `reports/nsw/REPORT.md`, each headed "Resampling and sensitivity (added after the sign-off, *exploratory*)" at the end of "The placebo", "The estimates", "Sensitivity analysis", "PSID-1" and "LaLonde's full male sample". Stage 4 lines also sit in the status paragraph, "Deviations", "Commands and runs" and the access-log count. The blocks state plainly that the R_psid FRW 95% lower ends of A2 and A4 lie below the frozen ones, and the two D7 findings. Stage 7 keeps both. Deferred into Stage 7, `specs/deferred_items.md` § 6-nsw-benchmark: the unread correction to Dorn and Guo (it joins the *confirm* works, and Verification line 104 cannot pass until it is read), and the wording and pointers Stage 4 left (the "Seeds" list, page one, "Limitations", the older access-log sentence, `README.md`, `BRIEF.md` and `CLAUDE.md`).
