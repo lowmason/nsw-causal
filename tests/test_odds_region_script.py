@@ -543,3 +543,33 @@ def test_build_refuses_an_existing_region_before_fitting(root, monkeypatch):
     script.main(['build'], fit=fit, root=root)
   assert existing.read_bytes() == b'already here'
   assert not (root / PROCESSED / BUILT[('cps', 'main')]).exists()
+
+
+def test_build_applies_q_at_the_picked_cut_and_counts_changed_nsw(root, monkeypatch):
+  # Man 0 of `treated` is above the picked cut in 2 of 4 draws (share 0.5, so dropped at q = 0.5)
+  # in the seed-1 fit, and in no draw of the seed-2 fit: one NSW man changes status.
+  _logged(monkeypatch)
+  fits = _stub_fits()
+  fit, refit, doubled = fits[('cps', 'main')]
+  draws = fit.draws.copy()
+  draws[:2, 0] = 0.99
+  fits[('cps', 'main')] = (
+    MembershipFit(draws=draws, mean=draws.mean(axis=0), rows=fit.rows, settings=fit.settings),
+    refit,
+    doubled,
+  )
+  _write_frozen(root, monkeypatch, fits)
+  script.main(['build'], fit=lambda cuts: fits, root=root)
+  written = pl.read_parquet(root / PROCESSED / BUILT[('cps', 'main')])
+  man = written.filter(pl.col('sample').eq('treated') & pl.col('row').eq(0))
+  assert man.get_column('kept').to_list() == [False]
+  lines = (root / BUILD_RESULTS).read_text().splitlines()
+  header = next(ln for ln in lines if ln.startswith('| sample | kind | region'))
+  names = [c.strip() for c in header.strip('|').split('|')]
+  cells = {}
+  for ln in lines:
+    row = [c.strip() for c in ln.strip('|').split('|')]
+    if len(row) == len(names) and row[0] in SAMPLES:
+      cells[(row[0], row[1])] = dict(zip(names, row, strict=True))
+  assert cells[('cps', 'main')]['changed_nsw'] == '1'
+  assert cells[('psid', 'main')]['changed_nsw'] == '0'
