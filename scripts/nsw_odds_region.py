@@ -37,6 +37,7 @@ from nsw_causal.odds_region import (
   N_NSW,
   Q,
   candidate_summary,
+  cut_for_ratio,
   same_as_frozen,
 )
 from nsw_causal.realdata import load_region
@@ -56,6 +57,9 @@ MAX_CHANGED = 5  # more NSW men changing status than this doubles ndpost and nsk
 KINDS = ('main', 'placebo')
 SAMPLES = ('cps', 'psid')
 ALL_SAMPLES = (*NSW_SAMPLES, *SAMPLES)
+
+# Lowell's R21 pick (2026-12-09, DEVIATIONS "After G5"): the geometric midpoint of the grid.
+PICKED_RATIO = CANDIDATE_RATIOS[2]
 
 PROCESSED = Path('data/processed/nsw')
 OUTPUT = Path('reports/nsw/results/odds_region_candidates.md')
@@ -82,6 +86,20 @@ FROZEN_FILES: dict[tuple[str, str], tuple[str, str]] = {
 }
 
 Fits = dict[tuple[str, str], tuple[MembershipFit, MembershipFit, bool]]
+
+
+def picked_cuts() -> dict[str, float]:
+  """The membership-probability cut of each sample at the picked ratio.
+
+  A pick equal to a frozen ratio keeps the frozen cut exactly, because the draws are float32 and a
+  cut moved by 1e-6 can flip a man near q = 0.5.
+  """
+  return {
+    s: FROZEN_CUT[s]
+    if PICKED_RATIO == FROZEN_RATIO[s]
+    else cut_for_ratio(PICKED_RATIO, N_NSW, N_COMPARISON[s])
+    for s in SAMPLES
+  }
 
 
 def _bart_covariates(kind: str) -> tuple[str, ...]:
