@@ -584,6 +584,11 @@ def test_bound_values_are_the_two_tests_and_the_two_bounds(synthetic):
   # Far from the A2 mean the test rejects at Lambda = 1, so the bound is above 1.
   far = script.bound_values(prep, y_c, ybar_c + 5.0, sreps, ybar_c_reps + 5.0)
   assert far.frozen_test.reject and far.frozen_bound > 1.0
+  # There the sharp search runs past the frozen one: the sharp intervals are narrower.
+  assert far.sharp_bound == sharp_lower_bound(
+    prep.odds, prep.basis_k, y_c, ybar_c + 5.0, sreps, ybar_c_reps + 5.0, 0.05
+  )
+  assert far.sharp_bound > far.frozen_bound
 
 
 def test_search_on_synthetic_replicates(synthetic):
