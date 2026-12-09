@@ -71,7 +71,7 @@ Questions answered by Lowell on 2026-12-07 (defaults approved): Q1, the R21 cut 
       > Stage 3: COMPLETE (2026-12-08) — implemented by plan 5 (specs/plans/completed/5-nsw-benchmark.md). Its Handoff section names what Stages 4, 5, 6 and 7 consume.
       > Signed off by Lowell on 2026-12-08 (R4).
 
-- [ ] Stage 4: Resampling and sensitivity
+- [x] Stage 4: Resampling and sensitivity
       Objective: Rerun with continuous resampling weights, add sharp bounds and block calibration of Λ.
       Spec: R18 (scope per Q3; deferred `simrun.ARM_FAILURES` item), R19, R20; the `lower_bound` first-acceptance item of the deferred items of `specs/deferred_items.md` § 4-nsw-benchmark — 2026-12-07, if R19 returns a bound above 1 (plan 4, Handoff; Resolved at resume, 2026-12-08)
       Gap closed: R18, R19, R20
@@ -79,6 +79,8 @@ Questions answered by Lowell on 2026-12-07 (defaults approved): Q1, the R21 cut 
       Produces: the new intervals, the sharp-bound sensitivity values and the per-block spreads
       Exit: the new intervals and failure counts are beside the frozen ones; the sharp-bound and CPS-SSA-1 agreement checks pass; Λ* is read against the block spreads
       ROUTING: writing-plans
+      > Stage 4: COMPLETE (2026-12-09) — implemented by plan 6 (specs/plans/completed/6-nsw-benchmark.md). Its Handoff section names what Stages 5, 6 and 7 consume.
+      > Signed off by Lowell on 2026-12-09 (R4).
 
 - [ ] Stage 5: Second region
       Objective: Build the region on the offset-corrected odds scale and run the frozen arms and readings on it.
