@@ -437,3 +437,29 @@ def test_bias_rows_sign_margin_is_the_size_of_a_negative_benchmark():
   # |bench| = 1.0 holds the 90% interval [0.14, 0.86]; a signed margin of -1.0 would not
   rows = bias_rows(POINT | {'bench': -1.0}, _draws(), None)
   assert _arm(rows, 'A2')['verdict_sign'] == 'inconsistent, agrees within delta'
+
+
+def test_bias_rows_90_excludes_zero_but_95_holds_it():
+  # 90% about [0.02, 0.95] excludes zero; 95% about [-0.004, 0.97] holds it
+  rows = bias_rows(POINT, _draws(b_a2=_spread(-0.03, 1.0)), None)
+  a2 = _arm(rows, 'A2')
+  assert a2['lo90'] > 0 > a2['lo95']
+  assert a2['verdict_delta'] == 'agrees within delta'
+  assert a2['correspondence'] == 'equivalence'
+  assert a2['verdict_net'] == 'agrees within delta'
+
+
+def test_bias_rows_90_inside_delta_but_95_not():
+  # 90% [1.125, 3.375] is inside 3.4; 95% [1.0625, 3.4375] is not
+  rows = bias_rows(POINT | {'bench': -3.4}, _draws(b_a2=_spread(1.0, 3.5)), None)
+  a2 = _arm(rows, 'A2')
+  assert a2['hi90'] <= 3.4 < a2['hi95']
+  assert a2['verdict_delta'] == 'inconsistent, agrees within delta'
+  assert a2['verdict_net'] == 'inconsistent'
+  assert a2['verdict_sign'] == 'inconsistent, agrees within delta'  # margin |bench| = 3.4
+
+
+def test_bias_rows_effect_between_the_benchmark_90_and_95_bounds():
+  # bench 90% interval ends at 1.50, 95% at 1.55
+  assert _arm(bias_rows(POINT | {'att_A6': 1.52}, _draws(), None), 'A6')['effect_in_ci'] == 'yes'
+  assert _arm(bias_rows(POINT | {'att_A6': 1.56}, _draws(), None), 'A6')['effect_in_ci'] == 'no'
