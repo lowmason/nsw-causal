@@ -153,8 +153,10 @@ def _sharp_side(odds: np.ndarray, y: np.ndarray, q: np.ndarray, lam: float, sens
   )
   if res.status != 0:
     raise RuntimeError(f'the sharp-bound LP failed: {res.message}')
-  h = np.clip(res.x, 1.0 / lam, lam)
-  return float((w * h) @ y / (w @ h))
+  wh = w * np.clip(res.x, 1.0 / lam, lam)
+  # NumPy's pairwise sums, not BLAS dot products, whose rounding moves with the arrays' memory
+  # alignment and so with the worker count.
+  return float(np.sum(wh * y) / np.sum(wh))
 
 
 def sharp_bounds(
@@ -264,12 +266,13 @@ def _pool(workers: int) -> AbstractContextManager[ProcessPoolExecutor | None]:
 
 
 def _replicate_bounds(
-  sreps: SharpReplicates, lam: float, workers: int, pool: ProcessPoolExecutor | None = None
+  sreps: SharpReplicates, lam: float, workers: int, pool: ProcessPoolExecutor | None
 ) -> np.ndarray:
   """(n_kept, 2): (nu-, nu+) of each kept replicate, in replicate order.
 
-  At lam == 1 these are `msm_bounds(odds, y, 1.0)` and nothing is fitted. Otherwise
-  `_replicate` runs in `pool`, or in a new pool of `workers`, or here for one worker.
+  At lam == 1 these are `msm_bounds(odds, y, 1.0)` and nothing is fitted. Otherwise `_replicate`
+  runs here when `pool` is None, or in `pool`, a pool of `workers` processes, whose `map` keeps
+  the replicate order.
   """
   reps = sreps.reps
   if lam == 1.0:
@@ -277,13 +280,10 @@ def _replicate_bounds(
     return np.array(out, dtype=np.float64)
   fn = partial(_replicate, sreps.basis, lam)
   jobs = list(zip(reps.odds, reps.y, sreps.rows, strict=True))
-  if workers <= 1:
+  if pool is None:
     return np.array([fn(job) for job in jobs], dtype=np.float64)
   chunksize = max(1, len(jobs) // (4 * workers))
-  if pool is not None:
-    return np.array(list(pool.map(fn, jobs, chunksize=chunksize)), dtype=np.float64)
-  with _pool(workers) as own:
-    return np.array(list(own.map(fn, jobs, chunksize=chunksize)), dtype=np.float64)
+  return np.array(list(pool.map(fn, jobs, chunksize=chunksize)), dtype=np.float64)
 
 
 def _require_replicates(n_kept: int, n_failed: int) -> None:
@@ -299,9 +299,9 @@ def _interval(
   lam: float,
   alpha: float,
   workers: int,
-  pool: ProcessPoolExecutor | None = None,
+  pool: ProcessPoolExecutor | None,
 ) -> tuple[float, float]:
-  """The sharp CI_Lambda (see `sharp_ci_lambda`), in `pool` when one is given."""
+  """The sharp CI_Lambda of `sharp_ci_lambda`, computed here (`pool` None) or in `pool`."""
   if not lam >= 1.0:
     raise ValueError(f'lam must be at least 1, got {lam}')
   _require_replicates(len(sreps.reps.odds), sreps.reps.n_failed)
@@ -326,7 +326,8 @@ def sharp_ci_lambda(
   `workers` spawned processes in replicate order, so the result does not depend on `workers`. At
   lam == 1 it equals `ci_lambda(sreps.reps, 1.0, alpha)` and fits nothing.
   """
-  return _interval(sreps, lam, alpha, workers)
+  with _pool(workers) as pool:
+    return _interval(sreps, lam, alpha, workers, pool)
 
 
 def sharp_lambda_star(
@@ -411,7 +412,7 @@ def sharp_bound_test(
   if not (math.isfinite(ybar_c) and np.isfinite(ybar_c_reps).all()):
     raise ValueError('ybar_c and ybar_c_reps must be finite')
   nu_minus, nu_plus = sharp_point_bounds(odds, basis_k, y_c, lam)
-  per_rep = _replicate_bounds(sreps, lam, 1)
+  per_rep = _replicate_bounds(sreps, lam, 1, None)
   b_minus, b_plus = ybar_c - nu_plus, ybar_c - nu_minus
   sd_minus = float(np.std(ybar_c_reps - per_rep[:, 1], ddof=1))
   sd_plus = float(np.std(ybar_c_reps - per_rep[:, 0], ddof=1))

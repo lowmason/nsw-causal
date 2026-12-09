@@ -181,7 +181,17 @@ def small_case(seed: int, n: int = 8) -> tuple[np.ndarray, np.ndarray, np.ndarra
 
 
 def refuse(*args, **kwargs):
-  raise AssertionError('no quantile model is fitted at Lambda = 1')
+  raise AssertionError('nothing is fitted or solved at Lambda = 1')
+
+
+def misaligned(a: np.ndarray, offset: int) -> np.ndarray:
+  """A copy of `a` whose data starts `offset` bytes past a 64-byte boundary, as an array
+  unpickled in a worker process may."""
+  buf = np.empty(a.nbytes + 128, dtype=np.uint8)
+  start = (-buf.ctypes.data) % 64 + offset
+  out = buf[start : start + a.nbytes].view(a.dtype).reshape(a.shape)
+  out[...] = a
+  return out
 
 
 # --- The plan's tests (Task 5, Step 1) -----------------------------------------------------------
@@ -224,6 +234,20 @@ def test_ci_does_not_depend_on_worker_count():
   assert sharp_ci_lambda(sreps, 1.5, workers=1) == sharp_ci_lambda(sreps, 1.5, workers=2)
 
 
+def test_replicate_bounds_do_not_depend_on_memory_alignment():
+  # A worker unpickles its arrays at another alignment than the parent holds them. BLAS dot
+  # products round differently at different alignments, so the bounds must avoid them. n = 4000
+  # is about the size of the R comparison group.
+  n = 4000
+  rows = np.random.default_rng(37).integers(0, n, n)
+  job = (o[:n][rows], y_30pct_zeros[:n][rows], rows)
+  got = {
+    sharp._replicate(misaligned(xk[:n], off), 2.0, tuple(misaligned(a, off) for a in job))
+    for off in range(0, 64, 8)
+  }
+  assert len(got) == 1
+
+
 # --- sharp_bounds: the LP of eq. (33) -------------------------------------------------------------
 
 
@@ -260,6 +284,12 @@ def test_lower_bound_balances_q_minus_and_upper_bound_balances_q_plus():
     abs=1e-10,
   )
   assert abs(swapped[0] - lo) > 1e-3 and abs(swapped[1] - hi) > 1e-3
+
+
+def test_sharp_bounds_solve_nothing_at_lambda_one(monkeypatch):
+  monkeypatch.setattr(sharp, 'linprog', refuse)
+  odds, yy, q_minus, q_plus = small_case(10, n=30)
+  assert sharp_bounds(odds, yy, q_minus, q_plus, 1.0) == msm_bounds(odds, yy, 1.0)
 
 
 def test_sharp_bounds_collapse_when_y_lies_in_the_balanced_span():
