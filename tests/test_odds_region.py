@@ -5,15 +5,18 @@ import polars as pl
 import pytest
 
 import nsw_causal.arms as arms
+from nsw_causal.basis import phi
 from nsw_causal.nsw import SAMPLE_DTYPE
 from nsw_causal.odds_region import (
   CANDIDATE_COLUMNS,
   CANDIDATE_RATIOS,
+  FROZEN_CUT,
   FROZEN_RATIO,
   N_COMPARISON,
   N_NSW,
   PICK_MARKER,
   PickNotLoggedError,
+  Q,
   candidate_summary,
   cut_for_ratio,
   ratio_for_cut,
@@ -103,8 +106,6 @@ def test_candidate_summary_weights_use_retained_men_only():
   row = candidate_summary(fit, fit, _covariates(), 'cps', 'main', RATIO, TERMS)
   assert row['changed_nsw'] == 0
   cov = _covariates()
-  from nsw_causal.basis import phi
-
   t = cov.filter(pl.col('sample').eq('treated') & pl.col('row').ne(0))
   k = cov.filter(pl.col('sample').eq('cps'))
   w = arms.a2_odds(phi(t, TERMS), phi(k, TERMS), np.zeros(k.height)).weights
@@ -212,3 +213,61 @@ def test_same_as_frozen():
   assert not same_as_frozen(_keep(), _keep().head(2))
   changed_reason = _keep().with_columns(pl.col('reason').str.replace('retained', 'kept'))
   assert not same_as_frozen(_keep(), changed_reason)
+
+
+def test_frozen_constants():
+  assert (N_NSW, N_COMPARISON, Q) == (445, {'cps': 15992, 'psid': 2490}, 0.5)
+  assert FROZEN_CUT == {'cps': 0.9, 'psid': 0.8}
+  assert FROZEN_RATIO['cps'] == pytest.approx(323.4337, rel=1e-6)
+  assert FROZEN_RATIO['psid'] == pytest.approx(22.38202, rel=1e-6)
+  assert CANDIDATE_RATIOS[2] == pytest.approx(
+    np.sqrt(FROZEN_RATIO['psid'] * FROZEN_RATIO['cps']), rel=1e-12
+  )
+
+
+def test_candidate_summary_drops_nsw_man_at_exactly_q_of_draws():
+  # share of draws at or above c: 2 of 4 = q drops the man, 1 of 4 does not
+  fit = _fit(())
+  draws = fit.draws.copy()
+  draws[:2, 0] = 0.99
+  draws[:1, 1] = 0.99
+  fit = MembershipFit(draws=draws, mean=draws.mean(axis=0), rows=fit.rows, settings={'seed': 7})
+  row = candidate_summary(fit, fit, _covariates(), 'cps', 'main', RATIO, TERMS)
+  assert row['nsw_dropped'] == 1 and row['treated'] == N_TREATED - 1
+
+
+def test_candidate_summary_counts_dropped_control_men():
+  fit = _fit((N_TREATED, N_TREATED + 1))
+  row = candidate_summary(fit, fit, _covariates(), 'cps', 'main', RATIO, TERMS)
+  assert row['nsw_dropped'] == 2 and row['control'] == N_CONTROL - 2
+  assert row['treated'] == N_TREATED
+
+
+def test_candidate_summary_a2_fits_treated_against_comparison_only():
+  # a control man in the A2 fit would change the weights: compare with a fit on treated only
+  fit = _fit(())
+  row = candidate_summary(fit, fit, _covariates(), 'cps', 'main', RATIO, TERMS)
+  cov = _covariates()
+  t = cov.filter(pl.col('sample').eq('treated'))
+  k = cov.filter(pl.col('sample').eq('cps'))
+  w = arms.a2_odds(phi(t, TERMS), phi(k, TERMS), np.zeros(k.height)).weights
+  assert row['kish_ess'] == pytest.approx(arms.kish_ess(w))
+  assert row['max_weight_share'] == pytest.approx(arms.max_weight_share(w))
+  assert row['kish_ess'] != pytest.approx(row['max_weight_share'])
+
+
+def test_candidate_summary_changed_counts_comparison_men_apart():
+  # a comparison man who flips status is not an NSW change
+  fit = _fit(())
+  draws = fit.draws.copy()
+  draws[:, N_TREATED + N_CONTROL] = 0.0  # below the NSW floor: dropped in the refit
+  refit = MembershipFit(draws=draws, mean=draws.mean(axis=0), rows=fit.rows, settings={'seed': 7})
+  row = candidate_summary(fit, refit, _covariates(), 'cps', 'main', RATIO, TERMS)
+  assert row['changed_nsw'] == 0
+
+
+def test_candidate_summary_changed_counts_treated_and_control():
+  row = candidate_summary(
+    _fit(()), _fit((0, N_TREATED)), _covariates(), 'cps', 'main', RATIO, TERMS
+  )
+  assert row['changed_nsw'] == 2
