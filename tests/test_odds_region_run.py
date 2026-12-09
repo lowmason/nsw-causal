@@ -267,3 +267,19 @@ def test_frozen_match_yes_when_the_region_is_the_frozen_one(monkeypatch):
   )
   rows = {row['region']: row for row in script.frozen_match({'R_O': shifted}, ROOT)}
   assert rows['R_O']['a2_match'] == 'no'
+
+
+def test_pretrend_runs_on_the_placebo_region(no_loader):
+  # freeze section 4: A6's pre-trend check is on R_P, the region built without re75
+  assert script.PRETREND_REGION == {'R_O': 'R_O_P', 'R_O_psid': 'R_O_P_psid'}
+  frames = {name: script.covariate_frame(script.REGIONS[name], ROOT) for name in ('R_O', 'R_O_P')}
+  run = script.run_main('R_O', frames, 3, True, ROOT)
+  placebo = frames['R_O_P']
+  expected = script.pretrend_stat(placebo)(script.bootstrap_groups(placebo))
+  on_main = script.pretrend_stat(frames['R_O'])(script.bootstrap_groups(frames['R_O']))
+  assert run.pretrend_point == expected
+  assert run.pretrend_point != on_main
+  section = script._pretrend_section(
+    {'R_O': run}, {'R_O': script.bias_rows(run.point, run.draws, None)}
+  )
+  assert '| R_O | R_O,P |' in section and 'built without re75' in section

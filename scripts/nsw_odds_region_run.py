@@ -10,8 +10,9 @@ For each main region, R_O (CPS-SSA-1) and R_O,psid (PSID-1), in this order:
    outcome is loaded, in both modes.
 2. `region_frames.covariate_frame` of the main, the placebo and the pre-trend regions, with the
    group sizes that `REGIONS` pins.
-3. The pre-trend bootstrap (`realdata.pretrend_stat`) and the placebo bootstrap on the placebo
-   region (`realdata.placebo_stat`). Neither reads an outcome.
+3. The pre-trend bootstrap (`realdata.pretrend_stat`) and the placebo bootstrap
+   (`realdata.placebo_stat`), both on the placebo region, as freeze section 4 puts A6's
+   pre-trend check on R_P. Neither reads an outcome.
 4. One outcome load, `realdata.outcomes_thousands(('treated', 'control', <comparison>), purpose,
    allow_control=True)`, which writes one `ACCESS_LOG.md` row. With `--dry-run` the outcomes are
    synthetic earnings from seed 0 and the loader is never called.
@@ -91,9 +92,11 @@ ARMS = ('A2', 'A6')
 MATCH_TOL = 1e-10
 POINT_KEY = 'point'
 
-# Each main region and its placebo region. The pre-trend runs on the main frame (plan 7, Task 5).
+# Each main region and its placebo region. A6's pre-trend check runs on the placebo region, as
+# the frozen check ran on R_P (freeze section 4): the main region's membership model uses re75,
+# part of the pre-trend outcome, and the placebo region's does not.
 MAIN_REGIONS = {'R_O': 'R_O_P', 'R_O_psid': 'R_O_P_psid'}
-PRETREND_REGION = {'R_O': 'R_O', 'R_O_psid': 'R_O_psid'}
+PRETREND_REGION = {'R_O': 'R_O_P', 'R_O_psid': 'R_O_P_psid'}
 DISPLAY = {'R_O': 'R_O', 'R_O_psid': 'R_O,psid', 'R_O_P': 'R_O,P', 'R_O_P_psid': 'R_O,P,psid'}
 SAMPLE_NAME = {'cps': 'CPS-SSA-1', 'psid': 'PSID-1'}
 
@@ -615,9 +618,11 @@ def _pretrend_section(runs: Mapping[str, MainRun], bias: Mapping[str, pl.DataFra
     'The pre-trend contrast is the treated mean of RE75 − RE74 minus its A2-weighted comparison '
     'mean, with weights on phi_D without the RE74 terms (`realdata.pretrend_stat`). It reads no '
     'outcome. When its 90% interval excludes zero, the A6 verdict is marked "not supported by '
-    'the pre-trend" (R11). Here it is computed on the main region, as plan 7 Task 5 directs; the '
-    'frozen check ran on R_P and R_P,psid (freeze §4). A failed count above the G10 limit prints '
-    'beside the gate.\n\n' + _table(header, rows)
+    'the pre-trend" (R11). The contrast of each main region is computed on its placebo region '
+    '(`computed on`), as the frozen check ran on R_P and R_P,psid (freeze §4): the placebo '
+    "region was built without re75, which is part of the pre-trend outcome, and the main region's "
+    'membership model uses it (*exploratory*). A failed count above the G10 limit prints beside '
+    'the gate.\n\n' + _table(header, rows)
   )
 
 
