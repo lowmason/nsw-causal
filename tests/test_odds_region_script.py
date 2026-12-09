@@ -1,0 +1,327 @@
+"""Tests for `scripts/nsw_odds_region.py` mode `candidates` (plan 7, Task 2).
+
+The fits are hand-made and the fitter is a stub: no BART runs here, and no test loads an
+outcome. The repo layout is the `fake_root` fixture, so the real files stay untouched.
+"""
+
+import hashlib
+import importlib.util
+import sys
+from pathlib import Path
+
+import numpy as np
+import polars as pl
+import pytest
+
+from nsw_causal.design import CONFIG
+from nsw_causal.nsw import SAMPLE_DTYPE
+from nsw_causal.odds_region import (
+  CANDIDATE_COLUMNS,
+  CANDIDATE_RATIOS,
+  FROZEN_CUT,
+  Q,
+  candidate_summary,
+)
+from nsw_causal.trim import MembershipFit, retained_region
+
+SCRIPT = Path(__file__).resolve().parents[1] / 'scripts' / 'nsw_odds_region.py'
+RESULTS = Path('reports/nsw/results/odds_region_candidates.md')
+LOG = Path('reports/nsw/ACCESS_LOG.md')
+PROCESSED = Path('data/processed/nsw')
+KINDS = ('main', 'placebo')
+SAMPLES = ('cps', 'psid')
+SIZES = {'treated': 30, 'control': 20, 'cps': 100, 'psid': 100}
+N_T, N_C = SIZES['treated'], SIZES['control']
+
+
+def _load_script():
+  spec = importlib.util.spec_from_file_location('nsw_odds_region', SCRIPT)
+  module = importlib.util.module_from_spec(spec)
+  sys.modules[spec.name] = module
+  spec.loader.exec_module(module)
+  return module
+
+
+script = _load_script()
+
+
+def _rows(comparison: str) -> pl.DataFrame:
+  names = ['treated', 'control', comparison]
+  sample = [s for s in names for _ in range(SIZES[s])]
+  row = [i for s in names for i in range(SIZES[s])]
+  return pl.DataFrame(
+    {'sample': pl.Series(sample, dtype=SAMPLE_DTYPE), 'row': pl.Series(row, dtype=pl.UInt32)}
+  )
+
+
+def _fit(rows: pl.DataFrame, dropped=(), low=(), seed=7, ndpost=1000) -> MembershipFit:
+  """NSW men sit at 0.3 in every draw. `dropped` positions sit at 0.99 (an NSW man there is
+  dropped at c = 0.9). `low` positions sit at 0.1 (a comparison man there is dropped)."""
+  mean = np.full(rows.height, 0.3)
+  mean[list(low)] = 0.1
+  draws = np.tile(mean, (4, 1))
+  draws[:, list(dropped)] = 0.99
+  settings = {'seed': seed, 'ndpost': ndpost, 'nskip': ndpost}
+  return MembershipFit(draws=draws, mean=draws.mean(axis=0), rows=rows, settings=settings)
+
+
+def _covariates(samples, root=None) -> pl.DataFrame:
+  """Synthetic covariates in the loader's schema, with the sizes of `SIZES`."""
+  rng = np.random.default_rng(0)
+  frames = []
+  for sample in samples:
+    n = SIZES[sample]
+    frames.append(
+      pl.DataFrame(
+        {
+          'sample': pl.Series([sample] * n, dtype=SAMPLE_DTYPE),
+          's': pl.Series([int(sample in ('treated', 'control'))] * n, dtype=pl.Int8),
+          'row': pl.Series(range(n), dtype=pl.UInt32),
+          'age': rng.normal(30, 5, n),
+          'educ': rng.normal(11, 2, n),
+          're74': rng.normal(5, 2, n),
+          're75': rng.normal(5, 2, n),
+          **{c: pl.Series(rng.integers(0, 2, n), dtype=pl.Int8) for c in _BINARY},
+        }
+      )
+    )
+  return pl.concat(frames).sort('sample', 'row')
+
+
+_BINARY = ('black', 'hisp', 'married', 'nodegree', 'u74', 'u75')
+
+
+@pytest.fixture(autouse=True)
+def _synthetic_covariates(monkeypatch):
+  monkeypatch.setattr(script, 'load_covariates', _covariates)
+
+
+def test_stability_doubles_threshold_is_more_than_five_nsw_men():
+  rows = _rows('cps')
+  base = _fit(rows)
+  c = FROZEN_CUT['cps']
+  assert script.stability_doubles(base, _fit(rows, dropped=range(5)), c) is False
+  assert script.stability_doubles(base, _fit(rows, dropped=range(6)), c) is True
+  assert script.stability_doubles(base, base, c) is False
+
+
+def test_stability_doubles_ignores_comparison_men_and_counts_controls():
+  rows = _rows('cps')
+  base = _fit(rows)
+  # Comparison men start at position N_T + N_C. Five of them change status in the refit.
+  refit = _fit(rows, dropped=range(5), low=range(N_T + N_C, N_T + N_C + 5))
+  assert script.stability_doubles(base, refit, FROZEN_CUT['cps']) is False
+  # Positions N_T.. are control men: they count as NSW men.
+  assert script.stability_doubles(base, _fit(rows, dropped=range(N_T - 3, N_T + 3)), 0.9) is True
+  assert script.stability_doubles(base, _fit(rows, dropped=range(N_T, N_T + 6)), 0.9) is True
+  assert script.stability_doubles(base, _fit(rows, dropped=range(N_T, N_T + 5)), 0.9) is False
+
+
+class _Stub:
+  """A fitter that records its calls. The seed-20261208 fit drops 6 NSW men, always."""
+
+  def __init__(self, unstable=True, level=0.99):
+    self.calls = []
+    self.frames = []
+    self.unstable = unstable
+    self.level = level
+
+  def __call__(self, frame, covariates, seed, ndpost=1000, nskip=1000, chains=4):
+    self.calls.append((tuple(covariates), seed, ndpost, nskip, chains))
+    self.frames.append(set(frame.get_column('sample').cast(pl.String)))
+    rows = frame.sort('sample', 'row').select('sample', 'row')
+    dropped = range(6) if (seed == 20261208 and self.unstable) else ()
+    fit = _fit(rows, dropped=dropped, seed=seed, ndpost=ndpost)
+    fit.draws[:, list(dropped)] = self.level
+    return fit
+
+
+def test_fit_all_refits_once_when_doubled():
+  stub = _Stub()
+  fits = script.fit_all(FROZEN_CUT, samples=('cps',), kinds=('main',), fitter=stub)
+  assert set(fits) == {('cps', 'main')}
+  fit, refit, doubled = fits[('cps', 'main')]
+  assert doubled is True
+  assert [(c[1], c[2], c[3], c[4]) for c in stub.calls] == [
+    (20261207, 2000, 2000, 4),
+    (20261208, 2000, 2000, 4),
+    (20261207, 4000, 4000, 4),
+    (20261208, 4000, 4000, 4),
+  ]  # still unstable after doubling: no second doubling
+  assert fit.settings['ndpost'] == 4000 and refit.settings['seed'] == 20261208
+
+
+def test_fit_all_does_not_double_when_stable():
+  stub = _Stub(unstable=False)
+  fits = script.fit_all(FROZEN_CUT, samples=('psid',), kinds=('placebo',), fitter=stub)
+  assert fits[('psid', 'placebo')][2] is False
+  assert [c[2] for c in stub.calls] == [2000, 2000]
+
+
+def test_fit_all_covariates_and_defaults():
+  stub = _Stub()
+  fits = script.fit_all(FROZEN_CUT, fitter=stub)
+  assert set(fits) == {(s, k) for s in SAMPLES for k in KINDS}
+  assert {c[0] for c in stub.calls} == {
+    tuple(CONFIG.bart_covariates),
+    tuple(CONFIG.placebo_bart_covariates),
+  }
+  assert len(stub.calls) == 16  # four pairs, each doubled once
+
+
+def test_fit_all_applies_rule_at_each_samples_cut():
+  # The refit's six NSW men sit at 0.7: dropped at a cut of 0.5, kept at a cut of 0.9.
+  stub = _Stub(level=0.7)
+  fits = script.fit_all({'cps': 0.9, 'psid': 0.5}, fitter=stub)
+  assert fits[('cps', 'main')][2] is False and fits[('cps', 'placebo')][2] is False
+  assert fits[('psid', 'main')][2] is True and fits[('psid', 'placebo')][2] is True
+
+
+def test_fit_all_frame_is_nsw_plus_one_comparison():
+  stub = _Stub()
+  script.fit_all(FROZEN_CUT, samples=('psid',), kinds=('main',), fitter=stub)
+  assert stub.frames and all(f == {'treated', 'control', 'psid'} for f in stub.frames)
+  stub = _Stub()
+  script.fit_all(FROZEN_CUT, samples=('cps',), kinds=('main',), fitter=stub)
+  assert all(f == {'treated', 'control', 'cps'} for f in stub.frames)
+
+
+def _stub_fits(doubled=False):
+  return {
+    (s, k): (_fit(_rows(s), seed=20261207), _fit(_rows(s), seed=20261208), doubled)
+    for s in SAMPLES
+    for k in KINDS
+  }
+
+
+def _write_frozen(root: Path, monkeypatch, fits, flip=None) -> dict:
+  """Write the four frozen files (the retained region of each stub fit) and pin their digests."""
+  (root / PROCESSED).mkdir(parents=True, exist_ok=True)
+  pinned = {}
+  for (sample, kind), (fit, _refit, _d) in fits.items():
+    keep = retained_region(fit, FROZEN_CUT[sample], Q).keep
+    if flip == (sample, kind):
+      keep = keep.with_columns(pl.int_range(pl.len()).ne(0).and_(pl.col('kept')).alias('kept'))
+    name = f'frozen_{sample}_{kind}.parquet'
+    keep.write_parquet(root / PROCESSED / name)
+    pinned[(sample, kind)] = (
+      name,
+      hashlib.sha256((root / PROCESSED / name).read_bytes()).hexdigest(),
+    )
+  monkeypatch.setattr(script, 'FROZEN_FILES', pinned)
+  return pinned
+
+
+@pytest.fixture
+def root(fake_root):
+  (fake_root / LOG).write_text('| time |\n|---|\n| existing |\n')
+  return fake_root
+
+
+def _table_rows(text: str) -> list[str]:
+  lines = text.splitlines()
+  start = lines.index('| ' + ' | '.join(CANDIDATE_COLUMNS) + ' |')
+  rows = []
+  for line in lines[start + 2 :]:
+    if not line.startswith('|'):
+      break
+    rows.append(line)
+  return rows
+
+
+def test_candidates_mode_writes_no_region_and_no_log(root, monkeypatch):
+  fits = _stub_fits()
+  _write_frozen(root, monkeypatch, fits)
+  log_before = (root / LOG).read_bytes()
+  files_before = sorted(p.name for p in (root / PROCESSED).iterdir())
+
+  code = script.main(['candidates'], fit=lambda cuts: fits, root=root)
+
+  assert code == 0
+  assert (root / LOG).read_bytes() == log_before
+  assert sorted(p.name for p in (root / PROCESSED).iterdir()) == files_before
+  text = (root / RESULTS).read_text()
+  assert len(_table_rows(text)) == 20
+  for word in ('re78', 'bias', 'att'):
+    assert word not in text
+  for label in ('exploratory', 'closed form', 'estimate'):
+    assert label in text
+  assert 'r* = 22.38' in text and 'r* = 323.43' in text
+
+
+def test_candidates_mode_stamps_header(root, monkeypatch):
+  fits = _stub_fits()
+  pinned = _write_frozen(root, monkeypatch, fits)
+  script.main(['candidates'], fit=lambda cuts: fits, root=root)
+  text = (root / RESULTS).read_text()
+  sha = script._git(root, 'rev-parse', 'HEAD')
+  assert sha and sha in text
+  assert 'uv run python scripts/nsw_odds_region.py candidates' in text
+  assert '20261207' in text and '20261208' in text
+  assert 'bartz' in text
+  for _name, digest in pinned.values():
+    assert digest in text
+  for name in ('nswre74_treated.txt', 'psid_controls.txt'):
+    assert hashlib.sha256((root / 'data/raw/nsw' / name).read_bytes()).hexdigest() in text
+
+
+def test_extra_ratio_adds_rows(root, monkeypatch):
+  fits = _stub_fits()
+  _write_frozen(root, monkeypatch, fits)
+  script.main(
+    ['candidates', '--extra-ratio', '50', '--extra-ratio', '60'], fit=lambda c: fits, root=root
+  )
+  text = (root / RESULTS).read_text()
+  assert len(_table_rows(text)) == 28
+  assert '--extra-ratio 50.0' in text and '--extra-ratio 60.0' in text
+
+
+def test_reproduction_failure_exits_nonzero_and_writes_nothing(root, monkeypatch, capsys):
+  fits = _stub_fits()
+  _write_frozen(root, monkeypatch, fits, flip=('psid', 'placebo'))
+  code = script.main(['candidates'], fit=lambda cuts: fits, root=root)
+  assert code != 0
+  assert not (root / RESULTS).exists()
+  out = capsys.readouterr().out
+  assert 'region_stability' in out and 'psid' in out and 'placebo' in out
+
+
+def test_reproduction_checks_report_each_pair(root, monkeypatch):
+  fits = _stub_fits()
+  _write_frozen(root, monkeypatch, fits, flip=('cps', 'main'))
+  checks = script.reproduction_checks(fits, root=root)
+  assert len(checks) == 4
+  by = {(c['sample'], c['kind']): c for c in checks}
+  assert by[('cps', 'main')]['reproduced'] is False
+  assert by[('cps', 'main')]['differing'] == 1
+  assert all(by[k]['reproduced'] and by[k]['differing'] == 0 for k in by if k != ('cps', 'main'))
+
+
+def test_candidate_table_shape_and_order():
+  table = script.candidate_table(
+    _stub_fits(), CANDIDATE_RATIOS, _covariates(('treated', 'control', *SAMPLES))
+  )
+  assert table.columns == list(CANDIDATE_COLUMNS)
+  assert table.height == 20
+  assert table.equals(table.sort('ratio', 'sample', 'kind'))
+  assert set(table.get_column('kind')) == set(KINDS)
+  assert table.filter(pl.col('overlap').eq('yes')).height > 0
+
+
+def test_candidate_table_uses_phi_d_terms_for_placebo():
+  fits = _stub_fits()
+  cov = _covariates(('treated', 'control', *SAMPLES))
+  table = script.candidate_table(fits, CANDIDATE_RATIOS[:2], cov)
+  for row in table.iter_rows(named=True):
+    fit, refit, _ = fits[(row['sample'], row['kind'])]
+    terms = CONFIG.phi_terms if row['kind'] == 'main' else CONFIG.phi_d_terms
+    expected = candidate_summary(fit, refit, cov, row['sample'], row['kind'], row['ratio'], terms)
+    assert row['kish_ess'] == pytest.approx(expected['kish_ess'])
+  main = table.filter(pl.col('kind').eq('main')).get_column('kish_ess')
+  placebo = table.filter(pl.col('kind').eq('placebo')).get_column('kish_ess')
+  assert not np.allclose(main.to_numpy(), placebo.to_numpy())
+
+
+def test_unknown_mode_is_refused(root):
+  with pytest.raises(SystemExit):
+    script.main(['nonsense'], fit=lambda cuts: {}, root=root)
