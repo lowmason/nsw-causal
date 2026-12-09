@@ -1456,11 +1456,34 @@ def _fake_draws(region: str, seed: int, *, frozen: bool) -> pl.DataFrame:
   return pl.DataFrame(out)
 
 
+# `failing` -> (the region whose `prepare` reports a fault, the fault, as `prepare` words it).
+PREPARE_FAULTS = {
+  'assert 1': (
+    'R_L',
+    'R_L (assert 1): bench: the FRW point differs from the frozen point by 2e-10',
+  ),
+  'assert 2': ('R', 'R (assert 2): att_A2: differs from the stored value by 2e-08 (limit 1e-08)'),
+  'assert 1 on R_P': (
+    'R_P',
+    'R_P (assert 1): delta_p: the FRW point differs from the frozen point by 2e-10',
+  ),
+  'assert 2 on R_P': (
+    'R_P',
+    'R_P (assert 2): delta_p: differs from the stored value by 2e-08 (limit 1e-08)',
+  ),
+  'assert 1 on R_P,psid': (
+    'R_P,psid',
+    'R_P,psid (assert 1): pretrend: the FRW point differs from the frozen point by 2e-10',
+  ),
+}
+
+
 class FakeMain:
   """`main` with its covariates, statistics, outcome routes and files replaced.
 
-  `failing` names the check to break: 'sizes', 'assert 1' (R_L), 'assert 2' (R), 'assert 3'
-  (R_P,psid), 'assert 4' (a refused row) or 'assert 5' (a processed parquet changes).
+  `failing` names the check to break: 'sizes', a key of `PREPARE_FAULTS` (assert 1 or 2 in
+  `prepare`), 'assert 3' (R_P,psid), 'assert 4' (a refused row) or 'assert 5' (a processed
+  parquet changes).
   """
 
   def __init__(self, tmp_path, monkeypatch, failing=None):
@@ -1523,8 +1546,8 @@ class FakeMain:
     return {key: np.arange(n) for key, n in sizes.items()}
 
   def prepare(self, region, frame, y):
-    broken = {'assert 1': 'R_L', 'assert 2': 'R'}.get(self.failing)
-    faults = [f'{region} ({self.failing}): fake'] if region == broken else []
+    broken, fault = PREPARE_FAULTS.get(self.failing, (None, None))
+    faults = [fault] if region == broken else []
     columns = script.RUNS[region].columns
     gaps = {'R': {'fingerprint': 0.0, 'att_A3': 1e-9}, 'R_P': {'delta_p': 1e-9}}
     self.prepared[region] = script.Prepared(
@@ -1567,6 +1590,11 @@ class FakeMain:
   ('failing', 'message', 'rows'),
   [
     ('sizes', 'R_L: group sizes', 0),
+    # A placebo region fails assert 1 or 2 before the first load. R_P,psid has no assert 2:
+    # it has no stored replicates, so `prepare` runs assert 2 on R and R_P only.
+    ('assert 1 on R_P', r'R_P \(assert 1\)', 0),
+    ('assert 2 on R_P', r'R_P \(assert 2\): delta_p', 0),
+    ('assert 1 on R_P,psid', r'R_P,psid \(assert 1\)', 0),
     ('assert 3', r'R_P,psid \(assert 3\)', 0),
     ('assert 2', r'R \(assert 2\)', 1),
     ('assert 1', r'R_L \(assert 1\)', 3),
