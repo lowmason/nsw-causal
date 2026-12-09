@@ -50,7 +50,7 @@ from multiprocessing import get_context
 import numpy as np
 import polars as pl
 import scipy.stats
-from scipy.optimize import linprog
+from scipy.optimize import OptimizeResult, linprog
 
 import nsw_causal.arms as arm_module
 from nsw_causal.basis import phi
@@ -67,8 +67,11 @@ from nsw_causal.sensitivity import (
 )
 
 # HiGHS's presolve takes seconds on the one-row LP of an intercept-only fit and only slows the
-# others; without it the dual simplex finds the same optima.
+# others; without it the dual simplex finds the same optima. On the badly scaled phi design of R it
+# can stop short of an optimum (HiGHS status 15: 1 or 2 of 8,000 replicate refits on made-up
+# outcomes in Task 6's preflight), so `_highs` solves such an LP once more with presolve on.
 HIGHS_OPTIONS = {'presolve': False}
+RETRY_OPTIONS = {'presolve': True}
 
 
 @dataclass(frozen=True)
@@ -92,6 +95,23 @@ class SharpReplicates:
         raise ValueError(f'replicate {i}: rows {np.shape(rows)} but odds {np.shape(odds)}')
 
 
+def _highs(what: str, c: np.ndarray, a_eq: np.ndarray, b_eq: np.ndarray, bounds) -> OptimizeResult:
+  """`linprog(method='highs')` with `HIGHS_OPTIONS`, retried once with presolve on.
+
+  When the first solve is optimal (status 0), its result is returned as is, so every LP that
+  solves with presolve off gives the same result as before the retry existed. Otherwise the same
+  LP is solved once more with `RETRY_OPTIONS`, and that result is returned if it is optimal.
+  Raises `RuntimeError` ('the {what} LP failed: ' and HiGHS's message, which names its status)
+  when the retry is not optimal either.
+  """
+  res = linprog(c, A_eq=a_eq, b_eq=b_eq, bounds=bounds, method='highs', options=HIGHS_OPTIONS)
+  if res.status != 0:
+    res = linprog(c, A_eq=a_eq, b_eq=b_eq, bounds=bounds, method='highs', options=RETRY_OPTIONS)
+  if res.status != 0:
+    raise RuntimeError(f'the {what} LP failed: {res.message}')
+  return res
+
+
 def _taus(lam: float) -> tuple[float, float]:
   """(tau-, tau+) = (1/(1 + lam), lam/(1 + lam))."""
   return 1.0 / (1.0 + lam), lam / (1.0 + lam)
@@ -107,7 +127,8 @@ def linear_quantile(
   x carries its own intercept column. The fit is not odds-weighted. The LP is solved exactly by
   HiGHS in its dual form: max y'd subject to x'd = 0 and (tau - 1) count <= d <= tau count, whose
   equality multipliers are -b. When the fit has several optima, HiGHS's answer is taken as is.
-  Raises `RuntimeError` when HiGHS does not report an optimum.
+  A solve that is not optimal is retried once with presolve on (`_highs`). Raises `RuntimeError`
+  when HiGHS does not report an optimum on the retry either.
   """
   x = np.asarray(x, dtype=np.float64)
   y = np.asarray(y, dtype=np.float64)
@@ -123,36 +144,19 @@ def linear_quantile(
   if not (np.isfinite(x).all() and np.isfinite(y).all()):
     raise ValueError('x and y must be finite')
   bounds = np.column_stack([(tau - 1.0) * weight, tau * weight])
-  res = linprog(
-    -y,
-    A_eq=x.T,
-    b_eq=np.zeros(x.shape[1]),
-    bounds=bounds,
-    method='highs',
-    options=HIGHS_OPTIONS,
-  )
-  if res.status != 0:
-    raise RuntimeError(f'the quantile LP failed: {res.message}')
+  res = _highs('quantile', -y, x.T, np.zeros(x.shape[1]), bounds)
   return -np.asarray(res.eqlin.marginals, dtype=np.float64)
 
 
 def _sharp_side(odds: np.ndarray, y: np.ndarray, q: np.ndarray, lam: float, sense: float) -> float:
   """min (sense = 1) or max (sense = -1) of sum(o h y) / sum(o h) over h in [1/lam, lam]^n with
-  sum(o h) = sum(o) and sum(o h q) = sum(o q), by HiGHS. The value is read at HiGHS's h, put
-  back in the box, so it is the normalized mean at a box-feasible h."""
+  sum(o h) = sum(o) and sum(o h q) = sum(o q), by HiGHS (`_highs`: a solve that is not optimal
+  is retried once with presolve on). The value is read at HiGHS's h, put back in the box, so it
+  is the normalized mean at a box-feasible h."""
   w = odds / odds.sum()
   a_eq = np.vstack([w, w * q])
   # The right-hand side is a_eq @ 1, so h = 1 is feasible as HiGHS sums.
-  res = linprog(
-    sense * (w * y),
-    A_eq=a_eq,
-    b_eq=a_eq.sum(axis=1),
-    bounds=(1.0 / lam, lam),
-    method='highs',
-    options=HIGHS_OPTIONS,
-  )
-  if res.status != 0:
-    raise RuntimeError(f'the sharp-bound LP failed: {res.message}')
+  res = _highs('sharp-bound', sense * (w * y), a_eq, a_eq.sum(axis=1), (1.0 / lam, lam))
   wh = w * np.clip(res.x, 1.0 / lam, lam)
   # NumPy's pairwise sums, not BLAS dot products, whose rounding moves with the arrays' memory
   # alignment and so with the worker count.

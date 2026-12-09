@@ -1,22 +1,30 @@
 """Tests for `sharp`, the Dorn and Guo sharp bounds on the A2 control mean (R19; plan 6, Task 5).
 
-Synthetic outcomes only. No real file is read and no outcome is loaded.
+Synthetic outcomes only, and no outcome is loaded. One regression test reads the real covariates of
+region R through `region_frames.covariate_frame`, which reads no outcome and writes no
+`ACCESS_LOG.md` row. That test alone replaces the conftest guard with a stricter one, as
+`tests/test_region_frames.py` does: a real raw file is read only through `usecols` that leave out
+re78, and every outcome route raises.
 """
 
 import itertools
 import math
+import os
+from pathlib import Path
 
 import numpy as np
 import pytest
 import scipy.optimize
 import scipy.stats
 
-from nsw_causal import sharp
+import nsw_causal.arms as arm_module
+from nsw_causal import nsw, region_frames, sharp
 from nsw_causal.basis import phi
 from nsw_causal.bootstrap import stratified_bootstrap
 from nsw_causal.design import CONFIG
 from nsw_causal.lower_bound import BoundTest, bound_test, lower_bound
 from nsw_causal.realdata import bootstrap_groups, retained_frame
+from nsw_causal.region_frames import REGIONS, covariate_frame
 from nsw_causal.sensitivity import (
   MsmReplicates,
   _a2_odds_on,
@@ -182,6 +190,10 @@ def small_case(seed: int, n: int = 8) -> tuple[np.ndarray, np.ndarray, np.ndarra
 
 def refuse(*args, **kwargs):
   raise AssertionError('nothing is fitted or solved at Lambda = 1')
+
+
+def refuse_outcomes(*args, **kwargs):
+  raise AssertionError('a test tried to load outcomes or write the access log')
 
 
 def misaligned(a: np.ndarray, offset: int) -> np.ndarray:
@@ -401,6 +413,171 @@ def test_a_failed_lp_raises(monkeypatch):
     sharp_bounds(odds, yy, q_minus, q_plus, 2.0)
   with pytest.raises(RuntimeError, match='synthetic failure'):
     linear_quantile(np.ones((5, 1)), np.arange(5.0), 0.5)
+
+
+# --- A solve that is not optimal is retried once with presolve on ------------------------------
+
+REAL_LINPROG = scipy.optimize.linprog
+PRESOLVE_OFF, PRESOLVE_ON = {'presolve': False}, {'presolve': True}
+# What Task 6's preflight met on R: scipy status 4 with HiGHS status 15.
+STATUS_15 = (
+  4,
+  'The HiGHS status code was not recognized. '
+  '(HiGHS Status 15: model_status is Unknown; primal_status is Feasible)',
+)
+ITERATION_LIMIT = (1, 'Iteration limit reached. (HiGHS Status 14: model_status is Iteration limit)')
+
+
+def scripted_linprog(fail: set[int], calls: list, failure: tuple[int, str] = STATUS_15):
+  """`linprog` that records every call as (args, kwargs, result). The calls numbered in `fail`,
+  from 0, return `failure` (a status and a message); the others are solved by the real linprog."""
+
+  def solve(*args, **kwargs):
+    if len(calls) in fail:
+      status, message = failure
+      res = scipy.optimize.OptimizeResult(status=status, message=message, x=None, eqlin=None)
+    else:
+      res = REAL_LINPROG(*args, **kwargs)
+    calls.append((args, kwargs, res))
+    return res
+
+  return solve
+
+
+def options(calls: list) -> list[dict]:
+  return [kwargs['options'] for _, kwargs, _ in calls]
+
+
+def assert_same_lp(first: tuple, second: tuple) -> None:
+  """The two calls solve the same LP; only their options may differ."""
+  (args1, kwargs1, _), (args2, kwargs2, _) = first, second
+  assert len(args1) == len(args2) and set(kwargs1) == set(kwargs2)
+  for a, b in zip(args1, args2, strict=True):
+    np.testing.assert_array_equal(a, b)
+  for key in kwargs1:
+    if key != 'options':
+      np.testing.assert_array_equal(np.asarray(kwargs1[key]), np.asarray(kwargs2[key]))
+
+
+def qr_case() -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+  rng = np.random.default_rng(41)
+  n = 13
+  xx = np.column_stack([np.ones(n), rng.normal(size=n)])
+  return xx, 1.0 + 2.0 * xx[:, 1] + rng.standard_t(3, size=n), rng.integers(1, 5, n).astype(float)
+
+
+@pytest.mark.parametrize('failure', [STATUS_15, ITERATION_LIMIT], ids=['status 15', 'iterations'])
+def test_linear_quantile_retries_a_solve_that_is_not_optimal_with_presolve_on(monkeypatch, failure):
+  calls: list = []
+  monkeypatch.setattr(sharp, 'linprog', scripted_linprog({0}, calls, failure))
+  xx, yy, c = qr_case()
+  beta = linear_quantile(xx, yy, 0.3, c)
+  assert options(calls) == [PRESOLVE_OFF, PRESOLVE_ON]
+  assert_same_lp(calls[0], calls[1])
+  np.testing.assert_array_equal(beta, -calls[1][2].eqlin.marginals)
+  np.testing.assert_allclose(beta, qr_by_subsets(xx, yy, 0.3, c), rtol=0, atol=1e-9)
+
+
+@pytest.mark.parametrize('failure', [STATUS_15, ITERATION_LIMIT], ids=['status 15', 'iterations'])
+def test_sharp_bounds_retry_a_solve_that_is_not_optimal_with_presolve_on(monkeypatch, failure):
+  odds, yy, q_minus, q_plus = small_case(1)
+  calls: list = []
+  monkeypatch.setattr(sharp, 'linprog', scripted_linprog({0, 2}, calls, failure))
+  lo, hi = sharp_bounds(odds, yy, q_minus, q_plus, 2.0)
+  assert options(calls) == [PRESOLVE_OFF, PRESOLVE_ON, PRESOLVE_OFF, PRESOLVE_ON]
+  assert_same_lp(calls[0], calls[1])
+  assert_same_lp(calls[2], calls[3])
+  assert lo == pytest.approx(lp_by_vertices(odds, yy, q_minus, 2.0, 1.0), abs=1e-10)
+  assert hi == pytest.approx(lp_by_vertices(odds, yy, q_plus, 2.0, -1.0), abs=1e-10)
+  # The value is read at the retry's h. The script fails call 0 again after the clear.
+  calls.clear()
+  value = sharp._sharp_side(odds, yy, q_minus, 2.0, 1.0)
+  assert options(calls) == [PRESOLVE_OFF, PRESOLVE_ON]
+  wh = odds / odds.sum() * np.clip(calls[1][2].x, 0.5, 2.0)
+  assert value == float(np.sum(wh * yy) / np.sum(wh))
+
+
+def test_a_solve_that_fails_with_presolve_on_too_raises_as_before(monkeypatch):
+  odds, yy, q_minus, q_plus = small_case(9)
+  calls: list = []
+  monkeypatch.setattr(sharp, 'linprog', scripted_linprog({0, 1}, calls))
+  with pytest.raises(RuntimeError, match=r'^the sharp-bound LP failed: .*HiGHS Status 15'):
+    sharp_bounds(odds, yy, q_minus, q_plus, 2.0)
+  assert options(calls) == [PRESOLVE_OFF, PRESOLVE_ON]
+  calls.clear()
+  with pytest.raises(RuntimeError, match=r'^the quantile LP failed: .*HiGHS Status 15'):
+    linear_quantile(*qr_case()[:2], 0.5)
+  assert options(calls) == [PRESOLVE_OFF, PRESOLVE_ON]
+
+
+def test_an_optimal_first_solve_is_used_as_is(monkeypatch):
+  calls: list = []
+  monkeypatch.setattr(sharp, 'linprog', scripted_linprog(set(), calls))
+  xx, yy, c = qr_case()
+  beta = linear_quantile(xx, yy, 0.7, c)
+  assert options(calls) == [PRESOLVE_OFF]
+  np.testing.assert_array_equal(beta, -calls[0][2].eqlin.marginals)
+  odds, yy, q_minus, q_plus = small_case(2)
+  for sense in (1.0, -1.0):
+    calls.clear()
+    value = sharp._sharp_side(odds, yy, q_minus, 2.0, sense)
+    assert options(calls) == [PRESOLVE_OFF]
+    wh = odds / odds.sum() * np.clip(calls[0][2].x, 0.5, 2.0)
+    assert value == float(np.sum(wh * yy) / np.sum(wh))
+  calls.clear()
+  sharp_point_bounds(o, xk, y_30pct_zeros, 2.0)
+  assert options(calls) == [PRESOLVE_OFF] * 4
+
+
+REAL_RAW_DIR = nsw.REPO_ROOT / 'data' / 'raw' / 'nsw'
+RE78_COLUMN = 9
+_REAL_LOADTXT = np.loadtxt
+
+
+def covariates_only_loadtxt(fname, *args, **kwargs):
+  """`np.loadtxt` that reads a real raw file only through `usecols` that leave out re78."""
+  if isinstance(fname, str | os.PathLike) and Path(fname).resolve().is_relative_to(REAL_RAW_DIR):
+    usecols = kwargs.get('usecols')
+    if usecols is None or RE78_COLUMN in list(usecols) or -1 in list(usecols):
+      raise RuntimeError(f'a test tried to read the outcome column of {Path(fname).name}')
+  return _REAL_LOADTXT(fname, *args, **kwargs)
+
+
+def test_replicate_1593_of_r_solves_through_the_retry(monkeypatch):
+  # Task 6's preflight: on the real R covariates with made-up outcomes (seed 0), the tau- quantile
+  # LP of frozen replicate 1593 at Lambda = 1.5 stops at HiGHS status 15 with presolve off.
+  monkeypatch.setattr(np, 'loadtxt', covariates_only_loadtxt)
+  for module, name in (
+    (nsw, 'load_outcomes'),
+    (nsw, 'log_access'),
+    (region_frames, 'read_lalonde_outcomes'),
+  ):
+    monkeypatch.setattr(module, name, refuse_outcomes)
+  frame = covariate_frame(REGIONS['R'])
+  groups = bootstrap_groups(frame)
+  rng = np.random.default_rng(0)
+  n = frame.height
+  yy = np.where(rng.random(n) < 0.3, 0.0, rng.gamma(2.0, 3.0, n))
+  basis = phi(frame, CONFIG.phi_terms)
+  rep = np.random.default_rng(np.random.SeedSequence(BOOT_SEED).spawn(1594)[1593])
+  draw = {
+    name: rep.choice(np.asarray(groups[name]), size=len(groups[name]), replace=True)
+    for name in sorted(groups)
+  }
+  t, k = draw['treated'], draw['comparison']
+  odds = np.exp(basis[k] @ arm_module.a2_odds(basis[t], basis[k], yy[k]).info['beta'])
+  calls: list = []
+  monkeypatch.setattr(sharp, 'linprog', scripted_linprog(set(), calls))
+  lo, hi = sharp._replicate(basis, 1.5, (odds, yy[k], k))
+  assert [(kw['options'], res.status) for _, kw, res in calls[:2]] == [
+    (PRESOLVE_OFF, 4),
+    (PRESOLVE_ON, 0),
+  ]
+  assert all(res.status == 0 for _, _, res in calls[1:])
+  # Task 6's diagnostic printed these after the same retry (task-6-diag4.log, seed 0).
+  assert (lo, hi) == pytest.approx((2.78383716, 5.62600356), abs=1e-8)
+  f_lo, f_hi = msm_bounds(odds, yy[k], 1.5)
+  assert f_lo <= lo <= hi <= f_hi
 
 
 # --- linear_quantile ---------------------------------------------------------------------------
