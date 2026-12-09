@@ -2,7 +2,7 @@
 
 Designed and directed by Lowell Mason; implemented with Claude Code. Design decisions, predictions and the blinded statement are Lowell's own.
 
-**Status.** Claude's draft of 2026-12-07, for Lowell's G5 review at Checkpoint L8. It reports spec §8.3 steps 1 to 6 for the CPS-SSA-1 comparison sample. Lowell ruled on the scores of real-data items 1 and 3 at L8 (2026-12-07). The PSID-1 section reports the replication on PSID-1 (spec §8.4). It ran after the unblinding, so it is not blinded. Lowell signed off G5 on 2026-12-07 (see the last line). After the sign-off, Claude added the comparison with Imbens and Xu at Lowell's request: the section "Comparison with Imbens and Xu", with one-line pointers to it on page one, beside the blinded statement and in "Limitations". Lowell reviewed those additions, with the matching text in `BRIEF.md` and the README, and signed them off on 2026-12-07. Later on 2026-12-07, at Lowell's request, Claude added three *exploratory* analyses: "LaLonde's full male sample", "The 2×2 sample decomposition" and, inside the comparison section, "Omitted-variable bias beside Figure B3". Lowell approved the omitted-variable-bias part and the LaLonde section on 2026-12-07. Lowell signed off the 2×2 section with Stage 1 on 2026-12-07. Later on 2026-12-07, Claude added Stage 2's second readings (`specs/nsw-benchmark.md` requirements 5 to 12). Each is a block headed "Second reading (added after the sign-off, *exploratory*)" at the end of the section it qualifies. Their numbers come from `results/second_readings.md`, `results/lower_bound.md` and `results/prediction_rules.md`. The blocks change no frozen verdict or label. Lowell signed off Stage 2 on 2026-12-07. On 2026-12-08, Claude added Stage 3's new estimates (`specs/nsw-benchmark.md` requirements 13 to 17). Each is a block headed "New estimate (added after the sign-off, *exploratory*)" at the end of the section it qualifies. Their numbers come from `results/new_estimates.md` and `results/a5_both.md`. The blocks change no frozen value, verdict or label. Lowell signed off Stage 3 on 2026-12-08.
+**Status.** Claude's draft of 2026-12-07, for Lowell's G5 review at Checkpoint L8. It reports spec §8.3 steps 1 to 6 for the CPS-SSA-1 comparison sample. Lowell ruled on the scores of real-data items 1 and 3 at L8 (2026-12-07). The PSID-1 section reports the replication on PSID-1 (spec §8.4). It ran after the unblinding, so it is not blinded. Lowell signed off G5 on 2026-12-07 (see the last line). After the sign-off, Claude added the comparison with Imbens and Xu at Lowell's request: the section "Comparison with Imbens and Xu", with one-line pointers to it on page one, beside the blinded statement and in "Limitations". Lowell reviewed those additions, with the matching text in `BRIEF.md` and the README, and signed them off on 2026-12-07. Later on 2026-12-07, at Lowell's request, Claude added three *exploratory* analyses: "LaLonde's full male sample", "The 2×2 sample decomposition" and, inside the comparison section, "Omitted-variable bias beside Figure B3". Lowell approved the omitted-variable-bias part and the LaLonde section on 2026-12-07. Lowell signed off the 2×2 section with Stage 1 on 2026-12-07. Later on 2026-12-07, Claude added Stage 2's second readings (`specs/nsw-benchmark.md` requirements 5 to 12). Each is a block headed "Second reading (added after the sign-off, *exploratory*)" at the end of the section it qualifies. Their numbers come from `results/second_readings.md`, `results/lower_bound.md` and `results/prediction_rules.md`. The blocks change no frozen verdict or label. Lowell signed off Stage 2 on 2026-12-07. On 2026-12-08, Claude added Stage 3's new estimates (`specs/nsw-benchmark.md` requirements 13 to 17). Each is a block headed "New estimate (added after the sign-off, *exploratory*)" at the end of the section it qualifies. Their numbers come from `results/new_estimates.md` and `results/a5_both.md`. The blocks change no frozen value, verdict or label. Lowell signed off Stage 3 on 2026-12-08. On 2026-12-09, Claude added Stage 4's resampling and sensitivity results (`specs/nsw-benchmark.md` requirements 18 to 20). Each is a block headed "Resampling and sensitivity (added after the sign-off, *exploratory*)" at the end of the section it qualifies. Their numbers come from `results/frw.md`, `results/sharp_bounds.md` and `results/block_calibration.md`. The runs were on 2026-12-08 (requirement 18) and 2026-12-09 (requirements 19 and 20). The blocks change no frozen value, verdict or label. They are Claude's draft for Lowell's review. Lowell has not yet reviewed Stage 4.
 
 **Sources.** Every number of this project comes from a committed file, cited beside it. Imbens and Xu's numbers come from their tutorial, their repository's data files and their paper, cited in the section "Comparison with Imbens and Xu". This report computes no new result. A difference or a ratio of reported numbers is marked "arithmetic". The spec is [`specs/nsw-benchmark-spec.md`](../../specs/nsw-benchmark-spec.md). The freeze is [`DESIGN_FREEZE.md`](DESIGN_FREEZE.md) and the memo is [`DESIGN_MEMO.md`](DESIGN_MEMO.md).
 
@@ -124,6 +124,26 @@ All values are *estimate*s.
 - On R_P, the interval excludes zero, and its lower end lies below −\$1,000. So the second reading on R_P is "detected difference" (*exploratory*).
 - The PSID-1 placebo on R_P,psid gets no second reading. Its verdict stays withheld (see "PSID-1").
 
+### Resampling and sensitivity (added after the sign-off, *exploratory*)
+
+Source: [`frw.md`](results/frw.md), sections "R_P: the CPS-SSA-1 placebo region, the placebo and the pre-trend contrast" and "Agreement of the FRW and frozen intervals on CPS-SSA-1" (`specs/nsw-benchmark.md` requirement 18). This block reruns the placebo and the pre-trend contrast on R_P with a second bootstrap scheme. Every number in it is on R_P and is *exploratory*. The frozen label "inconclusive", its second reading and the intervals above stay as recorded. The new intervals get no verdict and no reading.
+
+**The fractional-random-weight (FRW) bootstrap** (plan 6, D5). Each FRW replicate keeps every man and gives him a strictly positive random weight. The weight is an Exp(1) draw divided by the mean of the draws in his group: `treated`, `control` or `comparison`. So the weights of each group have mean 1, and the group sizes stay fixed. The scheme follows Xu et al. (2020), read in full (`specs/nsw-refrences.md`). The normalization within each group is the project's adaptation, which the paper does not discuss. The FRW run has 2,000 replicates with seed 20261217 (*assumption*s). A fit that raises one of `sampledef.FAILURES`, which includes `LinAlgError`, counts as a failed replicate for that fit. The scheme was set after the sign-off, so every FRW result is *exploratory*. The frozen scheme stays the stratified bootstrap with seed 20261209.
+
+**The agreement rule** (plan 6, D4 and D7). The rule compares each end of an FRW interval with the same end of the frozen interval, at 90% and at 95%. An end holds when the gap \|FRW − frozen\| is at most k·√(se_FRW² + se_frozen²), with k = 3. Each se is the SD of that end over 1,000 resamples of the finite replicate values, with seed 20261218 (*assumption*s). A row holds when both its ends hold. The rule runs only on the CPS-SSA-1 regions R, R_P and R_L, as one family of 88 checks. At k = 3, one or more checks may fail by chance alone (`frw.md:175`). A failed row is a finding, reported to Lowell, and nothing is tuned. The rule was set after the sign-off, so its counts are *exploratory*. The count for the whole family is in "The estimates".
+
+All values in the table are *estimate*s, in dollars of RE75 for the two placebo rows and of RE75 − RE74 for the pre-trend row (`frw.md:155–157`). The point is the frozen statistic on the full groups, as recorded.
+
+| Region | Quantity | Point | Frozen 90% | FRW 90% | Frozen 95% | FRW 95% | Failed replicates, frozen / FRW | Label |
+|---|---|---|---|---|---|---|---|---|
+| R_P | A2 placebo contrast (`delta_p`) | −\$1,379.04 | [−\$2,166.22, −\$686.96] | [−\$2,163.86, −\$738.39] | [−\$2,334.30, −\$562.66] | [−\$2,358.31, −\$636.22] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+| R_P | experimental contrast (`exp_p`) | \$227.92 | [−\$348.04, \$807.07] | [−\$364.70, \$829.86] | [−\$481.60, \$915.25] | [−\$466.19, \$933.69] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+| R_P | pre-trend contrast, RE75 − RE74 (`pretrend`) | −\$464.58 | [−\$1,074.17, \$159.33] | [−\$1,101.68, \$132.90] | [−\$1,184.03, \$260.78] | [−\$1,297.58, \$236.77] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+
+- On R_P, no replicate failed under either scheme, and no FRW fit raised `LinAlgError` (`frw.md:155–157`, *exploratory*).
+- On R_P, each of the six agreement rows (three quantities at two levels) holds at both ends (`frw.md:209–214`, *exploratory*).
+- On R_P, the FRW statistic at unit weights equals the frozen statistic on the full groups (`frw.md`, check 1, *exploratory*). The run drew the frozen pre-trend replicates on R_P again, from covariates. They reproduce `pretrend.md:20` at the printed digits (`frw.md`, check 3).
+
 ## The estimates
 
 Source: [`results/estimates.md`](results/estimates.md). Region R. The outcome is RE78. The bootstrap has 2,000 stratified replicates with seed 20261209. Every nuisance model is refitted in each replicate. No replicate failed for any arm. A3 dropped no term (freeze §6.1).
@@ -147,6 +167,49 @@ All values are *estimate*s. A0 to A5 rest on the same identifying assumption, so
 - Mechanism (memo row 6, *closed form*): the cap lowers these men's recorded RE78. With positive weights, it pulls the A2 control mean down by their weight times the earnings cut off. That raises the A2 ATT. The files do not record the earnings above the cap, so the weight share does not bound the size of the shift.
 
 **RE78 zeros** (full samples, *estimate*s, `re78_audit.md`). 45 of 185 treated men, 92 of 260 controls and 2,172 of 15,992 CPS men had zero 1978 earnings.
+
+### Resampling and sensitivity (added after the sign-off, *exploratory*)
+
+Source: [`frw.md`](results/frw.md), sections "R: CPS-SSA-1, the frozen bootstrap arms and the benchmark", "Agreement of the FRW and frozen intervals on CPS-SSA-1" and "A1 and `LinAlgError` under both schemes" (`specs/nsw-benchmark.md` requirement 18). This block reruns the frozen bootstrap statistics on R with the FRW bootstrap. The scheme and the agreement rule are defined in "The placebo". Every number in this block names its region and is *exploratory*. The estimates, the benchmark, the b̂ values and the verdicts of this report stay as recorded. The FRW intervals get no verdict.
+
+All values in the table are *estimate*s, in dollars of RE78 (`frw.md:97–110`). The point is the frozen statistic on the full groups, as recorded. At unit weights the FRW statistic equals it (`frw.md`, check 1).
+
+| Region | Quantity | Point | Frozen 90% | FRW 90% | Frozen 95% | FRW 95% | Failed replicates, frozen / FRW | Label |
+|---|---|---|---|---|---|---|---|---|
+| R | benchmark: treated mean minus control mean (`bench`) | \$2,037.30 | [\$816.06, \$3,433.38] | [\$819.35, \$3,271.02] | [\$593.49, \$3,623.54] | [\$535.86, \$3,587.76] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+| R | regression-adjusted benchmark (`bench_adj`, plan 2, G9 check) | \$1,991.30 | [\$710.89, \$3,373.80] | [\$781.93, \$3,182.45] | [\$492.57, \$3,690.96] | [\$538.34, \$3,474.25] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+| R | ATT of A0 | −\$1,978.44 | [−\$3,086.54, −\$763.83] | [−\$3,046.17, −\$813.59] | [−\$3,279.45, −\$543.57] | [−\$3,200.58, −\$551.69] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+| R | b̂ of A0 | −\$4,015.74 | [−\$4,693.25, −\$3,347.20] | [−\$4,684.87, −\$3,308.75] | [−\$4,814.43, −\$3,143.10] | [−\$4,811.73, −\$3,156.83] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+| R | ATT of A1 | \$1,300.19 | [\$83.95, \$2,533.58] | [\$166.39, \$2,566.45] | [−\$108.99, \$2,806.56] | [−\$72.80, \$2,882.85] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+| R | b̂ of A1 | −\$737.11 | [−\$1,538.66, \$83.21] | [−\$1,564.69, \$124.87] | [−\$1,687.18, \$263.05] | [−\$1,709.54, \$299.65] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+| R | ATT of A2 | \$1,925.43 | [\$654.98, \$3,340.31] | [\$736.80, \$3,296.10] | [\$370.92, \$3,552.70] | [\$489.80, \$3,588.68] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+| R | b̂ of A2 | −\$111.87 | [−\$1,071.43, \$898.62] | [−\$1,035.43, \$860.55] | [−\$1,259.45, \$1,050.10] | [−\$1,194.42, \$1,035.74] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+| R | ATT of A3 | \$1,654.02 | [\$434.08, \$2,947.02] | [\$508.32, \$2,952.08] | [\$173.13, \$3,215.23] | [\$234.05, \$3,254.30] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+| R | b̂ of A3 | −\$383.28 | [−\$1,280.40, \$537.61] | [−\$1,254.71, \$559.85] | [−\$1,467.39, \$730.79] | [−\$1,447.68, \$706.58] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+| R | ATT of A4 | \$1,665.18 | [\$400.49, \$3,026.08] | [\$469.32, \$3,004.58] | [\$136.61, \$3,231.21] | [\$187.09, \$3,305.67] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+| R | b̂ of A4 | −\$372.12 | [−\$1,353.53, \$617.03] | [−\$1,341.35, \$626.26] | [−\$1,587.30, \$807.15] | [−\$1,536.78, \$758.74] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+| R | ATT of A6 | \$2,230.17 | [\$983.98, \$3,575.38] | [\$1,005.22, \$3,529.95] | [\$705.35, \$3,823.81] | [\$782.33, \$3,864.28] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+| R | b̂ of A6 | \$192.88 | [−\$722.13, \$1,154.40] | [−\$738.09, \$1,147.81] | [−\$899.96, \$1,305.14] | [−\$933.63, \$1,311.95] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+
+**Agreement on R, R_P and R_L** (plan 6, D4 and D7).
+
+- 86 of the 88 endpoint checks hold, and 2 of the 44 rows fail (`frw.md:177`, R, R_P and R_L, *exploratory*).
+- Both failed rows are on R, at the 90% level, and each fails at its upper end. They are findings, reported to Lowell (D7). Nothing was tuned (`frw.md:177`, *exploratory*).
+- `frw.md` states no cause for the two findings, and this report adds none.
+
+| Region | Quantity | Level | Frozen | FRW | `gap hi` | `tol hi` | Upper end holds | Label |
+|---|---|---|---|---|---|---|---|---|
+| R | `bench` | 90% | [\$816.06, \$3,433.38] | [\$819.35, \$3,271.02] | \$162.36 | \$147.57 | no | finding (D7), *exploratory* |
+| R | `bench_adj` | 90% | [\$710.89, \$3,373.80] | [\$781.93, \$3,182.45] | \$191.35 | \$178.28 | no | finding (D7), *exploratory* |
+
+`gap hi` is \|FRW − frozen\| at the upper end, and `tol hi` is the bound of the rule there (`frw.md:181`, `:183`). On R, the lower ends of both rows hold: `gap lo` is \$3.29 against `tol lo` \$133.07 for `bench`, and \$71.04 against \$123.17 for `bench_adj` (*exploratory*). On R, the 95% rows of `bench` and `bench_adj` hold at both ends (`frw.md:182`, `:184`, *exploratory*).
+
+**Failed replicates and `LinAlgError` on R.**
+
+- On R, no replicate failed under either scheme, and no FRW fit raised `LinAlgError` (`frw.md:97–110`, *exploratory*).
+- On R, A3 dropped no term in any replicate of either scheme (`frw.md:112`, *exploratory*).
+- On R and on R_psid, no A1 fit raised `LinAlgError` in the 2,000 replicates of either scheme (`frw.md:228`, *exploratory*). The frozen run catches only `simrun.ARM_FAILURES`, which leaves out `LinAlgError`, so such a fit would have stopped that run. `simrun.ARM_FAILURES` is unchanged.
+- Before it wrote, the run drew the first ten frozen replicates on R again. At the count weights of each draw, which weight each man by the number of times the draw picks him, the FRW statistic gives the stored values (`frw.md`, check 2, *exploratory*).
 
 ## Arm A5 under the Bayesian reporting rule
 
@@ -280,6 +343,62 @@ Source: [`results/ovb.md`](results/ovb.md). This is the analysis of Cinelli and 
 - β is the ATT only when three conditions hold (*assumption*s): unconfoundedness given phi, an effect on the treated that does not vary with phi, and a zero second term in the decomposition. The second term is zero when E[Y(0) | phi] or E[A | phi] is linear in phi.
 - If neither is linear, the second term need not be 0. `ovb.md` says "is not 0" at this point. The exact statement is "need not be 0".
 - The outcome-side bound for the group `re75, re75_2, u75` is an adaptation of the paper's single-covariate bound (*assumption*).
+
+### Resampling and sensitivity (added after the sign-off, *exploratory*)
+
+Sources: [`sharp_bounds.md`](results/sharp_bounds.md) (`specs/nsw-benchmark.md` requirement 19) and [`block_calibration.md`](results/block_calibration.md) (requirement 20). This block adds to the bounds, Λ\*, Λ_b and the calibration of arm A2 at the start of this section. It does not qualify the omitted-variable-bias subsection. Every number in this block is on R and is *exploratory*. Λ\*, Λ_b, the R8 bound and the calibration above stay as recorded. No number here gets a verdict. The same analyses on R_psid are at the end of "PSID-1".
+
+**Sharp bounds (R19).** Dorn and Guo (2023) give sharp bounds for the marginal sensitivity model. The paper was read in full as arXiv v3 (`specs/nsw-refrences.md`). At each Λ, each comparison man's A2 odds weight still moves by a factor in [1/Λ, Λ], as in the frozen bounds. The sharp bounds add two balance constraints from their eq. (33). The moved weights must keep the total odds weight and the odds-weighted fitted quantile of RE78 at their values under the A2 fit. The quantile model is a linear quantile regression of RE78 on phi among the comparison men. It is fit at τ = 1/(1 + Λ) for ν⁻ and at τ = Λ/(1 + Λ) for ν⁺, the lower and upper point bounds on the A2 control mean (*assumption*s). The run reuses the frozen stratified replicates, 2,000 with seed 20261209, and refits the A2 model and both quantile models in each (plan 6, D2). On R it kept 2,000 replicates, and 0 failed, as in the step file (`sharp_bounds.md:24`, *exploratory*).
+
+| Region | Λ\* frozen | Λ\* sharp | Λ_b frozen | Λ_b sharp | R8 bound frozen | R8 bound sharp | Label |
+|---|---|---|---|---|---|---|---|
+| R | 1.0752 | 1.0964 | 1.0225 | 1.0303 | 1.0000 | 1.0000 | *estimate*s, frozen as recorded, sharp *exploratory* |
+
+Source: `sharp_bounds.md:66`. Λ\* and Λ_b are bisected to 0.001 (`sharp_bounds.md:26`, *assumption*).
+
+- **At this sample size the trial cannot detect confounding on R, under the frozen and under the sharp bounds** (*exploratory*). The R8 bound is 1 under both (`sharp_bounds.md:71`). At Λ = 1 every weight factor is 1, so the sharp test is the frozen test, and it accepts Λ = 1. A bound of 1 is no evidence that A2 is unconfounded.
+- On R, the sharp Λ\* is 1.0964 and the frozen Λ\* is 1.0752. The sharp Λ_b is 1.0303 and the frozen Λ_b is 1.0225 (`sharp_bounds.md:73`, *exploratory*). The sharp bounds lie inside the frozen ones at each Λ, so each sharp value is at least the frozen one, up to the bisection tolerance (`sharp_bounds.md:69`).
+- **Λ\* wording (R9).** Λ also absorbs misspecification of the logistic odds model. So a Λ\* near 1 means that the A2 interval is fragile to any departure, not to confounding alone.
+
+All values in the table are *estimate*s, in dollars of RE78 (`sharp_bounds.md:90–94`). The frozen columns are as recorded in `sensitivity.md:25–29`. CI_Λ is the 95% interval on the A2 ATT over the kept replicates.
+
+| Region | Λ | ν⁻ frozen | ν⁻ sharp | ν⁺ frozen | ν⁺ sharp | CI_Λ frozen | CI_Λ sharp | 0 in CI_Λ, frozen / sharp | Label |
+|---|---|---|---|---|---|---|---|---|---|
+| R | 1 | \$4,983.53 | \$4,983.53 | \$4,983.53 | \$4,983.53 | [\$370.92, \$3,552.70] | [\$370.92, \$3,552.70] | no / no | frozen as recorded, sharp *exploratory* |
+| R | 1.25 | \$3,917.68 | \$4,177.17 | \$6,161.29 | \$5,879.12 | [−\$813.12, \$4,591.19] | [−\$557.94, \$4,338.02] | yes / yes | frozen as recorded, sharp *exploratory* |
+| R | 1.5 | \$3,158.33 | \$3,582.57 | \$7,179.82 | \$6,678.11 | [−\$1,873.00, \$5,302.97] | [−\$1,465.80, \$4,897.93] | yes / yes | frozen as recorded, sharp *exploratory* |
+| R | 2 | \$2,161.29 | \$2,768.69 | \$8,934.67 | \$8,037.35 | [−\$3,647.49, \$6,231.83] | [−\$3,010.82, \$5,646.03] | yes / yes | frozen as recorded, sharp *exploratory* |
+| R | 3 | \$1,178.36 | \$1,887.14 | \$11,535.00 | \$10,146.79 | [−\$6,208.87, \$7,132.78] | [−\$5,210.27, \$6,487.91] | yes / yes | frozen as recorded, sharp *exploratory* |
+
+- On R, at Λ = 1 the sharp point bounds and CI_Λ equal the frozen ones exactly. At each larger grid Λ they lie inside the frozen ones (`sharp_bounds.md:114`, *exploratory*).
+- **What is guaranteed here.** Dorn and Guo's sharpness and coverage results are their Theorems 3 and 4. They need their Condition 2: a bounded conditional density of the outcome that is positive near both quantiles. RE78 has a point mass at zero, which breaks Condition 2. So on R only the Λ = 1 equality and the nesting inside the frozen bounds are guaranteed, and both are algebraic. It is not shown that the sharp bounds are sharp for RE78, or that the sharp CI_Λ covers the identified set (*assumption*, `sharp_bounds.md:78`).
+- **The correction.** Their correction, "Correction", *Journal of the American Statistical Association* 119(548), 3188, is unread (*confirm*). It is not known whether it changes the estimator, the quantile model or the tie rule. Nothing here relies on it (`sharp_bounds.md:80`).
+- **The solver.** HiGHS solves the quantile and the sharp-bound linear programs (LPs) with presolve off. When that first solve is not optimal, the run solves the LP once more with presolve on, and it stops if that solve is not optimal either. The run did not record whether any LP needed the retry (`sharp_bounds.md:17–21`).
+- **The search.** The sharp CI_Λ need not be monotone in Λ, because the quantile models are refit at a new τ for each Λ. So on R the sharp Λ\* comes from a bisection between the frozen Λ\*, 1.0752, and 1.25, the first grid Λ whose sharp CI_Λ holds 0 (`sharp_bounds.md:73`, *exploratory*). This bracket departs from plan G7, whose search starts at Λ = 1 (plan 6, D6). The sharp Λ_b and the R8 bounds use the bracket of plan G7.
+- On R, the run also checked 10 evenly spaced Λ below the sharp Λ\* and 10 below the sharp Λ_b (`sharp_bounds.md:116`, *exploratory*). Below the sharp Λ\*, no checked Λ has 0 in the sharp CI_Λ. Below the sharp Λ_b, no checked Λ has sharp point bounds that hold the retained control mean, \$4,871.65 (`benchmark.md:26`).
+
+**Block calibration (R20).** The calibration above leaves out the 1975 earnings terms. R20 repeats it for eight covariate blocks, one per source covariate (plan 6, D3, *assumption*s). For each block, the A2 logistic model is refit on phi without the block's terms. For each retained comparison man, r_j is his A2 odds on the full phi over his A2 odds on the reduced phi. The `re75` block leaves out `re75`, `re75_2` and `u75`, so its r_j is the frozen calibration ratio above. On R, its row reproduces the frozen calibration at the printed digits (`block_calibration.md`, check 2, *exploratory*). The run read covariates only and loaded no outcome.
+
+`spread_centered` is the median over the comparison men of max(r/g, g/r), with g the geometric mean of r. It is the median factor by which a man's r_j lies above or below g. It is 1 when r is constant, and never below 1 (`block_calibration.md`, header and "Reading").
+
+R20 adapts the leave-one-covariate-out calibration of Masten, Poirier and Zhang (2024), read in full (`specs/nsw-refrences.md`), in three ways. It leaves out blocks of covariates, not single covariates. It measures the shift on the odds scale of the marginal sensitivity model, not on the probability scale of c-dependence. It works on the project's regions, not on the paper's PSID-1 subsample. No value or conclusion of the paper is used here (`block_calibration.md`).
+
+All values in the table are *estimate*s, *exploratory*, over the 3,979 retained comparison men on R, and they have no unit (`block_calibration.md:63–70`, count at `:39`). On R, the frozen Λ\* is 1.0752, as recorded (`sensitivity.md:35`). The sharp Λ\* is 1.0964, *exploratory* (`sharp_bounds.md:66`).
+
+| Region | Block | Terms left out | `spread_centered` | Frozen Λ\* against it | Sharp Λ\* against it | Share of r_j in [1/Λ\*, Λ\*], frozen Λ\* | Same share, sharp Λ\* | Label |
+|---|---|---|---|---|---|---|---|---|
+| R | `age` | `age`, `age2` | 1.54983 | below | below | 0.0673536 | 0.084192 | *exploratory* |
+| R | `educ` | `educ`, `educ2` | 1.2398 | below | below | 0.213119 | 0.252325 | *exploratory* |
+| R | `black` | `black` | 2.93416 | below | below | 0.0261372 | 0.030661 | *exploratory* |
+| R | `hisp` | `hisp` | 1.34939 | below | below | 0.226439 | 0.241518 | *exploratory* |
+| R | `married` | `married` | 1.51781 | below | below | 0.156069 | 0.173159 | *exploratory* |
+| R | `nodegree` | `nodegree` | 1.1777 | below | below | 0.221664 | 0.312893 | *exploratory* |
+| R | `re74` | `re74`, `re74_2`, `u74` | 1.41588 | below | below | 0.0663483 | 0.0826841 | *exploratory* |
+| R | `re75` | `re75`, `re75_2`, `u75` | 1.35541 | below | below | 0.207841 | 0.246796 | *exploratory* |
+
+- **Reading** (`block_calibration.md:89–100`). On R, the frozen Λ\*, 1.0752, and the sharp Λ\*, 1.0964, lie below `spread_centered` for each of the eight blocks (*exploratory*). The reading makes no other comparison and sets no threshold.
+- Like the frozen calibration, the reading is informal. An unmeasured factor need not relate to the covariates as a block does (*assumption*).
+- **Λ\* wording (R9).** Λ also absorbs misspecification of the logistic odds model. So a Λ\* near 1 means that the A2 interval is fragile to any departure, not to confounding alone.
 
 ## The benchmark and the verdicts
 
@@ -672,6 +791,98 @@ The values are copied as `a5_both.md` prints them, to six significant digits. Ea
 
 **Sampler diagnostics on R_psid** (*estimate*s, *exploratory*). The largest R-hat is 1.00228 for the Normal fit and 1.00248 for the two-part fit on R_psid. The smallest bulk ESS is 2556.91 and 2401.69. No fit had a divergence.
 
+### Resampling and sensitivity (added after the sign-off, *exploratory*)
+
+Sources: [`frw.md`](results/frw.md) (`specs/nsw-benchmark.md` requirement 18), [`sharp_bounds.md`](results/sharp_bounds.md) (requirement 19) and [`block_calibration.md`](results/block_calibration.md) (requirement 20). Every number in this block names its region, R_psid or R_P,psid, and is *exploratory*. The values and verdicts above stay as recorded, and the PSID-1 placebo verdict stays withheld. No new number gets a verdict. The methods are defined in "The placebo" (the FRW scheme), "The estimates" (the R18 table) and "Sensitivity analysis" (R19 and R20).
+
+**FRW bootstrap on R_psid (R18).** All values in the table are *estimate*s, in dollars of RE78 (`frw.md:120–133`). The point is the frozen statistic on the full groups, as recorded.
+
+| Region | Quantity | Point | Frozen 90% | FRW 90% | Frozen 95% | FRW 95% | Failed replicates, frozen / FRW | Label |
+|---|---|---|---|---|---|---|---|---|
+| R_psid | benchmark: treated mean minus control mean (`bench`) | \$128.37 | [−\$1,616.25, \$2,010.52] | [−\$1,642.65, \$1,888.87] | [−\$2,014.28, \$2,352.77] | [−\$1,930.23, \$2,225.20] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+| R_psid | regression-adjusted benchmark (`bench_adj`, plan 2, G9 check) | \$11.93 | [−\$1,989.09, \$1,753.25] | [−\$1,809.82, \$1,565.42] | [−\$2,383.10, \$2,233.58] | [−\$2,158.42, \$1,841.06] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+| R_psid | ATT of A0 | −\$7,849.23 | [−\$9,352.61, −\$6,274.37] | [−\$9,267.72, −\$6,253.95] | [−\$9,672.35, −\$5,942.90] | [−\$9,545.08, −\$5,927.35] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+| R_psid | b̂ of A0 | −\$7,977.60 | [−\$9,296.48, −\$6,656.77] | [−\$9,289.19, −\$6,462.56] | [−\$9,577.46, −\$6,324.10] | [−\$9,501.53, −\$6,199.23] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+| R_psid | ATT of A1 | −\$1,723.60 | [−\$3,489.13, \$272.81] | [−\$3,402.14, \$142.35] | [−\$3,825.39, \$611.39] | [−\$3,772.69, \$451.61] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+| R_psid | b̂ of A1 | −\$1,851.96 | [−\$3,523.92, \$53.78] | [−\$3,494.41, \$205.04] | [−\$3,922.55, \$424.61] | [−\$3,844.53, \$523.38] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+| R_psid | ATT of A2 | −\$847.71 | [−\$2,868.32, \$1,013.90] | [−\$3,337.02, \$982.78] | [−\$3,248.31, \$1,390.55] | [−\$4,274.55, \$1,359.24] | 3 / 0 | frozen as recorded, FRW *exploratory* |
+| R_psid | b̂ of A2 | −\$976.08 | [−\$3,136.72, \$1,033.64] | [−\$3,400.24, \$1,078.48] | [−\$3,560.29, \$1,381.84] | [−\$4,231.59, \$1,398.36] | 3 / 0 | frozen as recorded, FRW *exploratory* |
+| R_psid | ATT of A3 | −\$1,739.68 | [−\$3,513.37, \$119.59] | [−\$3,625.11, \$74.07] | [−\$3,944.74, \$411.01] | [−\$3,945.69, \$367.11] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+| R_psid | b̂ of A3 | −\$1,868.05 | [−\$3,761.11, \$75.11] | [−\$3,634.24, \$181.77] | [−\$4,197.28, \$445.16] | [−\$3,971.26, \$514.55] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+| R_psid | ATT of A4 | −\$1,368.62 | [−\$3,413.96, \$501.85] | [−\$3,802.08, \$410.35] | [−\$3,789.44, \$859.78] | [−\$4,379.41, \$813.96] | 3 / 0 | frozen as recorded, FRW *exploratory* |
+| R_psid | b̂ of A4 | −\$1,496.98 | [−\$3,636.75, \$405.48] | [−\$3,728.34, \$452.81] | [−\$4,055.80, \$775.63] | [−\$4,485.96, \$847.27] | 3 / 0 | frozen as recorded, FRW *exploratory* |
+| R_psid | ATT of A6 | \$394.86 | [−\$1,261.75, \$2,127.14] | [−\$1,148.74, \$2,078.59] | [−\$1,491.77, \$2,387.75] | [−\$1,447.20, \$2,388.17] | 3 / 0 | frozen as recorded, FRW *exploratory* |
+| R_psid | b̂ of A6 | \$266.49 | [−\$1,467.90, \$1,990.03] | [−\$1,286.99, \$2,119.67] | [−\$1,793.76, \$2,324.49] | [−\$1,661.11, \$2,433.31] | 3 / 0 | frozen as recorded, FRW *exploratory* |
+
+- On R_psid, the frozen scheme failed in 3 of 2,000 replicates for A2, A4 and A6. The FRW scheme failed in none, and no FRW fit raised `LinAlgError` (`frw.md:120–133`, *exploratory*).
+- On R_psid, A3 dropped no term in any replicate of either scheme (`frw.md:135`, *exploratory*).
+- The agreement rule runs on R, R_P and R_L only, so R_psid gets no agreement check (`frw.md:175`).
+- On R_psid, the FRW 95% lower ends of the A2 and A4 rows lie below the frozen ones, by \$430.16 to \$1,026.24 (arithmetic, *exploratory*). The table below gives each pair (`frw.md:126`, `:127`, `:130`, `:131`). `frw.md` states no cause, and this report adds none.
+
+| Region | Quantity | Frozen 95% lower end | FRW 95% lower end | FRW minus frozen (arithmetic) | Label |
+|---|---|---|---|---|---|
+| R_psid | ATT of A2 | −\$3,248.31 | −\$4,274.55 | −\$1,026.24 | *estimate*s, *exploratory* |
+| R_psid | b̂ of A2 | −\$3,560.29 | −\$4,231.59 | −\$671.30 | *estimate*s, *exploratory* |
+| R_psid | ATT of A4 | −\$3,789.44 | −\$4,379.41 | −\$589.97 | *estimate*s, *exploratory* |
+| R_psid | b̂ of A4 | −\$4,055.80 | −\$4,485.96 | −\$430.16 | *estimate*s, *exploratory* |
+
+**FRW bootstrap on R_P,psid (R18).** R_P,psid is the PSID-1 placebo region. It gets intervals and failed counts only. All values in the table are *estimate*s, in dollars of RE75 for the two placebo rows and of RE75 − RE74 for the pre-trend row (`frw.md:165–167`). The point and the frozen columns are as recorded in `psid.md`.
+
+| Region | Quantity | Point | Frozen 90% | FRW 90% | Frozen 95% | FRW 95% | Failed replicates, frozen / FRW | Verdict | Label |
+|---|---|---|---|---|---|---|---|---|---|
+| R_P,psid | A2 placebo contrast (`delta_p`) | −\$2,761.59 | [−\$3,917.60, −\$1,585.22] | [−\$3,821.87, −\$1,660.06] | [−\$4,216.35, −\$1,431.20] | [−\$4,061.73, −\$1,425.82] | 44 / 0 | withheld (R4) | frozen as recorded, FRW *exploratory* |
+| R_P,psid | experimental contrast (`exp_p`) | −\$388.04 | [−\$1,522.15, \$832.60] | [−\$1,533.55, \$813.91] | [−\$1,773.31, \$1,139.60] | [−\$1,757.06, \$1,103.39] | 0 / 0 | n/a | frozen as recorded, FRW *exploratory* |
+| R_P,psid | pre-trend contrast, RE75 − RE74 (`pretrend`) | −\$2,008.14 | [−\$3,227.95, −\$818.62] | [−\$3,205.70, −\$870.96] | [−\$3,458.38, −\$604.30] | [−\$3,429.39, −\$649.06] | 44 / 0 | withheld (R4) | frozen as recorded, FRW *exploratory* |
+
+- On R_P,psid, the frozen scheme failed in 44 of 2,000 replicates for the placebo and for the pre-trend. The FRW scheme failed in none (`frw.md:165–169`, *exploratory*).
+- On R_P,psid, the frozen intervals come from a rerun of the frozen stratified bootstrap on covariates. It reproduces `psid.md:155`, `:156` and `:176` at the printed digits (`frw.md`, check 3, *exploratory*).
+- The verdict column copies `frw.md`, which marks the placebo and the pre-trend rows "withheld (R4)". The pre-trend contrast has no verdict in the frozen design (spec §8.2).
+- **The PSID-1 placebo on R_P,psid: verdict withheld (R4).** No R_P,psid row gets a verdict label, though the placebo now has an FRW interval (`frw.md:171`). Lowell's ruling of 2026-12-07 stands, and the FRW interval does not change it.
+
+**Sharp bounds on R_psid (R19).** On R_psid the run kept 1,997 replicates, and 3 failed, as in the step file (`sharp_bounds.md:24`, *exploratory*).
+
+| Region | Λ\* frozen | Λ\* sharp | Λ_b frozen | Λ_b sharp | R8 bound frozen | R8 bound sharp | Label |
+|---|---|---|---|---|---|---|---|
+| R_psid | 1.0000 | 1.0000 | 1.1738 | 1.2812 | 1.0000 | 1.0000 | *estimate*s, frozen as recorded, sharp *exploratory* |
+
+Source: `sharp_bounds.md:67`.
+
+- **At this sample size the trial cannot detect confounding on R_psid, under the frozen and under the sharp bounds** (*exploratory*). The R8 bound is 1 under both (`sharp_bounds.md:71`). A bound of 1 is no evidence that A2 is unconfounded.
+- On R_psid, the sharp Λ\* is 1, as the frozen Λ\* is. At Λ = 1 the sharp CI_Λ equals the frozen one, and it holds 0 (`sharp_bounds.md:71`, `:74`, plan 6, D6, *exploratory*).
+- On R_psid, the sharp Λ_b is 1.2812 and the frozen Λ_b is 1.1738 (`sharp_bounds.md:74`, *exploratory*).
+- **Λ\* wording (R9).** On R_psid, Λ\* is 1 under both bounds (`sharp_bounds.md:67`, *exploratory*). Λ also absorbs misspecification of the logistic odds model. So a Λ\* near 1 means that the A2 interval is fragile to any departure, not to confounding alone. On R_psid the interval contains zero before any departure.
+
+All values in the table are *estimate*s, in dollars of RE78 (`sharp_bounds.md:100–104`). The frozen CI_Λ columns are as recorded in `psid.md:288–292`. `psid.md` prints the frozen bounds on the ATT, not on the control mean, so the *exploratory* run computed the frozen ν⁻ and ν⁺.
+
+| Region | Λ | ν⁻ frozen | ν⁻ sharp | ν⁺ frozen | ν⁺ sharp | CI_Λ frozen | CI_Λ sharp | 0 in CI_Λ, frozen / sharp | Label |
+|---|---|---|---|---|---|---|---|---|---|
+| R_psid | 1 | \$6,842.29 | \$6,842.29 | \$6,842.29 | \$6,842.29 | [−\$3,248.31, \$1,390.55] | [−\$3,248.31, \$1,390.55] | yes / yes | frozen CI_Λ as recorded, other values *exploratory* |
+| R_psid | 1.25 | \$5,503.95 | \$5,956.87 | \$8,346.49 | \$7,844.79 | [−\$4,972.42, \$2,467.50] | [−\$4,415.25, \$2,062.27] | yes / yes | frozen CI_Λ as recorded, other values *exploratory* |
+| R_psid | 1.5 | \$4,553.90 | \$5,289.28 | \$9,688.39 | \$8,746.47 | [−\$6,520.62, \$3,293.32] | [−\$5,501.58, \$2,610.74] | yes / yes | frozen CI_Λ as recorded, other values *exploratory* |
+| R_psid | 2 | \$3,309.14 | \$4,259.72 | \$11,960.87 | \$10,272.99 | [−\$8,962.62, \$4,438.94] | [−\$7,271.50, \$3,479.53] | yes / yes | frozen CI_Λ as recorded, other values *exploratory* |
+| R_psid | 3 | \$1,980.62 | \$2,934.31 | \$15,276.83 | \$12,817.47 | [−\$13,137.62, \$5,721.01] | [−\$9,812.62, \$4,698.04] | yes / yes | frozen CI_Λ as recorded, other values *exploratory* |
+
+- On R_psid, at Λ = 1 the sharp point bounds and CI_Λ equal the frozen ones exactly. At each larger grid Λ they lie inside the frozen ones (`sharp_bounds.md:114`, *exploratory*).
+- The caveats of "Sensitivity analysis" hold on R_psid too. Only the Λ = 1 equality and the nesting are guaranteed, because RE78's point mass at zero breaks Dorn and Guo's Condition 2. Their correction is unread (*confirm*). The run did not record whether any LP needed the HiGHS presolve retry.
+
+**Block calibration on R_psid (R20).** All values in the table are *estimate*s, *exploratory*, over the 857 retained comparison men on R_psid, and they have no unit (`block_calibration.md:78–85`, count at `:40`). On R_psid, the frozen Λ\* is 1.0000, as recorded (`psid.md:300`). The sharp Λ\* is 1.0000, *exploratory* (`sharp_bounds.md:67`).
+
+| Region | Block | Terms left out | `spread_centered` | Frozen Λ\* against it | Sharp Λ\* against it | Share of r_j in [1/Λ\*, Λ\*], frozen Λ\* | Same share, sharp Λ\* | Label |
+|---|---|---|---|---|---|---|---|---|
+| R_psid | `age` | `age`, `age2` | 1.23232 | below | below | 0 | 0 | *exploratory* |
+| R_psid | `educ` | `educ`, `educ2` | 1.24902 | below | below | 0 | 0 | *exploratory* |
+| R_psid | `black` | `black` | 1.6135 | below | below | 0 | 0 | *exploratory* |
+| R_psid | `hisp` | `hisp` | 1.09208 | below | below | 0 | 0 | *exploratory* |
+| R_psid | `married` | `married` | 1.51523 | below | below | 0 | 0 | *exploratory* |
+| R_psid | `nodegree` | `nodegree` | 1.18627 | below | below | 0 | 0 | *exploratory* |
+| R_psid | `re74` | `re74`, `re74_2`, `u74` | 1.22707 | below | below | 0 | 0 | *exploratory* |
+| R_psid | `re75` | `re75`, `re75_2`, `u75` | 1.87651 | below | below | 0 | 0 | *exploratory* |
+
+- **Reading** (`block_calibration.md:101–108`). On R_psid, the frozen and the sharp Λ\*, both 1.0000, lie below `spread_centered` for each of the eight blocks (*exploratory*). The reading makes no other comparison and sets no threshold.
+- On R_psid, Λ\* is 1, so [1/Λ\*, Λ\*] is the single point 1. The share at Λ\* is then the share of comparison men whose r_j equals 1 exactly, as in `share_1`. It is 0 for each block, at the frozen and at the sharp Λ\* (`block_calibration.md:74`, *exploratory*).
+- On R_psid, the `re75` row reproduces the frozen calibration at the printed digits (`block_calibration.md`, check 2, *exploratory*).
+- **Λ\* wording (R9).** Λ also absorbs misspecification of the logistic odds model. So a Λ\* near 1 means that the A2 interval is fragile to any departure, not to confounding alone.
+
 ## LaLonde's full male sample (added after the sign-off)
 
 Source: [`results/lalonde.md`](results/lalonde.md), written by `notebooks/nsw_10_lalonde.py`. Lowell approved the design on 2026-12-07, after he signed off G5. Claude ran it the same day. Lowell reviewed the results and approved this section on 2026-12-07. Every number in this section is *exploratory* (`DEVIATIONS.md`, "After G5").
@@ -760,6 +971,23 @@ No replicate failed for either arm.
 
 - On R_L, the doubly robust A6 agrees within δ and within \$1,350 (*confirm*). It is "inconclusive" at the sign margin, \$1,003.61 (*exploratory*).
 - R_L has no pre-trend contrast, so the gate (R11) does not apply on R_L.
+
+### Resampling and sensitivity (added after the sign-off, *exploratory*)
+
+Source: [`frw.md`](results/frw.md), sections "R_L: LaLonde's full male sample with CPS-SSA-1, A2, A6 and the benchmark" and "Agreement of the FRW and frozen intervals on CPS-SSA-1" (`specs/nsw-benchmark.md` requirement 18). Every number in this block is on R_L and is *exploratory*. The FRW scheme and the agreement rule are defined in "The placebo". The verdicts in the tables above stay as recorded. The FRW intervals get no verdict.
+
+All values in the table are *estimate*s, in dollars of RE78 (`frw.md:143–147`). On R_L, "frozen" names the stratified scheme with seed 20261209 that the R_L run used, and its values are as recorded above. The point is the statistic on the full groups.
+
+| Region | Quantity | Point | Frozen 90% | FRW 90% | Frozen 95% | FRW 95% | Failed replicates, frozen / FRW | Label |
+|---|---|---|---|---|---|---|---|---|
+| R_L | benchmark: treated mean minus control mean (`bench`) | \$1,003.61 | [\$177.70, \$1,871.54] | [\$148.94, \$1,857.24] | [\$4.76, \$2,069.87] | [\$14.72, \$2,033.20] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+| R_L | ATT of A2 | −\$420.91 | [−\$1,351.16, \$506.92] | [−\$1,331.53, \$515.96] | [−\$1,531.26, \$702.00] | [−\$1,529.76, \$731.67] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+| R_L | b̂ of A2 | −\$1,424.52 | [−\$2,192.23, −\$636.78] | [−\$2,226.23, −\$675.95] | [−\$2,320.27, −\$459.15] | [−\$2,380.27, −\$510.35] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+| R_L | ATT of A6 | \$565.65 | [−\$402.83, \$1,505.37] | [−\$379.66, \$1,560.66] | [−\$547.97, \$1,698.48] | [−\$592.42, \$1,744.93] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+| R_L | b̂ of A6 | −\$437.96 | [−\$1,224.89, \$423.63] | [−\$1,266.94, \$355.39] | [−\$1,396.29, \$534.99] | [−\$1,423.52, \$464.35] | 0 / 0 | frozen as recorded, FRW *exploratory* |
+
+- On R_L, no replicate failed under either scheme, and no FRW fit raised `LinAlgError` (`frw.md:143–147`, *exploratory*).
+- On R_L, each of the ten agreement rows (five quantities at two levels) holds at both ends (`frw.md:215–224`, *exploratory*).
 
 ## The 2×2 sample decomposition (added after the sign-off)
 
@@ -1003,6 +1231,14 @@ A further row of 2026-12-07 rewords the R10 caveat of the second readings after 
 
 The first four rows share three outcome loads by `scripts/nsw_new_estimates.py`. The fifth row has two, `treated, cps` and `treated, psid`, by `scripts/nsw_a5_both.py`. Each row was committed before its loads. "After G5" now has twelve rows. None changes a frozen value, a region file or a verdict above.
 
+Stage 4 added three rows, all *exploratory*:
+
+- the frozen bootstrap statistics rerun with fractional random weights (requirement 18), on R, R_psid, R_L, R_P and R_P,psid. The row is dated 2026-12-08. Its run made three outcome loads by `scripts/nsw_frw.py`.
+- the sensitivity interval, Λ\*, Λ_b and the R8 bound under the sharp bounds of Dorn and Guo (requirement 19), on R and R_psid. The row is dated 2026-12-09. Its run made two outcome loads by `scripts/nsw_sharp_bounds.py`.
+- block calibration of Λ (requirement 20), on R and R_psid. The row is dated 2026-12-09. Its run read covariates only and made no outcome load.
+
+Each row was committed before its run. "After G5" now has fifteen rows. None changes a frozen value, a region file or a verdict above.
+
 ## Limitations
 
 **What the checks cannot establish (done-means 5).**
@@ -1103,6 +1339,9 @@ Check the raw files with `(cd data/raw/nsw && shasum -a 256 -c SHA256SUMS)`. Eac
 | After G5, *exploratory*: R13–R16 on R, R_psid, R_L, R_N and R_P, from `boot_r_cps_step6.parquet`, `boot_r_psid.parquet`, `boot_r_lalonde.parquet`, `boot_r_dw_no74.parquet` and `placebo_boot.parquet` as the stored replicates to reproduce (outcome loads `treated, control, cps`, `treated, control, psid` and `lalonde treated, lalonde control`) | `uv run python scripts/nsw_new_estimates.py` | `05da363` | [`results/new_estimates.md`](results/new_estimates.md), `results/boot_new_<region>.parquet` |
 | After G5, *exploratory*: R17, A5 under both outcome models on R and R_psid, and the retransformation check on R, with fit seed 20261215 and control-mean seed 20261216 (outcome loads `treated, cps` and `treated, psid`) | `uv run python scripts/nsw_a5_both.py` | `8f9a916` | [`results/a5_both.md`](results/a5_both.md) |
 | After G5, *exploratory*: R17, the prior predictive gate of the unequal-variance prior (plan 5, D3) against the frozen two-part prior, on the covariates of R, seeds 20261206, 1, 2, 3 and 4 (no outcome load) | `uv run python scripts/nsw_a5_het_prior.py` | `1b7eefd` | [`results/a5_het_prior.md`](results/a5_het_prior.md) |
+| After G5, *exploratory*: R18, the frozen bootstrap statistics with fractional random weights on R, R_psid, R_L, R_P and R_P,psid, beside the stored replicates `boot_r_cps_step6.parquet`, `boot_r_psid.parquet`, `boot_r_lalonde.parquet` and `placebo_boot.parquet`, with FRW seed 20261217 and seed 20261218 for the Monte Carlo SE of the agreement rule (outcome loads `treated, control, cps`, `treated, control, psid` and `lalonde treated, lalonde control`) | `uv run python scripts/nsw_frw.py` | `56a6abb` | [`results/frw.md`](results/frw.md), `results/boot_frw_<region>.parquet`, `results/boot_frozen_R_P.parquet`, `results/boot_frozen_R_P_psid.parquet` |
+| After G5, *exploratory*: R19, the sharp bounds on R and R_psid, on the frozen stratified replicates with seed 20261209, with 14 worker processes for the sharp intervals (outcome loads `treated, cps` and `treated, psid`) | `uv run python scripts/nsw_sharp_bounds.py` | `20ca59d` | [`results/sharp_bounds.md`](results/sharp_bounds.md) |
+| After G5, *exploratory*: R20, block calibration of Λ on R and R_psid, from covariates only (no outcome load) | `uv run python scripts/nsw_block_calibration.py` | `e0a14b7` | [`results/block_calibration.md`](results/block_calibration.md) |
 
 TABLE.md gives the full command, seed and head of each simulation run.
 
@@ -1121,6 +1360,8 @@ TABLE.md gives the full command, seed and head of each simulation run.
 Stage 2 added two rows for the R8 lower bound on R and R_psid, both at head `673481e`: `treated, cps` (purpose `After G5 R8 lower bound cps`) and `treated, psid` (purpose `After G5 R8 lower bound psid`), so the log now has 17 `granted` rows (*exploratory*, a count of rows).
 
 Stage 3 added five rows on 2026-12-08. Three, at head `05da363`, serve requirements 13 to 16, with purpose `post-G5 exploratory new estimators (R13-R16)`: `treated, control, cps`, `treated, control, psid` and `lalonde treated, lalonde control`. Two, at head `8f9a916`, serve requirement 17, with purpose `post-G5 exploratory A5 both models (R17)`: `treated, cps` and `treated, psid`. The rows `treated, control, cps` and `treated, control, psid` also name the Dehejia–Wahba `control` sample. So the log now has 22 `granted` rows (*closed form*, a count of rows, for *exploratory* runs).
+
+Stage 4 added five rows. Three, on 2026-12-08 at head `56a6abb`, serve requirement 18, with purpose `post-G5 exploratory fractional-random-weight bootstrap (R18)`: `treated, control, cps`, `treated, control, psid` and `lalonde treated, lalonde control`. Two, on 2026-12-09 at head `20ca59d`, serve requirement 19, with purpose `post-G5 exploratory sharp bounds (R19)`: `treated, cps` and `treated, psid`. Requirement 20 loaded no outcome and added no row. The rows `treated, control, cps` and `treated, control, psid` also name the Dehejia–Wahba `control` sample. So the log now has 27 `granted` rows (*closed form*, a count of rows, for *exploratory* runs).
 
 G5 signed off (Lowell, 2026-12-07)
 
