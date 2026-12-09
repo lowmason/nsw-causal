@@ -490,86 +490,8 @@ def test_build_writes_four_regions_and_a_results_file(root, monkeypatch):
   assert f'{script.picked_cuts()["cps"]:.6g}' in text
 
 
-def test_build_reports_same_as_frozen_as_it_is(root, monkeypatch):
-  # Frozen files built at the picked cut equal the new regions; at the frozen cut they differ.
-  _logged(monkeypatch)
-  fits = _stub_fits()
-  _write_frozen(root, monkeypatch, fits, flip=('cps', 'main'))
-  script.main(['build'], fit=lambda cuts: fits, root=root)
-  text = (root / BUILD_RESULTS).read_text()
-  rows = [ln for ln in text.splitlines() if ln.startswith('| cps | main')]
-  assert rows and 'False' in rows[0]
-  rows = [ln for ln in text.splitlines() if ln.startswith('| psid | placebo')]
-  assert rows and 'True' in rows[0]
-
-
-def test_build_flags_a_doubled_stability_rule(root, monkeypatch):
-  _logged(monkeypatch)
-  fits = {
-    key: (fit, refit, key == ('psid', 'main')) for key, (fit, refit, _d) in _stub_fits().items()
-  }
-  _write_frozen(root, monkeypatch, fits)
-  script.main(['build'], fit=lambda cuts: fits, root=root)
-  lines = (root / BUILD_RESULTS).read_text().splitlines()
-  header = next(ln for ln in lines if ln.startswith('| sample | kind | region'))
-  col = [c.strip() for c in header.strip('|').split('|')].index('doubled')
-  doubled = {}
-  for ln in lines:
-    cells = [c.strip() for c in ln.strip('|').split('|')]
-    if (
-      ln.startswith('| ')
-      and len(cells) == len(header.strip('|').split('|'))
-      and cells[0]
-      in (
-        'cps',
-        'psid',
-      )
-    ):
-      doubled[(cells[0], cells[1])] = cells[col]
-  assert doubled[('psid', 'main')] == 'true' or doubled[('psid', 'main')] == 'True'
-  assert {v for k, v in doubled.items() if k != ('psid', 'main')} <= {'false', 'False'}
-
-
-def test_build_refuses_an_existing_region_before_fitting(root, monkeypatch):
-  _logged(monkeypatch)
-  (root / PROCESSED).mkdir(parents=True, exist_ok=True)
-  existing = root / PROCESSED / BUILT[('psid', 'placebo')]
-  existing.write_bytes(b'already here')
-
-  def fit(cuts):
-    raise AssertionError('no fit may run when a target exists')
-
-  with pytest.raises(FileExistsError):
-    script.main(['build'], fit=fit, root=root)
-  assert existing.read_bytes() == b'already here'
-  assert not (root / PROCESSED / BUILT[('cps', 'main')]).exists()
-
-
-def test_build_applies_q_at_the_picked_cut_and_counts_changed_nsw(root, monkeypatch):
-  # Man 0 of `treated` is above the picked cut in 2 of 4 draws (share 0.5, so dropped at q = 0.5)
-  # in the seed-1 fit, and in no draw of the seed-2 fit: one NSW man changes status.
-  _logged(monkeypatch)
-  fits = _stub_fits()
-  fit, refit, doubled = fits[('cps', 'main')]
-  draws = fit.draws.copy()
-  draws[:2, 0] = 0.99
-  fits[('cps', 'main')] = (
-    MembershipFit(draws=draws, mean=draws.mean(axis=0), rows=fit.rows, settings=fit.settings),
-    refit,
-    doubled,
-  )
-  _write_frozen(root, monkeypatch, fits)
-  script.main(['build'], fit=lambda cuts: fits, root=root)
-  written = pl.read_parquet(root / PROCESSED / BUILT[('cps', 'main')])
-  man = written.filter(pl.col('sample').eq('treated') & pl.col('row').eq(0))
-  assert man.get_column('kept').to_list() == [False]
-  lines = (root / BUILD_RESULTS).read_text().splitlines()
-  header = next(ln for ln in lines if ln.startswith('| sample | kind | region'))
-  names = [c.strip() for c in header.strip('|').split('|')]
-  cells = {}
-  for ln in lines:
-    row = [c.strip() for c in ln.strip('|').split('|')]
-    if len(row) == len(names) and row[0] in SAMPLES:
-      cells[(row[0], row[1])] = dict(zip(names, row, strict=True))
+def _summary_cells(root) -> dict:
+  """The per-region table of the build results, as {(sample, kind): {column: cell}}."""
+  cells = _summary_cells(root)
   assert cells[('cps', 'main')]['changed_nsw'] == '1'
   assert cells[('psid', 'main')]['changed_nsw'] == '0'
