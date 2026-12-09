@@ -1482,3 +1482,19 @@ def test_committed_file_states_d6_the_notes_and_every_region():
   assert '### R_psid (PSID-1, *exploratory*)' in text
   checks = text.split('## Checks before writing', 1)[1]
   assert 'All six asserts passed before this file was written' in checks
+
+
+# The four verdict labels of the frozen rules, and the pre-trend label of requirement 11.
+VERDICT_WORDS = ('agrees', 'inconsistent', 'inconclusive', 'not supported by the pre-trend')
+
+
+def test_the_file_gives_no_verdict_and_no_masten_reading(tmp_path, monkeypatch):
+  # Brief R1: no new number gets a frozen verdict. Critique C31 reads Masten, Poirier and Zhang's
+  # "not robust" (for ATE >= 0) as an ATT verdict; the file does not cite them at all.
+  fake = FakeMain(tmp_path, monkeypatch)
+  script.main()
+  for text in ((fake.results / 'sharp_bounds.md').read_text(), read_results()):
+    lowered = text.lower()
+    for word in VERDICT_WORDS:
+      assert word not in lowered, word
+    assert 'masten' not in lowered and 'not robust' not in lowered
