@@ -16,8 +16,9 @@ is requirement 19 of `specs/nsw-benchmark.md`.
 - Correction: their "Correction", *JASA* 119(548), 3188 (entry part (d)), is unread (*confirm*).
 - Solver: HiGHS solves both the quantile LP and the sharp-bound LP with presolve off. When that
   first solve is not optimal, `sharp._highs` solves the LP once more with presolve on, and the
-  run stops if that solve is not optimal either. Results are the same as without the retry,
-  unchanged where the first solve is optimal.
+  run stops if that solve is not optimal either.
+  Results are unchanged where the first solve is optimal.
+  The run did not record whether any LP needed the retry.
 - Replicates (D2): the frozen stratified replicates, unchanged: `bootstrap.stratified_bootstrap`,
   seed 20261209, 2,000 replicates, groups from `realdata.bootstrap_groups`. In each replicate
   the A2 model and both quantile models are refit on the drawn men. Replicates: 2,000 kept and 0 failed on R and 1,997 kept and 3 failed on R_psid, the same

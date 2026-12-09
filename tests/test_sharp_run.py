@@ -1358,7 +1358,8 @@ def test_render_states_every_header_item(tmp_path, monkeypatch):
     'No control outcome was loaded',
     'both the quantile LP and the sharp-bound LP',
     'once more with presolve on',
-    'unchanged where the first solve is optimal',
+    'Results are unchanged where the first solve is optimal.',
+    'The run did not record whether any LP needed the retry.',
     '`benchmark.md:26`',
     '`psid.md:185`',
     'e' * 64,
@@ -1369,6 +1370,8 @@ def test_render_states_every_header_item(tmp_path, monkeypatch):
     '7 kept and 3 failed on R_psid',
   ):
     assert snippet in head, snippet
+  # The run did not record a retry, so the header makes no claim about results without one.
+  assert 'without the retry' not in head
   found = re.findall(r'^## .*$', text, flags=re.MULTILINE)
   assert found == [
     '## Result (*exploratory*)',
@@ -1431,9 +1434,11 @@ def test_results_file_header():
     '20261209',
     'both the quantile LP and the sharp-bound LP',
     'once more with presolve on',
-    'unchanged where the first solve is optimal',
+    'Results are unchanged where the first solve is optimal.',
+    'The run did not record whether any LP needed the retry.',
   ):
     assert snippet in head, snippet
+  assert 'without the retry' not in head
   for sample in script.SAMPLES:
     assert sample.region_sha256 in head
     assert script.sha256(RESULTS / sample.step_file) in head
