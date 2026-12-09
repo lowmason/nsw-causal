@@ -25,3 +25,5 @@
 | 2026-12-08T22:48:48+00:00 | treated, control, cps | post-G5 exploratory fractional-random-weight bootstrap (R18) | granted | 56a6abb |
 | 2026-12-08T22:48:48+00:00 | treated, control, psid | post-G5 exploratory fractional-random-weight bootstrap (R18) | granted | 56a6abb |
 | 2026-12-08T22:48:48+00:00 | lalonde treated, lalonde control | post-G5 exploratory fractional-random-weight bootstrap (R18) | granted | 56a6abb |
+| 2026-12-09T07:11:08+00:00 | treated, cps | post-G5 exploratory sharp bounds (R19) | granted | 20ca59d |
+| 2026-12-09T07:17:27+00:00 | treated, psid | post-G5 exploratory sharp bounds (R19) | granted | 20ca59d |
