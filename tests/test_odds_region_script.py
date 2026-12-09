@@ -186,6 +186,15 @@ def test_fit_all_frame_is_nsw_plus_one_comparison():
   assert all(f == {'treated', 'control', 'cps'} for f in stub.frames)
 
 
+@pytest.mark.parametrize(
+  'kind, names', [('main', CONFIG.bart_covariates), ('placebo', CONFIG.placebo_bart_covariates)]
+)
+def test_fit_all_kind_selects_its_own_covariates(kind, names):
+  stub = _Stub()
+  script.fit_all(FROZEN_CUT, samples=('cps',), kinds=(kind,), fitter=stub)
+  assert {c[0] for c in stub.calls} == {tuple(names)}
+
+
 def _stub_fits(doubled=False):
   return {
     (s, k): (_fit(_rows(s), seed=20261207), _fit(_rows(s), seed=20261208), doubled)
