@@ -5,7 +5,9 @@ No test loads an outcome: `nsw.load_outcomes` is monkeypatched to raise in each 
 `reports/nsw/results/odds_region.dry.md`, which the test deletes.
 """
 
+import dataclasses
 import importlib.util
+import json
 import os
 import subprocess
 import sys
@@ -66,8 +68,12 @@ def no_loader(monkeypatch):
 
 @pytest.fixture
 def dry_file():
+  """Delete the dry file, and any parquet that a wrong dry run wrote, after the test."""
+  before = set(RESULTS.glob('*.parquet'))
   yield DRY
   DRY.unlink(missing_ok=True)
+  for path in set(RESULTS.glob('*.parquet')) - before:
+    path.unlink()
 
 
 def test_dry_run_writes_no_log_row(no_loader, dry_file):
@@ -183,3 +189,81 @@ def test_picked_ratio_matches_the_build_script():
   build = importlib.util.module_from_spec(spec)
   spec.loader.exec_module(build)
   assert script.PICKED_RATIO == build.PICKED_RATIO
+
+
+def _synthetic_loader(samples, purpose, root=ROOT):
+  """Log the load as the real loader does, and return synthetic re78 for every man."""
+  nsw.log_access(root, list(samples), purpose, 'granted')
+  covariates = nsw.load_covariates(samples, ROOT)
+  rng = np.random.default_rng(1)
+  return covariates.select('sample', 'row').with_columns(
+    pl.Series('re78', rng.exponential(5000.0, covariates.height))
+  )
+
+
+def test_real_mode_logs_two_rows_and_writes_every_output(tmp_path, monkeypatch):
+  log = tmp_path / 'ACCESS_LOG.md'
+  log.write_text(nsw.LOG_HEADER)
+  results = tmp_path / 'results'
+  results.mkdir()
+  monkeypatch.setattr(nsw, 'ACCESS_LOG', log)
+  monkeypatch.setattr(nsw, 'load_outcomes', _synthetic_loader)
+  monkeypatch.setattr(script, 'RESULTS', results)
+  monkeypatch.setattr(script, 'N_BOOT', 20)
+  assert script.main([]) == 0
+  rows = log.read_text()[len(nsw.LOG_HEADER) :].splitlines()
+  assert len(rows) == 2
+  assert [row.split('|')[3].strip() for row in rows] == [
+    script.purpose('R_O'),
+    script.purpose('R_O_psid'),
+  ]
+  assert all(row.split('|')[4].strip() == 'granted' for row in rows)
+  names = sorted(path.name for path in results.glob('*.parquet'))
+  assert names == sorted(
+    [
+      'boot_odds_R_O.parquet',
+      'boot_odds_R_O_psid.parquet',
+      'boot_odds_R_O_P.parquet',
+      'boot_odds_R_O_P_psid.parquet',
+      'boot_odds_pretrend_R_O.parquet',
+      'boot_odds_pretrend_R_O_psid.parquet',
+    ]
+  )
+  main_point = json.loads(pl.read_parquet_metadata(results / 'boot_odds_R_O.parquet')['point'])
+  assert {'bench', 'b_A2', 'b_A6', 'ybar_c', 'cm_A2'} <= set(main_point)
+  for name in names:
+    assert 'point' in pl.read_parquet_metadata(results / name)
+    assert pl.read_parquet(results / name).height == 20
+  text = (results / 'odds_region.md').read_text()
+  assert not text.startswith('# DRY RUN')
+  headings = [line[3:] for line in text.splitlines() if line.startswith('## ')]
+  assert headings == list(script.SECTION_HEADINGS)
+  assert script.purpose('R_O_psid') in text
+  before = log.read_bytes()
+  with pytest.raises(FileExistsError):
+    script.main([])
+  assert log.read_bytes() == before
+
+
+def test_frozen_match_yes_when_the_region_is_the_frozen_one(monkeypatch):
+  monkeypatch.setitem(
+    script.REGIONS,
+    'R_O',
+    dataclasses.replace(
+      script.REGIONS['R_O'],
+      region_file=script.REGIONS['R'].region_file,
+      region_sha256=script.REGIONS['R'].region_sha256,
+    ),
+  )
+  point = json.loads(pl.read_parquet_metadata(RESULTS / 'boot_new_R.parquet')['point'])
+  draws = pl.read_parquet(RESULTS / script.REGIONS['R'].stored_boot).head(50)
+  run = script.MainRun('R_O', None, None, point, draws, {}, None, {}, None, 0.0)
+  rows = {row['region']: row for row in script.frozen_match({'R_O': run}, ROOT)}
+  assert rows['R_O']['same_as_frozen'] is True and rows['R_O']['a2_match'] == 'yes'
+  assert rows['R_O,psid']['a2_match'] == 'n/a: not the same region'
+  assert rows['R_O,P']['a2_match'] == 'n/a: placebo region'
+  shifted = script.MainRun(
+    'R_O', None, None, point | {'b_A2': point['b_A2'] + 1e-9}, draws, {}, None, {}, None, 0.0
+  )
+  rows = {row['region']: row for row in script.frozen_match({'R_O': shifted}, ROOT)}
+  assert rows['R_O']['a2_match'] == 'no'
