@@ -104,9 +104,9 @@ Questions answered by Lowell on 2026-12-07 (defaults approved): Q1, the R21 cut 
 
 - [ ] Stage 7: Wording corrections
       Objective: Correct the listed sentences in the report and the description.
-      Spec: R25; Q2; the *confirm* works, Verification line 104 and `BRIEF.md`/README pointer items of the deferred items of `specs/deferred_items.md` § 4-nsw-benchmark — 2026-12-07 (plan 4, Handoff; Resolved at resume, 2026-12-08); the first item of `specs/deferred_items.md` § 5-nsw-benchmark — 2026-12-08 (plan 5, Handoff; Resolved at resume, 2026-12-08); the items of `specs/deferred_items.md` § 6-nsw-benchmark — 2026-12-09 (plan 6, Handoff; Resolved at resume, 2026-12-09)
+      Spec: R25; Q2; the *confirm* works, Verification line 104 and `BRIEF.md`/README pointer items of the deferred items of `specs/deferred_items.md` § 4-nsw-benchmark — 2026-12-07 (plan 4, Handoff; Resolved at resume, 2026-12-08); the first item of `specs/deferred_items.md` § 5-nsw-benchmark — 2026-12-08 (plan 5, Handoff; Resolved at resume, 2026-12-08); the items of `specs/deferred_items.md` § 6-nsw-benchmark — 2026-12-09 (plan 6, Handoff; Resolved at resume, 2026-12-09); the third item of `specs/deferred_items.md` § 7-nsw-benchmark — 2026-12-13 (plan 7, Handoff; Resolved at resume, 2026-12-13)
       Gap closed: R25
-      Consumes: the report sections added by Stages 1–6; Stage 2's sections as named in plan 4, Handoff (Resolved at resume, 2026-12-08); Stage 3's six blocks and status lines, as named in plan 5, Handoff (Resolved at resume, 2026-12-08); Stage 4's five blocks and status lines, as named in plan 6, Handoff (Resolved at resume, 2026-12-09)
+      Consumes: the report sections added by Stages 1–6; Stage 2's sections as named in plan 4, Handoff (Resolved at resume, 2026-12-08); Stage 3's six blocks and status lines, as named in plan 5, Handoff (Resolved at resume, 2026-12-08); Stage 4's five blocks and status lines, as named in plan 6, Handoff (Resolved at resume, 2026-12-09); Stage 5's four blocks and status lines, as named in plan 7, Handoff (Resolved at resume, 2026-12-13)
       Produces: the corrected report and description
       Exit: each listed sentence is corrected where it stands; the reference list has no work left at *confirm*
       ROUTING: writing-plans
