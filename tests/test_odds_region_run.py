@@ -402,3 +402,19 @@ def test_sensitivity_section_reports_the_fine_grid_and_a_support_failure():
   broken = _section(_sensitivity(_support(15), 1.8, (False, 1.3), 1.799))
   assert 'does not reject Λ = 1.3000' in broken
   assert 'support inclusion fails' in broken and '`age`' in broken
+
+
+def test_run_sensitivity_wires_the_inputs(small_run, monkeypatch):
+  taken = []
+  monkeypatch.setattr(script, 'lower_bound', lambda *args: taken.append(args) or 1.0)
+  sens = script.run_sensitivity(small_run, 10)
+  odds, y_c, ybar_c, reps, ybar_c_reps, alpha, tol, cap = taken[0]
+  groups = script.bootstrap_groups(small_run.frame)
+  kept = small_run.draws.filter(pl.col('fail_A2').eq(0)).sort('rep')
+  assert ybar_c == small_run.point['ybar_c']
+  np.testing.assert_array_equal(y_c, small_run.y[groups['comparison']])
+  np.testing.assert_array_equal(ybar_c_reps, kept.get_column('ybar_c').to_numpy())
+  np.testing.assert_array_equal(reps.ybar_t, kept.get_column('ybar_t').to_numpy())
+  assert (alpha, tol, cap) == (0.05, 1e-3, 96.0)
+  assert sens.lam_b == script.lambda_b(odds, y_c, ybar_c, tol, cap)
+  assert sens.lam_star == script.lambda_star(reps, alpha, tol, cap)
