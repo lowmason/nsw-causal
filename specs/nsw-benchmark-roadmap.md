@@ -91,7 +91,7 @@ Questions answered by Lowell on 2026-12-07 (defaults approved): Q1, the R21 cut 
       Exit: Lowell's cut pick is logged before any outcome load; A2, A6, the benchmark, the placebo and the readings are reported on the new region; the frozen region digests are unchanged
       ROUTING: writing-plans
       > Stage 5: COMPLETE (2026-12-13) — implemented by plan 7 (specs/plans/completed/7-nsw-benchmark.md). Its Handoff section names what Stages 6 and 7 consume.
-      > Next: resume the roadmap.
+      > Signed off by Lowell on 2026-12-13 (R4).
 
 - [ ] Stage 6: Simulation of the whole pipeline
       Objective: Measure the verdict rates and interval coverage of the whole pipeline under simulation.
