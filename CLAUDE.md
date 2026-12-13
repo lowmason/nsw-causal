@@ -40,9 +40,10 @@ The project uses uv with the `uv_build` backend. Package `nsw_causal`, Python pi
 - `uv sync`: create or update the environment.
 - `uv run nsw-causal`: run the stub entry point.
 
-The dependencies of spec §4 are declared in `pyproject.toml` and locked in `uv.lock`. pytest and ruff are dev dependencies. `pytest` skips tests marked `slow` by default (`addopts = '-m "not slow"'`).
+The dependencies of spec §4 are declared in `pyproject.toml` and locked in `uv.lock`. pytest, pytest-xdist and ruff are dev dependencies. `pytest` skips tests marked `slow` by default (`addopts = '-m "not slow"'`).
 
 - `uv run pytest`. One test: `uv run pytest tests/test_file.py::test_name`
+- `uv run pytest -n 8 -q`: the same suite on 8 worker processes (pytest-xdist), about 2.5 times faster.
 - `uv run ruff format --check .` and `uv run ruff check .`
 
 ## Planned layout (spec §6.2, §10)
