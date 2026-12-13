@@ -29,10 +29,10 @@ Full report: [`reports/nsw/REPORT.md`](reports/nsw/REPORT.md). One-page brief: [
 - A bias estimand b̂ with its own bootstrap interval, so that agreement with the benchmark is a test.
 - Trimming by probit BART with a posterior overlap rule.
 - A sensitivity analysis for the odds weights, with a calibration against 1975 earnings.
-- My [blinded statement](reports/nsw/BLINDED_STATEMENT.md), written before the benchmark was opened, set beside the benchmark in the report.
-- My predictions, written before each result and scored after it.
+- [blinded statement](reports/nsw/BLINDED_STATEMENT.md), written before the benchmark was opened, set beside the benchmark in the report.
+- Predictions, written before each result and scored after it.
 - A comparison with Imbens and Xu's results, each study on its own population (report section "Comparison with Imbens and Xu").
-- Two *exploratory* analyses added after the G5 sign-off (both approved on 2026-12-07): an omitted-variable-bias analysis set beside Imbens and Xu's Figure B3, and LaLonde's full male sample (297 treated men, no 1974 earnings). On LaLonde's sample, A2's bias interval excludes zero, while A6 agrees within δ (report sections "Omitted-variable bias beside Figure B3" and "LaLonde's full male sample").
+- Two *exploratory* analyses added after the G5 sign-off (2026-12-07): an omitted-variable-bias analysis set beside Imbens and Xu's Figure B3, and LaLonde's full male sample (297 treated men, no 1974 earnings). On LaLonde's sample, A2's bias interval excludes zero, while A6 agrees within δ (report sections "Omitted-variable bias beside Figure B3" and "LaLonde's full male sample").
 
 ## How to reproduce
 
