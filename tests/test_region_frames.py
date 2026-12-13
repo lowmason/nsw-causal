@@ -117,9 +117,6 @@ def test_region_names_and_files():
   }
 
 
-# Task 7's real run writes the stored bootstraps of the four R21 regions (Task 5's dry run writes
-# none). Task 7 removes the skip of the stored-bootstrap check below (the
-# `if name not in R21_REGIONS` guard) once they exist, and the check is then enabled.
 R21_REGIONS = ('R_O', 'R_O_psid', 'R_O_P', 'R_O_P_psid')
 
 
@@ -128,8 +125,7 @@ def test_pinned_digest_is_the_file_and_the_record(name):
   spec = REGIONS[name]
   actual = hashlib.sha256((PROCESSED / spec.region_file).read_bytes()).hexdigest()
   assert spec.region_sha256 == actual
-  if name not in R21_REGIONS:
-    assert (RESULTS / spec.stored_boot).is_file()
+  assert (RESULTS / spec.stored_boot).is_file()
   if spec.region_file in REGION_DIGESTS:
     assert spec.region_sha256 == REGION_DIGESTS[spec.region_file]
 
