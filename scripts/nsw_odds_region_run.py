@@ -539,14 +539,14 @@ changes.
   {BART_SEEDS[1]} (stability refit) by `scripts/nsw_odds_region.py build`. Bootstrap:
   {n_boot:,} stratified replicates, seed {SEED}, groups `treated`, `control` and `comparison`.
   The seeds and the replicate count are *assumption*s.
-- Region files (SHA-256 checked against `region_frames.REGIONS`, *closed form*), with the
-  retained group sizes:
+- Region files (SHA-256 checked against `region_frames.REGIONS`, digests *closed form*), with the
+  retained group sizes (*estimate*):
 {regions}
 {loads}
 - Units: the estimators work in \\$1,000s. The tables print 1982 dollars.
 - Labels: every point, interval, verdict and reading is an *estimate*, and *exploratory*.
   δ = \\${DELTA * EARNINGS_SCALE:,.0f} and δ_P = \\${DELTA_P * EARNINGS_SCALE:,.0f} are frozen
-  *assumption*s. The digests and the sizes are *closed form*.
+  *assumption*s. The digests are *closed form*. The sizes are *estimate*.
 - Same population (R2): each bias contrast uses the estimate, the benchmark and the bias of one
   region and one replicate. The placebo uses its own placebo region, whose benchmark is its own.
   The regions are set side by side and never combined.

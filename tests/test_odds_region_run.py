@@ -96,6 +96,10 @@ def test_dry_run_writes_no_log_row(no_loader, dry_file):
     assert f'| {region} |' in text
   assert 'Conditions 1 and 2' in text and 'share the treated men' in text
   assert script.r21_row_date(script.committed_deviations(ROOT)) in text
+  # The sizes come from BART draws, so they are an estimate. Only the digests are closed form.
+  assert 'The digests are *closed form*. The sizes are *estimate*.' in text
+  assert 'retained group sizes (*estimate*)' in text
+  assert 'The digests and the sizes are *closed form*' not in text
 
 
 def _git(root: Path, *args: str) -> None:
