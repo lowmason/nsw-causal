@@ -16,3 +16,6 @@ wheels/
 
 # Local copies of copyrighted papers (not for the public repository)
 specs/pdfs/
+
+# Dry runs of the R21 run script (plan 7, Task 5): synthetic outcomes, never committed
+reports/nsw/results/odds_region.dry.md

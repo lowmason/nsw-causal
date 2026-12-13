@@ -83,6 +83,8 @@ PLACEBO_RENAME = {'fail_A2': 'fail_delta_p'}
 PLACEBO_STORED = {'rep': 'rep', 'delta_p': 'delta_p', 'exp_p': 'exp_p', 'fail_delta_p': 'fail_A2'}
 BENCH_ADJ_REGIONS = ('R', 'R_psid')  # where the stored replicates carry `bench_adj` (plan 2, G9)
 
+# The five regions of plan 5. The R21 regions of plan 7 belong to their own script (Task 5).
+PLAN5_REGIONS = ('R', 'R_psid', 'R_L', 'R_N', 'R_P')
 R13_REGIONS = ('R', 'R_psid', 'R_L', 'R_N')
 SUMMARY_COLUMNS = (
   'bench',
@@ -604,7 +606,8 @@ def _raw_digests() -> list[str]:
 
 def _region_digests() -> list[str]:
   lines = []
-  for name, spec in REGIONS.items():
+  for name in PLAN5_REGIONS:
+    spec = REGIONS[name]
     actual = _sha256(PROCESSED_DIR / spec.region_file)
     if actual != spec.region_sha256:
       raise AssertionError(f'{spec.region_file} has SHA-256 {actual}, not {spec.region_sha256}')
@@ -838,11 +841,15 @@ def _print_region(region: str, run: Run) -> None:
   print(f'{region} ({run.seconds:.0f} s): {values}{adj} dollars | failed {counts}')
 
 
+def plan5_frames() -> dict:
+  return {name: covariate_frame(REGIONS[name], ROOT) for name in PLAN5_REGIONS}
+
+
 def main() -> None:
   log_path = ROOT / nsw.ACCESS_LOG
   log_before = log_path.read_bytes()
   digests_before = parquet_digests(PROCESSED_DIR)
-  frames = {name: covariate_frame(spec, ROOT) for name, spec in REGIONS.items()}
+  frames = plan5_frames()
 
   outcomes = load_all_outcomes()
   log_rows = check_access_log(log_before, log_path.read_bytes())  # assert 5

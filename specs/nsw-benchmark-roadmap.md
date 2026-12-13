@@ -82,7 +82,7 @@ Questions answered by Lowell on 2026-12-07 (defaults approved): Q1, the R21 cut 
       > Stage 4: COMPLETE (2026-12-09) — implemented by plan 6 (specs/plans/completed/6-nsw-benchmark.md). Its Handoff section names what Stages 5, 6 and 7 consume.
       > Signed off by Lowell on 2026-12-09 (R4).
 
-- [ ] Stage 5: Second region
+- [x] Stage 5: Second region
       Objective: Build the region on the offset-corrected odds scale and run the frozen arms and readings on it.
       Spec: R21; Q1; the `lower_bound` first-acceptance item of the deferred items of `specs/deferred_items.md` § 4-nsw-benchmark — 2026-12-07, if the R8 bound runs on the new region and returns a value above 1 (plan 4, Handoff; Resolved at resume, 2026-12-08)
       Gap closed: R21
@@ -90,6 +90,8 @@ Questions answered by Lowell on 2026-12-07 (defaults approved): Q1, the R21 cut 
       Produces: new region files and their results
       Exit: Lowell's cut pick is logged before any outcome load; A2, A6, the benchmark, the placebo and the readings are reported on the new region; the frozen region digests are unchanged
       ROUTING: writing-plans
+      > Stage 5: COMPLETE (2026-12-13) — implemented by plan 7 (specs/plans/completed/7-nsw-benchmark.md). Its Handoff section names what Stages 6 and 7 consume.
+      > Next: resume the roadmap.
 
 - [ ] Stage 6: Simulation of the whole pipeline
       Objective: Measure the verdict rates and interval coverage of the whole pipeline under simulation.
