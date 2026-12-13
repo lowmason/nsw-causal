@@ -80,11 +80,14 @@ def test_dry_run_writes_no_log_row(no_loader, dry_file):
   log = ROOT / nsw.ACCESS_LOG
   before = log.read_bytes()
   parquets = sorted(RESULTS.glob('*.parquet'))
+  real_outputs = {RESULTS / 'odds_region.md', *RESULTS.glob('boot_odds_*.parquet')}
+  real_outputs |= set(script.output_paths(ROOT))
+  outputs_before = {path: path.read_bytes() if path.exists() else None for path in real_outputs}
   assert script.main(['--dry-run', '--n-boot', '50']) == 0
   assert log.read_bytes() == before
   assert sorted(RESULTS.glob('*.parquet')) == parquets
-  assert not list(RESULTS.glob('boot_odds_*.parquet'))
-  assert not (RESULTS / 'odds_region.md').exists()
+  outputs_after = {path: path.read_bytes() if path.exists() else None for path in real_outputs}
+  assert outputs_after == outputs_before
   text = dry_file.read_text()
   assert text.startswith('# DRY RUN')
   for heading in script.SECTION_HEADINGS:
