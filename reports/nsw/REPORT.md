@@ -2,7 +2,7 @@
 
 Designed and directed by Lowell Mason; implemented with Claude Code. Design decisions, predictions and the blinded statement are Lowell's own.
 
-**Status.** Claude's draft of 2026-12-07, for Lowell's G5 review at Checkpoint L8. It reports spec §8.3 steps 1 to 6 for the CPS-SSA-1 comparison sample. Lowell ruled on the scores of real-data items 1 and 3 at L8 (2026-12-07). The PSID-1 section reports the replication on PSID-1 (spec §8.4). It ran after the unblinding, so it is not blinded. Lowell signed off G5 on 2026-12-07 (see the last line). After the sign-off, Claude added the comparison with Imbens and Xu at Lowell's request: the section "Comparison with Imbens and Xu", with one-line pointers to it on page one, beside the blinded statement and in "Limitations". Lowell reviewed those additions, with the matching text in `BRIEF.md` and the README, and signed them off on 2026-12-07. Later on 2026-12-07, at Lowell's request, Claude added three *exploratory* analyses: "LaLonde's full male sample", "The 2×2 sample decomposition" and, inside the comparison section, "Omitted-variable bias beside Figure B3". Lowell approved the omitted-variable-bias part and the LaLonde section on 2026-12-07. Lowell signed off the 2×2 section with Stage 1 on 2026-12-07. Later on 2026-12-07, Claude added Stage 2's second readings (`specs/nsw-benchmark.md` requirements 5 to 12). Each is a block headed "Second reading (added after the sign-off, *exploratory*)" at the end of the section it qualifies. Their numbers come from `results/second_readings.md`, `results/lower_bound.md` and `results/prediction_rules.md`. The blocks change no frozen verdict or label. Lowell signed off Stage 2 on 2026-12-07. On 2026-12-08, Claude added Stage 3's new estimates (`specs/nsw-benchmark.md` requirements 13 to 17). Each is a block headed "New estimate (added after the sign-off, *exploratory*)" at the end of the section it qualifies. Their numbers come from `results/new_estimates.md` and `results/a5_both.md`. The blocks change no frozen value, verdict or label. Lowell signed off Stage 3 on 2026-12-08. On 2026-12-09, Claude added Stage 4's resampling and sensitivity results (`specs/nsw-benchmark.md` requirements 18 to 20). Each is a block headed "Resampling and sensitivity (added after the sign-off, *exploratory*)" at the end of the section it qualifies. Their numbers come from `results/frw.md`, `results/sharp_bounds.md` and `results/block_calibration.md`. The runs were on 2026-12-08 (requirement 18) and 2026-12-09 (requirements 19 and 20). The blocks change no frozen value, verdict or label. They are Claude's draft for Lowell's review. Lowell has not yet reviewed Stage 4.
+**Status.** Claude's draft of 2026-12-07, for Lowell's G5 review at Checkpoint L8. It reports spec §8.3 steps 1 to 6 for the CPS-SSA-1 comparison sample. Lowell ruled on the scores of real-data items 1 and 3 at L8 (2026-12-07). The PSID-1 section reports the replication on PSID-1 (spec §8.4). It ran after the unblinding, so it is not blinded. Lowell signed off G5 on 2026-12-07 (see the last line). After the sign-off, Claude added the comparison with Imbens and Xu at Lowell's request: the section "Comparison with Imbens and Xu", with one-line pointers to it on page one, beside the blinded statement and in "Limitations". Lowell reviewed those additions, with the matching text in `BRIEF.md` and the README, and signed them off on 2026-12-07. Later on 2026-12-07, at Lowell's request, Claude added three *exploratory* analyses: "LaLonde's full male sample", "The 2×2 sample decomposition" and, inside the comparison section, "Omitted-variable bias beside Figure B3". Lowell approved the omitted-variable-bias part and the LaLonde section on 2026-12-07. Lowell signed off the 2×2 section with Stage 1 on 2026-12-07. Later on 2026-12-07, Claude added Stage 2's second readings (`specs/nsw-benchmark.md` requirements 5 to 12). Each is a block headed "Second reading (added after the sign-off, *exploratory*)" at the end of the section it qualifies. Their numbers come from `results/second_readings.md`, `results/lower_bound.md` and `results/prediction_rules.md`. The blocks change no frozen verdict or label. Lowell signed off Stage 2 on 2026-12-07. On 2026-12-08, Claude added Stage 3's new estimates (`specs/nsw-benchmark.md` requirements 13 to 17). Each is a block headed "New estimate (added after the sign-off, *exploratory*)" at the end of the section it qualifies. Their numbers come from `results/new_estimates.md` and `results/a5_both.md`. The blocks change no frozen value, verdict or label. Lowell signed off Stage 3 on 2026-12-08. On 2026-12-09, Claude added Stage 4's resampling and sensitivity results (`specs/nsw-benchmark.md` requirements 18 to 20). Each is a block headed "Resampling and sensitivity (added after the sign-off, *exploratory*)" at the end of the section it qualifies. Their numbers come from `results/frw.md`, `results/sharp_bounds.md` and `results/block_calibration.md`. The runs were on 2026-12-08 (requirement 18) and 2026-12-09 (requirements 19 and 20). The blocks change no frozen value, verdict or label. They are Claude's draft for Lowell's review. Lowell has not yet reviewed Stage 4. On 2026-12-13, Claude added Stage 5's second region (`specs/nsw-benchmark.md` requirement 21). Each part is a block headed "Second region (added after the sign-off, *exploratory*)" at the end of the section it qualifies: "The placebo", "Sensitivity analysis", "The benchmark and the verdicts" and "PSID-1". Their numbers come from `results/odds_region.md`. Lowell picked the cut on 2026-12-09, and the run was on 2026-12-13. The blocks change no frozen value, verdict or label. They are Claude's draft for Lowell's review. Lowell has not yet reviewed Stage 5.
 
 **Sources.** Every number of this project comes from a committed file, cited beside it. Imbens and Xu's numbers come from their tutorial, their repository's data files and their paper, cited in the section "Comparison with Imbens and Xu". This report computes no new result. A difference or a ratio of reported numbers is marked "arithmetic". The spec is [`specs/nsw-benchmark-spec.md`](../../specs/nsw-benchmark-spec.md). The freeze is [`DESIGN_FREEZE.md`](DESIGN_FREEZE.md) and the memo is [`DESIGN_MEMO.md`](DESIGN_MEMO.md).
 
@@ -143,6 +143,22 @@ All values in the table are *estimate*s, in dollars of RE75 for the two placebo 
 - On R_P, no replicate failed under either scheme, and no FRW fit raised `LinAlgError` (`frw.md:155–157`, *exploratory*).
 - On R_P, each of the six agreement rows (three quantities at two levels) holds at both ends (`frw.md:209–214`, *exploratory*).
 - On R_P, the FRW statistic at unit weights equals the frozen statistic on the full groups (`frw.md`, check 1, *exploratory*). The run drew the frozen pre-trend replicates on R_P again, from covariates. They reproduce `pretrend.md:20` at the printed digits (`frw.md`, check 3).
+
+### Second region (added after the sign-off, *exploratory*)
+
+Source: [`odds_region.md`](results/odds_region.md), sections "R7" and "R11" (`specs/nsw-benchmark.md` requirement 21). R21 builds a second region for CPS-SSA-1 on the offset-corrected odds scale (see "The benchmark and the verdicts"). It has its own placebo region, R_O,P, built at the new cut without `re75`, as R_P was built (freeze §4). R_O,P holds 109 treated men, 134 controls and 6,547 CPS-SSA-1 men (*closed form*). R_O,P is not the frozen region R_P (`odds_region.md`, "The regions and the frozen match"). Every number in this block is on R_O,P and is *exploratory*. The frozen label "inconclusive" on R_P, its second reading and the intervals above stay as recorded. They appear below only as the frozen counterpart. No number on R_O,P is compared with a number on R_P. The rules are those of this section, with δ_P = \$1,000 (*assumption*).
+
+| Region | Contrast | Point | 90% interval | Failed replicates | Frozen rule (δ_P = \$1,000) | R7 second reading | Label |
+|---|---|---|---|---|---|---|---|
+| R_O,P | A2 placebo contrast, outcome RE75 | −\$1,655 | [−\$2,385, −\$985] | 0 of 2,000 | inconclusive | detected difference | *estimate*, *exploratory* |
+| R_O,P | pre-trend contrast, RE75 − RE74 | −\$1,032 | [−\$1,837, −\$277] | 0 of 2,000 | none (spec §8.2) | n/a | *estimate*, *exploratory* |
+| R_P (frozen counterpart) | A2 placebo contrast, outcome RE75 | −\$1,379 | [−\$2,166, −\$687] | 0 of 2,000 | inconclusive | detected difference | as recorded above |
+| R_P (frozen counterpart) | pre-trend contrast, RE75 − RE74 | −\$465 | [−\$1,074, \$159] | 0 of 2,000 | none (spec §8.2) | n/a | as recorded above |
+
+- On R_O,P, no replicate failed, so G10 does not withhold the label (*exploratory*).
+- On R_O,P, the placebo's 90% interval excludes zero and is not inside ±δ_P. So the R7 second reading on R_O,P is "detected difference", a failed design check (*exploratory*).
+- On R_O,P, the pre-trend 90% interval excludes zero (*estimate*, *exploratory*). The R11 gate reads it for the A6 verdict on R_O, as the frozen check on R_P serves R (freeze §4, `DESIGN_FREEZE.md:154`). The gate is in "The benchmark and the verdicts".
+- The PSID-1 placebo region R_O,P,psid is at the end of "PSID-1".
 
 ## The estimates
 
@@ -400,6 +416,22 @@ All values in the table are *estimate*s, *exploratory*, over the 3,979 retained 
 - Like the frozen calibration, the reading is informal. An unmeasured factor need not relate to the covariates as a block does (*assumption*).
 - **Λ\* wording (R9).** Λ also absorbs misspecification of the logistic odds model. So a Λ\* near 1 means that the A2 interval is fragile to any departure, not to confounding alone.
 
+### Second region (added after the sign-off, *exploratory*)
+
+Source: [`odds_region.md`](results/odds_region.md), section "R8 and R9" (`specs/nsw-benchmark.md` requirement 21). This block gives Λ\*, Λ_b and the R8 lower bound for arm A2 on R_O, R21's second region for CPS-SSA-1 (see "The benchmark and the verdicts"). It does not qualify the omitted-variable-bias subsection. Every number in this block is on R_O and is *exploratory*. The frozen Λ\* and Λ_b on R and the R8 bound on R stay as recorded. They appear below only as the frozen counterpart. The methods are the frozen bounds of this section. No sharp bounds or block calibration ran on R_O (plan 7, D1). No number here is a verdict.
+
+| Region | Kept A2 refits | Failed A2 refits | Λ\* | Λ_b | R8 lower bound | Label |
+|---|---|---|---|---|---|---|
+| R_O | 1,996 | 4 | 1.0000 | 1.0947 | 1.0000 | *estimate*s, *exploratory* |
+| R (frozen counterpart) | – | – | 1.0752 | 1.0225 | 1.0000 | as recorded above |
+
+- On R_O, the A2 refit failed in 4 of 2,000 replicates, below the G10 limit of 20. The 1,996 kept replicates give Λ\*, Λ_b and the R8 bound (*exploratory*). None of the three is a verdict.
+- **At this sample size the trial cannot detect confounding on R_O** (*exploratory*). The R8 lower bound on R_O is 1. The test does not reject the hypothesis of no confounding at Λ = 1. The fine-grid check has nothing to test. A bound of 1 is no evidence that A2 is unconfounded.
+- **The overlap check fails on R_O** (*estimate*, *exploratory*). `odds_region.md` names it the support inclusion of Proposition 3.2 (`lower_bound.support_inclusion`). It is the covariate-only check that the second reading above calls overlap of the treated men by comparison men. On R_O it fails on `re74`: the treated range [0, 35040.1] is not inside the comparison range [0, 25862.3]. The ranges of `age`, `educ` and `re75` are inside. The bound is still reported, because the check is a diagnostic beside the bound, not a stop (plan 4, D6). Frozen counterpart: the same check fails on R, where 2 of 154 treated men have `re74` above every comparison man's value (see the second reading above).
+- On R_O, Λ\* is 1.0000 and Λ_b is 1.0947 (*estimate*s, *exploratory*). Λ_b uses point bounds with no sampling error.
+- **Λ\* wording (R9).** Λ also absorbs misspecification of the logistic odds model. So a Λ\* near 1 means that the A2 interval is fragile to any departure, not to confounding alone. On R_O the interval contains zero before any departure.
+- On R_O, the A2 refits equal the stored step draws (`odds_region.md`, "Reproduction checks").
+
 ## The benchmark and the verdicts
 
 Source: [`results/benchmark.md`](results/benchmark.md). Region R. This is spec §8.3 step 6, the first read of the experimental controls' 1978 earnings. `BLINDED_STATEMENT.md` was on `main` before the first load (`benchmark.md`, [`ACCESS_LOG.md`](ACCESS_LOG.md)).
@@ -480,6 +512,46 @@ The run reused the frozen bootstrap: 2,000 stratified replicates with seed 20261
 - The frozen rows repeat to the cent the values that the tables above round to the dollar (R, *exploratory* run).
 - On R, b̂ of A2, −\$111.87, equals the pseudo-treated b̂, −\$144.74, plus the gap, \$32.87, on the printed cents (*estimate*s, *exploratory*, `new_estimates.md`, identity table).
 - On R, `bench_or` is \$2,114.01 and the pooled `bench_adj` is \$1,991.30 (*estimate*s, *exploratory*). The run checked that the two differ (`new_estimates.md`, assert 4).
+
+### Second region (added after the sign-off, *exploratory*)
+
+Source: [`odds_region.md`](results/odds_region.md) (`specs/nsw-benchmark.md` requirement 21). R21 builds a second region for each sample from the frozen membership model, posterior rule and seeds. The cut is on the membership odds after the sample-size offset is removed. So one cut means the same density ratio in both samples. Lowell picked the density ratio 85.083 on 2026-12-09, before any outcome load on the new regions (`DEVIATIONS.md`, "After G5"). For CPS-SSA-1 it gives c = 0.70305, against the frozen c = 0.9 (*closed form*). The new region is R_O. It holds 110 treated men, 133 controls and 3,979 CPS-SSA-1 men (*closed form*). R_O is not the frozen region R (`odds_region.md`, "The regions and the frozen match"). Only the frozen arms A2 and A6, the benchmark and readings R5, R6 and R8 to R10 ran on R_O. The placebo, R7 and the R11 pre-trend contrast ran on its placebo region R_O,P (plan 7, D1).
+
+Every number in this block is on R_O and is *exploratory*. Each bias contrast uses the estimate, the benchmark and the bias of R_O, in the same replicate. The frozen values and verdicts on R stay as recorded. They appear below only as the frozen counterpart. No number on R_O is compared with a number on R. The rules are those of this section, with δ = \$3,400 (*assumption*). The same analyses on R_O,psid are at the end of "PSID-1".
+
+| Region | Quantity | Point | 90% interval | 95% interval | Failed replicates | Frozen counterpart on R, point | Label |
+|---|---|---|---|---|---|---|---|
+| R_O | benchmark: treated mean minus control mean | \$1,092 | [−\$224, \$2,356] | [−\$491, \$2,582] | 0 | \$2,037 | *estimate*, *exploratory* |
+| R_O | ATT of A2 | \$617 | [−\$492, \$1,799] | [−\$695, \$2,038] | 4 | \$1,925 | *estimate*, *exploratory* |
+| R_O | b̂ of A2 | −\$474 | [−\$1,473, \$690] | [−\$1,690, \$916] | 4 | −\$112 | *estimate*, *exploratory* |
+| R_O | ATT of A6 | \$1,016 | [−\$129, \$2,149] | [−\$354, \$2,350] | 4 | \$2,230 | *estimate*, *exploratory* |
+| R_O | b̂ of A6 | −\$76 | [−\$1,104, \$1,052] | [−\$1,356, \$1,253] | 4 | \$193 | *estimate*, *exploratory* |
+
+- On R_O, A2 and A6 each failed in 4 of 2,000 replicates, below the G10 limit of 20. So their verdicts and readings stand (*exploratory*).
+
+**The verdicts and readings on R_O (R5, R6).** The margins and measures are those of the second reading above. The sign-preserving margin on R_O is \$1,092, the size of the benchmark point there (*estimate*, *exploratory*). The standardized difference is an adaptation, because the bias and the benchmark share the treated men.
+
+| Region | Arm | Failed replicates | Verdict at \$3,400 (frozen rule) | R5 label | At \$1,350 (*confirm*) | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference | Below 1.96 | Label |
+|---|---|---|---|---|---|---|---|---|---|---|
+| R_O | A2 | 4 | agrees within δ | equivalence | inconclusive | inconclusive | yes | −0.71 | yes | *exploratory* |
+| R_O | A6 | 4 | agrees within δ | equivalence | agrees within δ | inconclusive | yes | −0.11 | yes | *exploratory* |
+
+- On R_O, A2 and A6 agree within δ under the frozen rule, and both map to equivalence (*exploratory*).
+- On R_O, A2 turns "inconclusive" at \$1,350 (*confirm*). A6 still agrees within δ there (*exploratory*).
+- On R_O, both turn "inconclusive" at the sign margin, \$1,092 (*exploratory*).
+- Frozen counterpart: on R, A2 and A6 agree with the benchmark under every reading (see the second reading above).
+
+**Bracketing on R_O (R10).** The result of Ding and Li (2019) is in "A2 beside A6".
+
+- On R_O, the benchmark, \$1,092, does not lie between the A2 effect, \$617, and the A6 effect, \$1,016 (*estimate*s, *exploratory*). It lies above both (arithmetic).
+- Frozen counterpart: on R, the benchmark lies between the two effects (see "A2 beside A6").
+- On R_O, the reading is suggestive because Ding and Li's two testable conditions (Condition 1, stationarity, and Condition 2, stochastic monotonicity; pages 609-610) were not checked here, and the intervals overlap widely.
+
+**Pre-trend gate on A6 on R_O (R11).**
+
+- The pre-trend contrast for R_O is computed on its placebo region R_O,P, as the frozen check ran on R_P (freeze §4, `DESIGN_FREEZE.md:154`). R_O,P was built without `re75`, which is part of the pre-trend outcome.
+- On R_O,P, the pre-trend contrast is −\$1,032, with 90% interval [−\$1,837, −\$277], and 0 of 2,000 replicates failed (*estimate*, *exploratory*). The interval excludes zero. So the A6 verdict on R_O is marked "not supported by the pre-trend" (*exploratory*).
+- Frozen counterpart: the A6 verdict on R is not marked, because the pre-trend interval on R_P contains zero (see "A2 beside A6").
 
 ## The blinded statement beside the benchmark
 
@@ -883,6 +955,70 @@ All values in the table are *estimate*s, in dollars of RE78 (`sharp_bounds.md:10
 - On R_psid, the `re75` row reproduces the frozen calibration at the printed digits (`block_calibration.md`, check 2, *exploratory*).
 - **Λ\* wording (R9).** Λ also absorbs misspecification of the logistic odds model. So a Λ\* near 1 means that the A2 interval is fragile to any departure, not to confounding alone.
 
+### Second region (added after the sign-off, *exploratory*)
+
+Source: [`odds_region.md`](results/odds_region.md) (`specs/nsw-benchmark.md` requirement 21). R21's second regions for PSID-1 are R_O,psid and R_O,P,psid. R_O,psid holds the estimates, the benchmark and the bias. R_O,P,psid holds the placebo and the pre-trend contrast. The cut is the same density ratio as for CPS-SSA-1, 85.083. For PSID-1 it gives c = 0.93829, against the frozen c = 0.8 (*closed form*). R_O,psid holds 104 treated men, 121 controls and 857 PSID-1 men. R_O,P,psid holds 106 treated men, 127 controls and 1,051 PSID-1 men (*closed form*). Neither is its frozen region (`odds_region.md`, "The regions and the frozen match"). Only the frozen arms A2 and A6, the benchmark and readings R5, R6 and R8 to R10 ran on R_O,psid. The placebo, R7 and the R11 pre-trend contrast ran on R_O,P,psid (plan 7, D1).
+
+Every number in this block names its region, R_O,psid or R_O,P,psid, and is *exploratory*. Each bias contrast uses the estimate, the benchmark and the bias of R_O,psid, in the same replicate. The values and verdicts on R_psid and R_P,psid above stay as recorded, and the PSID-1 placebo verdict on R_P,psid stays withheld. The frozen values appear below only as the frozen counterpart. No number on a new region is compared with a number on a frozen region. The methods are those of "The benchmark and the verdicts", "The placebo" and "Sensitivity analysis".
+
+**Estimates and bias on R_O,psid.**
+
+| Region | Quantity | Point | 90% interval | 95% interval | Failed replicates | Frozen counterpart on R_psid, point | Label |
+|---|---|---|---|---|---|---|---|
+| R_O,psid | benchmark: treated mean minus control mean | \$1,347 | [−\$92, \$2,841] | [−\$326, \$3,075] | 0 | \$128 | *estimate*, *exploratory* |
+| R_O,psid | ATT of A2 | \$1,990 | [−\$81, \$3,816] | [−\$478, \$4,083] | 4 | −\$848 | *estimate*, *exploratory* |
+| R_O,psid | b̂ of A2 | \$642 | [−\$1,282, \$2,391] | [−\$1,760, \$2,627] | 4 | −\$976 | *estimate*, *exploratory* |
+| R_O,psid | ATT of A6 | \$2,778 | [\$1,222, \$4,425] | [\$982, \$4,708] | 4 | \$395 | *estimate*, *exploratory* |
+| R_O,psid | b̂ of A6 | \$1,431 | [−\$33, \$3,003] | [−\$273, \$3,348] | 4 | \$266 | *estimate*, *exploratory* |
+
+- On R_O,psid, A2 and A6 each failed in 4 of 2,000 replicates, below the G10 limit of 20. So their verdicts and readings stand (*exploratory*).
+
+**Verdicts and readings on R_O,psid (R5, R6).** The sign-preserving margin on R_O,psid is \$1,347, the size of the benchmark point there (*estimate*, *exploratory*).
+
+| Region | Arm | Failed replicates | Verdict at \$3,400 (frozen rule) | R5 label | At \$1,350 (*confirm*) | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference | Below 1.96 | Label |
+|---|---|---|---|---|---|---|---|---|---|---|
+| R_O,psid | A2 | 4 | agrees within δ | equivalence | inconclusive | inconclusive | yes | 0.57 | yes | *exploratory* |
+| R_O,psid | A6 | 4 | agrees within δ | equivalence | inconclusive | inconclusive | yes | 1.55 | yes | *exploratory* |
+
+- On R_O,psid, A2 and A6 agree within δ under the frozen rule, and both map to equivalence (*exploratory*).
+- On R_O,psid, both turn "inconclusive" at \$1,350 (*confirm*) and at the sign margin, \$1,347 (*exploratory*).
+- Frozen counterpart: on R_psid, both verdicts agree within δ and turn "inconclusive" at the two narrower margins (see the second reading above).
+
+**Bracketing on R_O,psid (R10).**
+
+- On R_O,psid, the benchmark, \$1,347, does not lie between the A2 effect, \$1,990, and the A6 effect, \$2,778 (*estimate*s, *exploratory*). It lies below both (arithmetic).
+- Frozen counterpart: on R_psid, the benchmark lies between the two effects (see the second reading above).
+- On R_O,psid, the reading is suggestive because Ding and Li's two testable conditions (Condition 1, stationarity, and Condition 2, stochastic monotonicity; pages 609-610) were not checked here, and the intervals overlap widely.
+
+**Pre-trend gate on A6 on R_O,psid (R11).**
+
+- The pre-trend contrast for R_O,psid is computed on its placebo region R_O,P,psid, as the frozen check ran on R_P,psid (freeze §4, `DESIGN_FREEZE.md:154`).
+- On R_O,P,psid, the pre-trend contrast is −\$1,055, with 90% interval [−\$2,008, −\$156] (*estimate*, *exploratory*). It failed in 3 of 2,000 replicates, below the G10 limit of 20. The interval excludes zero. So the A6 verdict on R_O,psid is marked "not supported by the pre-trend" (*exploratory*).
+- Frozen counterpart: the A6 verdict on R_psid is also marked, with 44 of 2,000 pre-trend replicates failed on R_P,psid (see the second reading above).
+
+**Placebo on R_O,P,psid (R7).**
+
+| Region | Contrast | Point | 90% interval | Failed replicates | Frozen rule (δ_P = \$1,000) | R7 second reading | Label |
+|---|---|---|---|---|---|---|---|
+| R_O,P,psid | A2 placebo contrast, outcome RE75 | −\$1,570 | [−\$3,054, −\$289] | 3 of 2,000 | inconclusive | detected difference | *estimate*, *exploratory* |
+| R_P,psid (frozen counterpart) | A2 placebo contrast, outcome RE75 | −\$2,762 | [−\$3,918, −\$1,585] | 44 of 2,000 | withheld (G10) | not applied | as recorded above |
+
+- G10 applies on R_O,P,psid as on every new region (plan 7, D2). On R_O,P,psid the placebo failed in 3 of 2,000 replicates, below the limit of 20. So the frozen rule gives its label there, "inconclusive", and R7 reads it as "detected difference" (*exploratory*).
+- These labels belong to R_O,P,psid only. On R_P,psid the placebo failed in 44 of 2,000 replicates, and its verdict stays withheld under G10, by Lowell's ruling (plan 4, D4). The new labels do not change that ruling. R7 is still not applied on R_P,psid.
+
+**Sensitivity on R_O,psid (R8, R9).** No number here is a verdict.
+
+| Region | Kept A2 refits | Failed A2 refits | Λ\* | Λ_b | R8 lower bound | Label |
+|---|---|---|---|---|---|---|
+| R_O,psid | 1,996 | 4 | 1.0000 | 1.1396 | 1.0000 | *estimate*s, *exploratory* |
+| R_psid (frozen counterpart) | 1,997 | 3 | 1.0000 | 1.1738 | 1.0000 | as recorded above |
+
+- **At this sample size the trial cannot detect confounding on R_O,psid** (*exploratory*). The R8 lower bound on R_O,psid is 1. The test does not reject the hypothesis of no confounding at Λ = 1. The fine-grid check has nothing to test. A bound of 1 is no evidence that A2 is unconfounded.
+- **The overlap check fails on R_O,psid** (*estimate*, *exploratory*). It is the check of "Sensitivity analysis" (`lower_bound.support_inclusion`), which `odds_region.md` names the support inclusion of Proposition 3.2. On R_O,psid it finds four patterns of the binary covariates with treated men and no comparison man. The patterns are (0, 0, 0, 1, 1, 0) with 2 treated men, (0, 1, 0, 1, 1, 0) with 1, (1, 0, 0, 0, 1, 0) with 1, and (1, 0, 1, 1, 1, 0) with 4. It also fails on `age`: the treated range [17, 48] is not inside the comparison range [18, 55]. The bound is still reported, because the check is a diagnostic beside the bound, not a stop (plan 4, D6). Frozen counterpart: the same check fails on R_psid, where 3 of 64 treated men lie outside the comparison men's support (see the second reading above).
+- On R_O,psid, Λ\* is 1.0000 and Λ_b is 1.1396 (*estimate*s, *exploratory*). Λ_b uses point bounds with no sampling error.
+- **Λ\* wording (R9).** Λ also absorbs misspecification of the logistic odds model. So a Λ\* near 1 means that the A2 interval is fragile to any departure, not to confounding alone. On R_O,psid the interval contains zero before any departure.
+- On R_O,psid, the A2 refits equal the stored step draws (`odds_region.md`, "Reproduction checks").
+
 ## LaLonde's full male sample (added after the sign-off)
 
 Source: [`results/lalonde.md`](results/lalonde.md), written by `notebooks/nsw_10_lalonde.py`. Lowell approved the design on 2026-12-07, after he signed off G5. Claude ran it the same day. Lowell reviewed the results and approved this section on 2026-12-07. Every number in this section is *exploratory* (`DEVIATIONS.md`, "After G5").
@@ -1239,6 +1375,8 @@ Stage 4 added three rows, all *exploratory*:
 
 Each row was committed before its run. "After G5" now has fifteen rows. None changes a frozen value, a region file or a verdict above.
 
+Stage 5 added one row, *exploratory*: the R21 cut and the second region on the offset-corrected odds scale (requirement 21), on CPS-SSA-1 and PSID-1. The row is dated 2026-12-09. It records Lowell's pick of the density ratio 85.083. It was committed in `a70c441`, before the two outcome loads of 2026-12-13 by `scripts/nsw_odds_region_run.py`. "After G5" now has sixteen rows. None changes a frozen value, a region file or a verdict above.
+
 ## Limitations
 
 **What the checks cannot establish (done-means 5).**
@@ -1342,6 +1480,9 @@ Check the raw files with `(cd data/raw/nsw && shasum -a 256 -c SHA256SUMS)`. Eac
 | After G5, *exploratory*: R18, the frozen bootstrap statistics with fractional random weights on R, R_psid, R_L, R_P and R_P,psid, beside the stored replicates `boot_r_cps_step6.parquet`, `boot_r_psid.parquet`, `boot_r_lalonde.parquet` and `placebo_boot.parquet`, with FRW seed 20261217 and seed 20261218 for the Monte Carlo SE of the agreement rule (outcome loads `treated, control, cps`, `treated, control, psid` and `lalonde treated, lalonde control`) | `uv run python scripts/nsw_frw.py` | `56a6abb` | [`results/frw.md`](results/frw.md), `results/boot_frw_<region>.parquet`, `results/boot_frozen_R_P.parquet`, `results/boot_frozen_R_P_psid.parquet` |
 | After G5, *exploratory*: R19, the sharp bounds on R and R_psid, on the frozen stratified replicates with seed 20261209, with 14 worker processes for the sharp intervals (outcome loads `treated, cps` and `treated, psid`) | `uv run python scripts/nsw_sharp_bounds.py` | `20ca59d` | [`results/sharp_bounds.md`](results/sharp_bounds.md) |
 | After G5, *exploratory*: R20, block calibration of Λ on R and R_psid, from covariates only (no outcome load) | `uv run python scripts/nsw_block_calibration.py` | `e0a14b7` | [`results/block_calibration.md`](results/block_calibration.md) |
+| After G5, *exploratory*: R21 candidate cuts on the offset-corrected odds scale, from covariates only, with BART seeds 20261207 and 20261208 (no outcome load) | `uv run python scripts/nsw_odds_region.py candidates` | `689be8c` | [`results/odds_region_candidates.md`](results/odds_region_candidates.md) |
+| After G5, *exploratory*: R21, the regions R_O, R_O,psid, R_O,P and R_O,P,psid built at the picked density ratio 85.083, with BART seeds 20261207 and 20261208, from covariates only (no outcome load) | `uv run python scripts/nsw_odds_region.py build` | `a70c441` | [`results/odds_region_build.md`](results/odds_region_build.md), `data/processed/nsw/region_odds_*.parquet` |
+| After G5, *exploratory*: R21, the frozen arms A2 and A6, the benchmark, the placebo and readings R5 to R11 on R_O, R_O,psid, R_O,P and R_O,P,psid, with 2,000 stratified replicates and seed 20261209 (outcome loads `treated, control, cps` and `treated, control, psid`) | `uv run python scripts/nsw_odds_region_run.py` | `225b06b` | [`results/odds_region.md`](results/odds_region.md), `results/boot_odds_*.parquet` |
 
 TABLE.md gives the full command, seed and head of each simulation run.
 
@@ -1362,6 +1503,8 @@ Stage 2 added two rows for the R8 lower bound on R and R_psid, both at head `673
 Stage 3 added five rows on 2026-12-08. Three, at head `05da363`, serve requirements 13 to 16, with purpose `post-G5 exploratory new estimators (R13-R16)`: `treated, control, cps`, `treated, control, psid` and `lalonde treated, lalonde control`. Two, at head `8f9a916`, serve requirement 17, with purpose `post-G5 exploratory A5 both models (R17)`: `treated, cps` and `treated, psid`. The rows `treated, control, cps` and `treated, control, psid` also name the Dehejia–Wahba `control` sample. So the log now has 22 `granted` rows (*closed form*, a count of rows, for *exploratory* runs).
 
 Stage 4 added five rows. Three, on 2026-12-08 at head `56a6abb`, serve requirement 18, with purpose `post-G5 exploratory fractional-random-weight bootstrap (R18)`: `treated, control, cps`, `treated, control, psid` and `lalonde treated, lalonde control`. Two, on 2026-12-09 at head `20ca59d`, serve requirement 19, with purpose `post-G5 exploratory sharp bounds (R19)`: `treated, cps` and `treated, psid`. Requirement 20 loaded no outcome and added no row. The rows `treated, control, cps` and `treated, control, psid` also name the Dehejia–Wahba `control` sample. So the log now has 27 `granted` rows (*closed form*, a count of rows, for *exploratory* runs).
+
+Stage 5 added two rows on 2026-12-13 at head `225b06b`. Both serve requirement 21: `treated, control, cps` (purpose `After G5 R21 second region R_O`) and `treated, control, psid` (purpose `After G5 R21 second region R_O,psid`). Both rows also name the Dehejia–Wahba `control` sample. So the log now has 29 `granted` rows (*closed form*, a count of rows, for *exploratory* runs).
 
 G5 signed off (Lowell, 2026-12-07)
 
