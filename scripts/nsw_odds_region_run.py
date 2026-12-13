@@ -20,6 +20,15 @@ For each main region, R_O (CPS-SSA-1) and R_O,psid (PSID-1), in this order:
    statistic on `bootstrap_groups(frame)`, and the replicates are 2,000 stratified draws with
    seed 20261209 (`bootstrap.stratified_bootstrap`).
 
+6. The sensitivity section, per main region and with the outcomes already loaded (no second
+   load): `lower_bound.support_inclusion` (covariates only), `sensitivity.collect_replicates`
+   with seed 20261209 and the same replicate count, two reproduction asserts as in
+   `scripts/nsw_lower_bound.py` (the kept replicates are those with `fail_A2` = 0, and
+   `ybar_t` and the Lambda = 1 control mean match the step-3 draws within 1e-10), Lambda* and
+   Lambda_b, and the R8 lower bound. When that bound is above 1, `odds_region.fine_grid_check`
+   tests every Lambda below it. A dry run uses the same seed as the main draws, so its asserts
+   are real checks of the wiring (they raise in both modes).
+
 Checks before any file is written: a real run adds exactly two `granted` rows to the access log
 and a dry run adds none, and every `data/processed/nsw/*.parquet` keeps its SHA-256. A real run
 refuses to start, before any load, when one of its output files exists. A dry run writes only
@@ -46,6 +55,8 @@ import polars as pl
 
 from nsw_causal import nsw, realdata
 from nsw_causal.bootstrap import stratified_bootstrap
+from nsw_causal.design import CONFIG
+from nsw_causal.lower_bound import BINARY, kept_reps, lower_bound, support_inclusion
 from nsw_causal.odds_region import (
   CANDIDATE_RATIOS,
   MAX_FAILED,
@@ -56,6 +67,7 @@ from nsw_causal.odds_region import (
   bias_rows,
   bracket_row,
   cut_for_ratio,
+  fine_grid_check,
   placebo_row,
   require_logged_pick,
   same_as_frozen,
@@ -71,6 +83,14 @@ from nsw_causal.realdata import (
   summarize_boot,
 )
 from nsw_causal.region_frames import REGIONS, covariate_frame
+from nsw_causal.sensitivity import (
+  MsmReplicates,
+  _a2_odds_on,
+  collect_replicates,
+  lambda_b,
+  lambda_star,
+  msm_bounds,
+)
 from nsw_causal.verdicts import DELTA, DELTA_P
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -91,6 +111,10 @@ BART_SEEDS = (20261207, 20261208)
 ARMS = ('A2', 'A6')
 MATCH_TOL = 1e-10
 POINT_KEY = 'point'
+ALPHA = 0.05
+TOL = 1e-3  # bisection tolerance, plan G7
+CAP = 96.0  # plan G7
+FINE_GRID_POINTS = 500
 
 # Each main region and its placebo region. A6's pre-trend check runs on the placebo region, as
 # the frozen check ran on R_P (freeze section 4): the main region's membership model uses re75,
@@ -127,6 +151,7 @@ SECTION_HEADINGS = (
   'R10: bracketing (*exploratory*)',
   'R11: the pre-trend gate on A6 (*exploratory*)',
   'R7: the placebo on R_O,P and R_O,P,psid (*exploratory*)',
+  'R8 and R9: sensitivity, the lower bound and the fine-grid check (*exploratory*)',
 )
 SUMMARY_COLUMNS = ('bench', 'att_A2', 'b_A2', 'att_A6', 'b_A6')
 LABELS = {
@@ -261,6 +286,7 @@ class MainRun:
   placebo_point: dict[str, float]
   placebo_draws: pl.DataFrame
   seconds: float
+  sensitivity: 'Sensitivity | None' = None
 
 
 def run_main(
@@ -292,6 +318,110 @@ def run_main(
     placebo_point,
     placebo_draws,
     time.perf_counter() - start,
+  )
+
+
+# The sensitivity section (R8, R9).
+
+
+@dataclass
+class Sensitivity:
+  region: str
+  support: pl.DataFrame
+  n_kept: int
+  n_failed: int
+  lam_star: float | None
+  lam_b: float | None
+  bound: float | None
+  fine: tuple[bool, float | None] | None
+  fine_to: float | None
+  checks: list[str]
+  seconds: float
+
+
+def _support_failures(support: pl.DataFrame) -> list[str]:
+  """The rows of `support_inclusion` that are not inside, as text."""
+  patterns = support.filter(pl.col('covariate').is_null(), ~pl.col('inside'))
+  ranges = support.filter(pl.col('covariate').is_not_null(), ~pl.col('inside'))
+  failures = [
+    f'binary pattern {tuple(row[c] for c in BINARY)}: {row["n_treated"]:,} treated '
+    f'{"man" if row["n_treated"] == 1 else "men"}, no comparison man'
+    for row in patterns.iter_rows(named=True)
+  ]
+  failures += [
+    f'`{row["covariate"]}`: the treated range [{row["treated_min"]:g}, {row["treated_max"]:g}] is '
+    f'not inside the comparison range [{row["comparison_min"]:g}, {row["comparison_max"]:g}]'
+    for row in ranges.iter_rows(named=True)
+  ]
+  return failures
+
+
+def reproduction_checks(reps: MsmReplicates, draws: pl.DataFrame) -> list[str]:
+  """Asserts 1 and 2 of `scripts/nsw_lower_bound.py`, against the step-3 draws of this run.
+
+  1. The kept replicates are those with `fail_A2` = 0. 2. `ybar_t` and the Lambda = 1 control
+  mean of the refits equal the step-3 `ybar_t` and `cm_A2` within `MATCH_TOL`. Raises
+  `AssertionError` when one fails; returns the two detail lines.
+  """
+  kept = draws.filter(pl.col('fail_A2').eq(0)).sort('rep')
+  index, stored = kept_reps(reps), kept.get_column('rep').to_numpy()
+  same = np.array_equal(index, stored)
+  detail1 = (
+    f'{index.size:,} kept replicates and {reps.n_failed} failed A2 refits; the step draws keep '
+    f'{stored.size:,} (`fail_A2` = 0), same indices: {same}'
+  )
+  if not same:
+    raise AssertionError(f'sensitivity assert 1 failed: {detail1}')
+  ybar_t_gap = float(np.max(np.abs(reps.ybar_t - kept.get_column('ybar_t').to_numpy())))
+  cm_reps = np.array(
+    [msm_bounds(o, y_k, 1.0)[0] for o, y_k in zip(reps.odds, reps.y, strict=True)],
+    dtype=np.float64,
+  )
+  cm_gap = float(np.max(np.abs(cm_reps - kept.get_column('cm_A2').to_numpy())))
+  detail2 = (
+    f'largest gap from the step draws, in thousands of dollars: `ybar_t` {ybar_t_gap:.3g}, '
+    f'`cm_A2` {cm_gap:.3g} (limit {MATCH_TOL:g})'
+  )
+  if not (ybar_t_gap <= MATCH_TOL and cm_gap <= MATCH_TOL):
+    raise AssertionError(f'sensitivity assert 2 failed: {detail2}')
+  return [detail1, detail2]
+
+
+def run_sensitivity(run: MainRun, n_boot: int) -> Sensitivity:
+  """R8 and R9 on one main region, from the outcomes already loaded (no second load)."""
+  start = time.perf_counter()
+  frame, y = run.frame, run.y
+  support = support_inclusion(frame)  # covariates only
+  groups = bootstrap_groups(frame)
+  y_c = y[groups['comparison']]
+  ybar_c = run.point['ybar_c']
+  odds = _a2_odds_on(frame, CONFIG.phi_terms)
+  reps = collect_replicates(frame, y, SEED, n_boot)
+  checks = reproduction_checks(reps, run.draws)
+  ybar_c_reps = (
+    run.draws.filter(pl.col('fail_A2').eq(0)).sort('rep').get_column('ybar_c').to_numpy()
+  )
+  lam_star = lambda_star(reps, ALPHA, TOL, CAP)
+  lam_b = lambda_b(odds, y_c, ybar_c, TOL, CAP)
+  bound = lower_bound(odds, y_c, ybar_c, reps, ybar_c_reps, ALPHA, TOL, CAP)
+  fine, fine_to = None, None
+  if bound is None or bound > 1.0:
+    # The bound is the upper end of a bisection bracket of width `TOL`, so the true first
+    # acceptance can lie up to `TOL` below it. The grid stops `TOL` short of the bound.
+    fine_to = CAP if bound is None else max(bound - TOL, 1.0)
+    fine = fine_grid_check(odds, y_c, ybar_c, reps, ybar_c_reps, fine_to, FINE_GRID_POINTS)
+  return Sensitivity(
+    region=run.region,
+    support=support,
+    n_kept=len(reps.odds),
+    n_failed=reps.n_failed,
+    lam_star=lam_star,
+    lam_b=lam_b,
+    bound=bound,
+    fine=fine,
+    fine_to=fine_to,
+    checks=checks,
+    seconds=time.perf_counter() - start,
   )
 
 
@@ -652,6 +782,110 @@ def _placebo_section(runs: Mapping[str, MainRun]) -> str:
   )
 
 
+def _lam_text(lam: float | None) -> str:
+  return f'> {CAP:g}' if lam is None else f'{lam:.4f}'
+
+
+def _sensitivity_section(runs: Mapping[str, MainRun]) -> str:
+  sens = {region: run.sensitivity for region, run in runs.items()}
+  rows = []
+  for region, one in sens.items():
+    note = f' (G10: A2 failed in more than {MAX_FAILED})' if one.n_failed > MAX_FAILED else ''
+    rows.append(
+      [
+        DISPLAY[region],
+        f'{one.n_kept:,}',
+        f'{one.n_failed:,}{note}',
+        _lam_text(one.lam_star),
+        _lam_text(one.lam_b),
+        _lam_text(one.bound),
+      ]
+    )
+  table = _table(
+    ['region', 'kept A2 refits', 'failed A2 refits', 'Λ*', 'Λ_b', 'R8 lower bound'], rows
+  )
+  support_lines = []
+  for region, one in sens.items():
+    failures = _support_failures(one.support)
+    support_lines.append(
+      f'- {DISPLAY[region]}: '
+      + (
+        'support inclusion holds: every treated binary pattern has a comparison man, and each '
+        'treated range lies inside the comparison range.'
+        if not failures
+        else 'support inclusion fails: ' + '; '.join(failures) + '.'
+      )
+    )
+  ranges = []
+  for region, one in sens.items():
+    for row in one.support.filter(pl.col('covariate').is_not_null()).iter_rows(named=True):
+      ranges.append(
+        [
+          DISPLAY[region],
+          f'`{row["covariate"]}`',
+          *(f'{row[k]:,.0f}' for k in ('treated_min', 'treated_max')),
+          *(f'{row[k]:,.0f}' for k in ('comparison_min', 'comparison_max')),
+          'yes' if row['inside'] else 'no',
+        ]
+      )
+  range_table = _table(
+    ['region', 'covariate', 'treated min', 'treated max', 'comparison min', 'comparison max']
+    + ['inside'],
+    ranges,
+  )
+  bound_lines = []
+  for region, one in sens.items():
+    if one.fine is None:
+      bound_lines.append(
+        f'- {DISPLAY[region]}: the R8 lower bound is 1. The trial cannot detect confounding at '
+        'this sample size: the test does not reject the hypothesis of no confounding at Λ = 1. '
+        'The fine-grid check has nothing to test (R8, *exploratory*).'
+      )
+      continue
+    holds, first = one.fine
+    grid = f'{FINE_GRID_POINTS} equally spaced Λ from 1 up to, not including, {one.fine_to:.4f}' + (
+      '' if one.bound is None else f' (the bound less the bisection tolerance {TOL:g})'
+    )
+    bound_lines.append(
+      f'- {DISPLAY[region]}: the R8 lower bound is {_lam_text(one.bound)}. Fine-grid check on '
+      f'{grid}: '
+      + (
+        'the test rejects every one, so the bound is the first acceptance.'
+        if holds
+        else f'the test does not reject Λ = {first:.4f}, so rejection is not monotone in Λ and '
+        'the bound is not the first acceptance.'
+      )
+    )
+  check_lines = [
+    f'- {DISPLAY[region]}, assert {i}: {text}'
+    for region, one in sens.items()
+    for i, text in enumerate(one.checks, start=1)
+  ]
+  return (
+    f'## {SECTION_HEADINGS[7]}\n\n'
+    'Λ is the marginal-sensitivity-model bound on the odds ratio between the odds the A2 model '
+    'gives and the true comparison-man odds. Λ* is the smallest Λ whose sensitivity interval for '
+    'the ATT contains zero (*estimate*). Λ_b is the smallest Λ whose point bounds on the control '
+    'mean contain the observed control mean (*estimate*). The R8 lower bound is the smallest Λ '
+    'that the test inversion of De Bartolomeis et al. does not reject, with sampling error from '
+    'the same replicates (*estimate*). The frozen Λ* and Λ_b of R and R_psid stay as recorded. '
+    'Each estimate is *exploratory*.\n\n'
+    'R9: Λ also absorbs misspecification of the logistic odds model, so a Λ* near 1 means fragile '
+    'to any departure, not to confounding alone.\n\n'
+    + table
+    + '\n\n'
+    + 'R8 conditions, on covariates only (the support inclusion of their Proposition 3.2; '
+    '`lower_bound.support_inclusion`, *estimate*):\n\n'
+    + '\n'.join(support_lines)
+    + '\n\n'
+    + range_table
+    + '\n\n'
+    + '\n'.join(bound_lines)
+    + '\n\nReproduction checks (the refits equal the step draws; they ran before this file was '
+    'written):\n\n' + '\n'.join(check_lines)
+  )
+
+
 def render(
   runs: Mapping[str, MainRun],
   match: Sequence[dict],
@@ -676,6 +910,7 @@ def render(
     _bracketing_section(runs),
     _pretrend_section(runs, bias),
     _placebo_section(runs),
+    _sensitivity_section(runs),
   ]
   return '\n\n'.join(part.strip('\n') for part in parts) + '\n'
 
@@ -724,12 +959,18 @@ def main(argv: Sequence[str] | None = None, root: Path = ROOT) -> int:
   runs: dict[str, MainRun] = {}
   for region in MAIN_REGIONS:
     runs[region] = run_main(region, frames, n_boot, dry, root)
+    runs[region].sensitivity = run_sensitivity(runs[region], n_boot)
     point = runs[region].point
     print(
       f'{DISPLAY[region]} ({runs[region].seconds:.0f} s): '
       + ', '.join(f'{k} {_dollars(point[k])}' for k in SUMMARY_COLUMNS)
       + ' dollars'
       + (' (synthetic)' if dry else '')
+    )
+    sens = runs[region].sensitivity
+    print(
+      f'  sensitivity ({sens.seconds:.0f} s): lambda* {_lam_text(sens.lam_star)}, lambda_b '
+      f'{_lam_text(sens.lam_b)}, R8 bound {_lam_text(sens.bound)}, fine grid {sens.fine}'
     )
 
   log_after = log_path.read_bytes()

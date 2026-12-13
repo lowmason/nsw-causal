@@ -5,6 +5,7 @@ import polars as pl
 import pytest
 
 import nsw_causal.arms as arms
+from nsw_causal import odds_region
 from nsw_causal.basis import phi
 from nsw_causal.nsw import SAMPLE_DTYPE
 from nsw_causal.odds_region import (
@@ -463,3 +464,52 @@ def test_bias_rows_effect_between_the_benchmark_90_and_95_bounds():
   # bench 90% interval ends at 1.50, 95% at 1.55
   assert _arm(bias_rows(POINT | {'att_A6': 1.52}, _draws(), None), 'A6')['effect_in_ci'] == 'yes'
   assert _arm(bias_rows(POINT | {'att_A6': 1.56}, _draws(), None), 'A6')['effect_in_ci'] == 'no'
+
+
+class _Test:
+  def __init__(self, reject: bool):
+    self.reject = reject
+
+
+def _stub_bound_test(monkeypatch, rejects):
+  seen: list[float] = []
+
+  def stub(odds, y_c, ybar_c, reps, ybar_c_reps, lam):
+    seen.append(float(lam))
+    return _Test(rejects(lam))
+
+  monkeypatch.setattr(odds_region, 'bound_test', stub)
+  return seen
+
+
+def _call_fine_grid(bound: float, **kwargs):
+  return odds_region.fine_grid_check(None, None, 0.0, None, None, bound, **kwargs)
+
+
+def test_fine_grid_check_monotone_rejection_holds(monkeypatch):
+  seen = _stub_bound_test(monkeypatch, lambda lam: True)
+  assert _call_fine_grid(1.5) == (True, None)
+  assert len(seen) == 500
+  assert seen[0] == 1.0
+  assert max(seen) < 1.5
+
+
+def test_fine_grid_check_reports_the_first_non_rejected_dip(monkeypatch):
+  _stub_bound_test(monkeypatch, lambda lam: not abs(lam - 1.3) < 0.05 and not lam > 1.45)
+  holds, first = _call_fine_grid(1.5, points=5)
+  assert holds is False
+  assert first == pytest.approx(1.3)
+
+
+def test_fine_grid_check_stops_at_the_first_failure(monkeypatch):
+  seen = _stub_bound_test(monkeypatch, lambda lam: lam < 1.2)
+  holds, first = _call_fine_grid(2.0, points=10)
+  assert holds is False
+  assert first == pytest.approx(1.2)
+  assert seen[-1] == first
+
+
+def test_fine_grid_check_bound_of_one_has_nothing_to_check(monkeypatch):
+  seen = _stub_bound_test(monkeypatch, lambda lam: False)
+  assert _call_fine_grid(1.0) == (True, None)
+  assert seen == []

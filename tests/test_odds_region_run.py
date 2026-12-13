@@ -283,3 +283,122 @@ def test_pretrend_runs_on_the_placebo_region(no_loader):
     {'R_O': run}, {'R_O': script.bias_rows(run.point, run.draws, None)}
   )
   assert '| R_O | R_O,P |' in section and 'built without re75' in section
+
+
+def _reps_and_draws(ybar_shift: float = 0.0, failed: tuple[int, ...] = (1,)):
+  """Four replicates, replicate 1 failed, with step-3 draws that the refits reproduce."""
+  odds = [np.array([1.0, 2.0, 3.0]), np.array([2.0, 2.0, 1.0]), np.array([1.0, 1.0, 4.0])]
+  y = [np.array([0.0, 1.0, 5.0]), np.array([2.0, 0.0, 3.0]), np.array([4.0, 4.0, 1.0])]
+  ybar_t = np.array([1.5, 2.5, 3.5])
+  reps = script.MsmReplicates(odds=odds, y=y, ybar_t=ybar_t, failed=failed)
+  cm = [script.msm_bounds(o, y_k, 1.0)[0] for o, y_k in zip(odds, y, strict=True)]
+  keep = [r for r in range(4) if r not in failed]
+  draws = pl.DataFrame(
+    {
+      'rep': list(range(4)),
+      'fail_A2': [float(r in failed) for r in range(4)],
+      'ybar_t': [ybar_t[keep.index(r)] + ybar_shift if r in keep else np.nan for r in range(4)],
+      'cm_A2': [cm[keep.index(r)] if r in keep else np.nan for r in range(4)],
+    }
+  )
+  return reps, draws
+
+
+def test_reproduction_checks_pass_on_matching_draws():
+  reps, draws = _reps_and_draws()
+  details = script.reproduction_checks(reps, draws)
+  assert len(details) == 2 and 'same indices: True' in details[0]
+
+
+def test_reproduction_checks_refuse_other_kept_replicates():
+  reps, draws = _reps_and_draws()
+  with pytest.raises(AssertionError, match='assert 1'):
+    script.reproduction_checks(reps, draws.with_columns(fail_A2=pl.lit(0.0)))
+
+
+def test_reproduction_checks_refuse_a_treated_mean_gap_above_the_limit():
+  reps, draws = _reps_and_draws(ybar_shift=2e-10)
+  with pytest.raises(AssertionError, match='assert 2'):
+    script.reproduction_checks(reps, draws)
+  reps, draws = _reps_and_draws(ybar_shift=5e-11)
+  assert script.reproduction_checks(reps, draws)
+
+
+@pytest.fixture(scope='module')
+def small_run():
+  frames = {name: script.covariate_frame(script.REGIONS[name], ROOT) for name in ('R_O', 'R_O_P')}
+  return script.run_main('R_O', frames, 10, True, ROOT)
+
+
+def _stub_bound(monkeypatch, bound):
+  calls = []
+  monkeypatch.setattr(script, 'lower_bound', lambda *args: bound)
+  monkeypatch.setattr(
+    script,
+    'fine_grid_check',
+    lambda odds, y_c, ybar_c, reps, ybar_c_reps, to, points: (
+      calls.append((to, points)) or (True, None)
+    ),
+  )
+  return calls
+
+
+def test_run_sensitivity_checks_the_grid_up_to_the_bound_less_the_tolerance(small_run, monkeypatch):
+  calls = _stub_bound(monkeypatch, 1.5)
+  sens = script.run_sensitivity(small_run, 10)
+  assert calls == [(pytest.approx(1.5 - script.TOL), script.FINE_GRID_POINTS)]
+  assert sens.fine == (True, None) and sens.bound == 1.5
+  assert sens.n_kept + sens.n_failed == 10 and len(sens.checks) == 2
+
+
+def test_run_sensitivity_has_no_grid_to_check_when_the_bound_is_one(small_run, monkeypatch):
+  calls = _stub_bound(monkeypatch, 1.0)
+  sens = script.run_sensitivity(small_run, 10)
+  assert calls == [] and sens.fine is None
+
+
+def test_run_sensitivity_checks_up_to_the_cap_when_the_bound_is_above_it(small_run, monkeypatch):
+  calls = _stub_bound(monkeypatch, None)
+  script.run_sensitivity(small_run, 10)
+  assert calls == [(script.CAP, script.FINE_GRID_POINTS)]
+
+
+def _sensitivity(support, bound, fine, fine_to=None):
+  return script.Sensitivity(
+    'R_O', support, 9, 1, 1.25, 1.5, bound, fine, fine_to, ['one', 'two'], 0.0
+  )
+
+
+def _support(treated_age: int):
+  frame = pl.DataFrame(
+    {
+      'group': ['treated', 'treated', 'comparison', 'comparison'],
+      **{c: [0, 1, 0, 1] for c in script.BINARY},
+      'age': [treated_age, 30, 20, 40],
+      'educ': [10, 10, 9, 12],
+      're74': [0.0, 1.0, 0.0, 2.0],
+      're75': [0.0, 1.0, 0.0, 2.0],
+    }
+  )
+  return script.support_inclusion(frame)
+
+
+def _section(sens):
+  run = script.MainRun('R_O', None, None, {}, None, {}, None, {}, None, 0.0, sens)
+  return script._sensitivity_section({'R_O': run})
+
+
+def test_sensitivity_section_says_plainly_that_a_bound_of_one_detects_nothing():
+  text = _section(_sensitivity(_support(25), 1.0, None))
+  assert 'The trial cannot detect confounding at this sample size' in text
+  assert 'also absorbs misspecification of the logistic odds model' in text
+  assert 'a Λ* near 1 means fragile to any departure, not to confounding alone' in text
+  assert 'support inclusion holds' in text and '| R_O | 9 | 1 | 1.2500 | 1.5000 | 1.0000 |' in text
+
+
+def test_sensitivity_section_reports_the_fine_grid_and_a_support_failure():
+  held = _section(_sensitivity(_support(25), 1.8, (True, None), 1.799))
+  assert 'the test rejects every one' in held and 'up to, not including, 1.7990' in held
+  broken = _section(_sensitivity(_support(15), 1.8, (False, 1.3), 1.799))
+  assert 'does not reject Λ = 1.3000' in broken
+  assert 'support inclusion fails' in broken and '`age`' in broken

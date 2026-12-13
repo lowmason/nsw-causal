@@ -17,8 +17,10 @@ import polars as pl
 import nsw_causal.arms as arms
 from nsw_causal import readings
 from nsw_causal.basis import phi
+from nsw_causal.lower_bound import bound_test
 from nsw_causal.nsw import NSW_SAMPLES
 from nsw_causal.realdata import retained_frame, summarize_boot
+from nsw_causal.sensitivity import MsmReplicates
 from nsw_causal.simrun import ARM_FAILURES
 from nsw_causal.trim import MembershipFit, OverlapError, retained_region
 from nsw_causal.verdicts import DELTA, DELTA_P, bias_verdict, placebo_verdict
@@ -294,3 +296,27 @@ def placebo_row(point: dict[str, float], draws: pl.DataFrame) -> dict:
     'verdict': placebo_verdict(ci90, DELTA_P),
     'second_reading': readings.placebo_second_reading(ci90, DELTA_P),
   }
+
+
+def fine_grid_check(
+  odds: np.ndarray,
+  y_c: np.ndarray,
+  ybar_c: float,
+  reps: MsmReplicates,
+  ybar_c_reps: np.ndarray,
+  bound: float,
+  points: int = 500,
+) -> tuple[bool, float | None]:
+  """Whether `bound_test` rejects every Lambda in `np.linspace(1, bound, points + 1)[:-1]`.
+
+  The R8 bound is the first Lambda that the test accepts only if the test is monotone between
+  the bisection's probes (deferred item on `lower_bound`). A fixed point count keeps the cost
+  the same for any bound. Returns `(holds, first Lambda not rejected or None)`; it stops at the
+  first one. A bound of 1 leaves no Lambda in [1, bound), so it holds.
+  """
+  if bound <= 1.0:
+    return True, None
+  for lam in np.linspace(1.0, bound, points + 1)[:-1]:
+    if not bound_test(odds, y_c, ybar_c, reps, ybar_c_reps, float(lam)).reject:
+      return False, float(lam)
+  return True, None
