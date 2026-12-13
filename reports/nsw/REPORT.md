@@ -1440,13 +1440,17 @@ ced6a3e2c43056d3b569d567256eece9fcbdec451c226f54aa399c027d8541a8  data/processed
 cfb70c1b6f93af014ce5698d50413c26ffc8c69beda360761eeef00f58f086be  data/processed/nsw/region_psid.parquet
 dc2b6cc92aa8f7991317b02c4d8f9ca53ae33bfe60449d8a2fe1802de80270d2  data/processed/nsw/region_placebo_psid.parquet
 9f6b685702b45204a6cde75b09262d22d1ed3dfc15f5a12f5faf5a588b73b42b  data/processed/nsw/near_treated_psid.parquet
+c4b3fd613b0938277427201945b86ee0d4ea64071554cb2a0a7be09c21f6a4b8  data/processed/nsw/region_odds_cps.parquet
+6f1c4e8de07c26bf75929841e8740a25ec0a41b4f8f8e837dde4392a71ddb39f  data/processed/nsw/region_odds_placebo_cps.parquet
+59331f4bd14ebd8575c243392e19f8b894143c25faec52071239af1fc8d2c4bc  data/processed/nsw/region_odds_psid.parquet
+ae96c60084945b581a0db599dc0788ebc50bf02feca7d469122ce61337a4d3bd  data/processed/nsw/region_odds_placebo_psid.parquet
 ab65cd58de17a78b692e66e4d714219259ac180428f24c42ddbb928cfb1820fe  data/raw/nsw_lalonde/nsw_treated.txt
 8fd745ed2c3426bb77e34b395fb84d456d346ba545af58a65b4963160b0699fd  data/raw/nsw_lalonde/nsw_control.txt
 1db7de9ecd52c8963a84cfd1e00b87a83c2e4b77f30ed60348f1a8f53f095911  data/processed/nsw/region_lalonde_cps.parquet
 f1b9b9b23101a4cf098ec48ca6d115e6f54d9d8f2ce7e014f9a48cf6bec38e58  data/processed/nsw/region_dw_no74_cps.parquet
 ```
 
-The last four lines are for the *exploratory* runs after G5. The first three belong to the LaLonde run (`data/raw/nsw_lalonde/SHA256SUMS`, `results/lalonde.md`). The last one belongs to the subsample run without the 1974 terms (`results/dw_no74.md`).
+The last four lines are for the *exploratory* runs after G5. The first three belong to the LaLonde run (`data/raw/nsw_lalonde/SHA256SUMS`, `results/lalonde.md`). The last one belongs to the subsample run without the 1974 terms (`results/dw_no74.md`). The four `region_odds_*` lines before them are also for an *exploratory* run after G5: the R21 regions R_O, R_O,P, R_O,psid and R_O,P,psid (`shasum -a 256` on the files as committed in `a10fc16`, and `results/odds_region.md`).
 
 Check the raw files with `(cd data/raw/nsw && shasum -a 256 -c SHA256SUMS)`. Each G4 and G5 run file records that check.
 
