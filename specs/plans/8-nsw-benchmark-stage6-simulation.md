@@ -11,6 +11,8 @@
 
 **Tech Stack:** Python 3.13, uv, Polars 2.x, NumPy, SciPy, bartz (`mc_gbart(type='pbart')`, x64 off), pytest (+ xdist), ruff.
 
+**Plan approved by Lowell on 2026-12-14** (plan review, D2–D5).
+
 **Spec:** `specs/nsw-benchmark-stage6-simulation.md` (approved by Lowell 2026-12-14), which designs R24 of `specs/nsw-benchmark.md`. Roadmap: `specs/nsw-benchmark-roadmap.md`, Stage 6. Inputs: `specs/plans/completed/4-nsw-benchmark.md`, "Handoff to later stages" (the R6 readings and their `ValueError` cases, folded into Task 4); plans 5 and 6 hand Stage 6 nothing; plan 7's handoff gives the cost of a frozen-settings BART fit (about 106 s on CPS-SSA-1, *estimate*), which the timing pilot measures again, and its stability rule (`scripts/nsw_odds_region.py`, `stability_doubles`). Plan 6's `sampledef.FAILURES` is not reused: the spec fixes this stage's own failure tuple.
 
 ## Outline
