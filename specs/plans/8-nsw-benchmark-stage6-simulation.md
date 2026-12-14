@@ -689,8 +689,8 @@ Expected: every spec Goal appears. These are the A2 and A6 outcome rates at δ =
 
 - [ ] **Step 3: Final checks**
 
-Run: `git diff --stat main -- reports/nsw/sim | grep -v stage6; git diff main -- reports/nsw/ACCESS_LOG.md; git diff --stat nsw-design-freeze-v1 -- src/nsw_causal/simrun.py src/nsw_causal/simulate.py src/nsw_causal/trim.py src/nsw_causal/arms.py src/nsw_causal/bootstrap.py src/nsw_causal/verdicts.py src/nsw_causal/sensitivity.py; uv run pytest -n 8 -q; uv run ruff format --check .; uv run ruff check .`
-Expected: the first three print nothing (the only logged post-freeze code changes are in `a5.py`, which is not listed); tests and ruff pass
+Run: `git diff --stat main -- reports/nsw/sim | grep -v stage6; git diff main -- reports/nsw/ACCESS_LOG.md; git diff --stat b5d64b1 -- src/nsw_causal/simrun.py src/nsw_causal/simulate.py src/nsw_causal/trim.py src/nsw_causal/arms.py src/nsw_causal/bootstrap.py src/nsw_causal/verdicts.py src/nsw_causal/readings.py src/nsw_causal/sensitivity.py src/nsw_causal/realdata.py; uv run pytest -n 8 -q; uv run ruff format --check .; uv run ruff check .`
+Expected: the first three print nothing (b5d64b1 is this plan's base on main); tests and ruff pass
 
 - [ ] **Step 4: Commit, and do not open a PR** (D1)
 
