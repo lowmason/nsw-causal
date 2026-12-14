@@ -4,7 +4,7 @@
 
 This spec designs requirement 24 (R24) of `specs/nsw-benchmark.md`. The simulation is extended so that each replication trims, computes the resampling intervals and applies the verdict rules. The result is a table of verdict-label rates and interval coverage when the truth is known and overlap is as poor as in the real data. Every result is *exploratory*.
 
-Design conversation: Lowell and Claude, 2026-12-14. "(Lowell)" marks a choice that Lowell made in that conversation. "(Claude's call)" marks a choice that Claude made and Lowell can overrule at review. Everything else comes from `specs/nsw-benchmark.md` or the frozen record.
+Design conversation: Lowell and Claude, 2026-12-14. Approved by Lowell on 2026-12-14. "(Lowell)" marks a choice that Lowell made in that conversation. "(Claude's call)" marks a choice that Claude made and Lowell can overrule at review. Everything else comes from `specs/nsw-benchmark.md` or the frozen record.
 
 ## Intent
 
