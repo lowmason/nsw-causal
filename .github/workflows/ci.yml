@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+
+      - name: Sync the locked environment
+        run: uv sync --locked
+
+      - name: Check raw data digests
+        run: |
+          (cd data/raw/nsw && sha256sum -c SHA256SUMS)
+          (cd data/raw/nsw_lalonde && sha256sum -c SHA256SUMS)
+
+      - name: Ruff format
+        run: uv run --frozen ruff format --check .
+
+      - name: Ruff lint
+        run: uv run --frozen ruff check .
+
+      - name: Tests (slow tests skipped by default)
+        run: uv run --frozen pytest -n auto -q
