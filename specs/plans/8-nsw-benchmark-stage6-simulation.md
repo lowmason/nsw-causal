@@ -11,7 +11,7 @@
 
 **Tech Stack:** Python 3.13, uv, Polars 2.x, NumPy, SciPy, bartz (`mc_gbart(type='pbart')`, x64 off), pytest (+ xdist), ruff.
 
-**Spec:** `specs/nsw-benchmark-stage6-simulation.md` (approved by Lowell 2026-12-14), which designs R24 of `specs/nsw-benchmark.md`. Roadmap: `specs/nsw-benchmark-roadmap.md`, Stage 6. Inputs: `specs/plans/completed/4-nsw-benchmark.md`, "Handoff to later stages" (the R6 readings in `src/nsw_causal/readings.py`); plan 7's stability rule (`scripts/nsw_odds_region.py`, `stability_doubles`).
+**Spec:** `specs/nsw-benchmark-stage6-simulation.md` (approved by Lowell 2026-12-14), which designs R24 of `specs/nsw-benchmark.md`. Roadmap: `specs/nsw-benchmark-roadmap.md`, Stage 6. Inputs: `specs/plans/completed/4-nsw-benchmark.md`, "Handoff to later stages" (the R6 readings and their `ValueError` cases, folded into Task 4); plans 5 and 6 hand Stage 6 nothing; plan 7's handoff gives the cost of a frozen-settings BART fit (about 106 s on CPS-SSA-1, *estimate*), which the timing pilot measures again, and its stability rule (`scripts/nsw_odds_region.py`, `stability_doubles`). Plan 6's `sampledef.FAILURES` is not reused: the spec fixes this stage's own failure tuple.
 
 ## Outline
 
@@ -56,7 +56,7 @@
 13. **Where the CI_Λ pass rule is read.** Default: `a_low` at q = 0.5. The other q values are shown as descriptive. Task 7.
 14. **The bootstrap seed across q.** Default: one bootstrap slot for every q of a replication. Task 4.
 15. **Pointers in `README.md` and `BRIEF.md`.** Default: deferred to Stage 7, as Stages 2 to 5 did. Task 12.
-16. **Module names.** Default: `simulate_low`, `intervals`, `simpipe_trim`, `simpipe_stat`, `simpipe_run`, `simpipe_table`, and the scripts `nsw_sim_pipeline.py` and `nsw_sim_pipeline_table.py`. Tasks 1-7.
+16. **Module names.** Default: one module for the draws, one for the interval math, one each for phase 1, phase 2, the runner and the table, plus a run script and a table script, as the frozen simulation splits draws, runner and table. The names are in the task bodies. Tasks 1-7.
 
 ## Global Constraints
 
@@ -83,7 +83,7 @@
 
 ## Decisions
 
-- **D1** (Lowell, plan review, 2026-12-14): no PR until Lowell says so. Applied in: Global Constraints, Task 12.
+- **D1** (Lowell, chat during planning, 2026-12-14): no PR until Lowell says so. Applied in: Global Constraints, Task 12.
 
 ---
 
@@ -327,7 +327,7 @@ git commit -m "feat(sim6): phase 1 trimming core with rebuildable regions"
   - `sim_retained_frame(covariates: pl.DataFrame, data: SimData, treated: np.ndarray, region: Region) -> tuple[pl.DataFrame, np.ndarray, float]`: the kept rows as a `realdata.retained_frame`-shaped frame (`COVARIATES`, `sample` treated/control/cps, `row`, `a`, `group`), sorted by `sample, row`; `y` (treated y1, control y0, comparison `y_obs_c`); τ_R = mean of y1 − y0 over kept members (*simulated truth*). Raises `EmptyGroupError` when a group is empty.
   - `make_stat(frame: pl.DataFrame, y: np.ndarray) -> tuple[Callable[[dict], dict], Callable[[], MsmReplicates]]`: the stat returns `bench`, and per arm `att_<arm>`, `se_<arm>`, `b_<arm>`, `se_b_<arm>`, `fail_<arm>`; A2 values as `realdata.arm_stat`, A6 with ΔY. `se_<arm>` is `arms.att`'s SE. `se_b_A2 = sqrt(var(y_c)/n_c + se_if²)`; `se_b_A6 = sqrt(var(y_c)/n_c + var(re75_t/1000)/n_t + se_if²)` (ddof 1; open item 9). The second callable returns the `MsmReplicates` of A2 collected in the same pass (failed indices included).
   - `influence_terms(frame: pl.DataFrame, y: np.ndarray, arm: str, target: str) -> np.ndarray`: `target` `'est'` or `'bias'`; contributions on the full groups. A2 est: treated `(y_j − ȳ_t)/n_t`, comparison `−w_j (y_j − cm)`. A2 bias: controls `(y_j − ȳ_c)/n_c`, comparison `−w_j (y_j − cm)`. A6 replaces y by ΔY for treated and comparison, and its bias adds treated `−(re75_j − mean re75_t)/(1000 n_t)`.
-  - `verdict_columns(b_point: float, b_ci: dict[str, dict[float, tuple[float, float]]], bench_point: float, bench_ci95: tuple[float, float], est_point: float, b_draws: np.ndarray, n_failed: int, n_boot: int) -> dict`: keys `verdict_<method>_<margin>` (labels joined by `' + '`), `effect_in_ci`, `std_diff`, `std_diff_agrees`; every verdict is `WITHHELD` when `n_failed > G10_SHARE * n_boot`; a method whose interval did not form gives null
+  - `verdict_columns(b_point: float, b_ci: dict[str, dict[float, tuple[float, float]]], bench_point: float, bench_ci95: tuple[float, float], est_point: float, b_draws: np.ndarray, n_failed: int, n_boot: int) -> dict`: keys `verdict_<method>_<margin>` (labels joined by `' + '`), `effect_in_ci`, `std_diff`, `std_diff_agrees`; every verdict is `WITHHELD` when `n_failed > G10_SHARE * n_boot`; a method whose interval did not form gives null; a non-finite benchmark point gives null `sign` verdicts, and fewer than 2 finite bias draws or an SD of 0 gives null `std_diff` and `std_diff_agrees` (plan 4 Handoff: these readings raise `ValueError`, so the cases are checked first, never caught broadly)
   - `ROW_COLUMNS: tuple[str, ...]`: `scenario, k, rep, q, arm, error, n_treated, n_control, n_comparison, ess_a2, tau_r, bench, estimate, se, bias, se_bias, n_boot, n_boot_failed`, `<method>_<target>_<level>_<lo|hi>` for method in `METHODS`, target in (`est`, `bias`), level in (90, 95), the `verdict_columns` keys, and `cil_lo_<lam>`, `cil_hi_<lam>` for lam in `GRID` (A2 rows only)
   - `replication_rows(meta: dict, covariates: pl.DataFrame, data: SimData, treated: np.ndarray, region: Region | None, n_boot: int, boot_seed: int) -> list[dict]`: one row per arm in `ARMS6`; `region=None` or a `FAILURES` error gives rows with `error` set and the rest null
 
@@ -362,6 +362,12 @@ def test_verdict_columns_match_frozen_cases():
   # b_ci from test_verdicts cases: pct 95 (0.1, 2.0), 90 (0.5, 1.5) -> 'inconsistent + agrees within delta'
   # at frozen; at net (1.35): 'inconsistent'; sign with bench 1.0: 'inconsistent'
   # wide 95 (-5, 5), 90 (-3.4, 3.4) -> frozen 'agrees within delta'
+
+def test_verdict_columns_unformed_readings():
+  # bench point NaN -> verdict_*_sign null, no raise; b_draws with 1 finite value or SD 0 -> std_diff null
+
+def test_ci_lambda_at_one_is_percentile(sim_frame):
+  # after the bootstrap, ci_lambda(finish(), 1.0) == percentile_ci(finite att_A2 draws, 0.95)
 
 def test_verdict_columns_g10():
   # n_failed 10 of 999 -> every verdict_* == WITHHELD; 9 of 999 -> not withheld
@@ -403,10 +409,10 @@ git commit -m "feat(sim6): phase 2 pipeline statistic, intervals, verdicts and C
 **Interfaces:**
 - Consumes: Tasks 1, 3, 4; `simrun._pool`, `simrun.provenance`
 - Produces:
-  - `phase1_replication(covariates: pl.DataFrame, name: str, k_low: float, rep: int, root: int, settings: BartSettings, fitter=fit_membership_bart) -> tuple[dict, pl.DataFrame]`: a meta dict (`rep, doubled, changed_nsw, ndpost, nskip, chains, n_draws`) and a long frame (`rep, fit` in {0, 1}, `row`, `count`, `mean`)
+  - `phase1_replication(covariates: pl.DataFrame, name: str, k_low: float, rep: int, root: int, settings: BartSettings, fitter=fit_membership_bart) -> tuple[dict, pl.DataFrame]`: a meta dict (`rep, name, k, doubled, changed_nsw, ndpost, nskip, chains, n_draws, seed_first, seed_second`) and a long frame (`rep, fit` in {0, 1}, `row`, `s`, `count`, `mean`); `mean` keeps the fit's dtype on disk
   - `run_phase1(covariates, name, k_low, reps: Sequence[int], root, settings, out_dir: Path, *, chunk: int = 25, workers: int = 1, fitter=..., max_chunks: int | None = None) -> None`: writes `out_dir/<name>/part-<first:04d>.parquet` and `meta-<first:04d>.parquet` per chunk (temp file then rename); skips chunks whose files exist; `max_chunks` stops early (resume tests)
-  - `load_shares(out_dir: Path, name: str, rep: int) -> tuple[dict, TrimShares]`: the region-defining fit (fit 0)
-  - `run_phase2(covariates, name, k_low, qs: Sequence[float], reps, root, n_boot, phase1_dir, out_dir, *, chunk=25, workers=1, max_chunks=None) -> None`: per chunk, rebuild data from the seed, the split, `region_from_shares` per q (an `OverlapError` gives the failure rows), `replication_rows` with boot seed `_int_seed(seed, BOOT_SLOT)`; parts under `out_dir/<name>/parts/`
+  - `load_shares(out_dir: Path, name: str, rep: int) -> tuple[dict, TrimShares, np.ndarray]`: the meta, the region-defining fit (fit 0, its `rows` rebuilt from the stored `s` as `bart_frame` labels them) and the stored `s`
+  - `run_phase2(covariates, name, k_low, qs: Sequence[float], reps, root, n_boot, phase1_dir, out_dir, *, chunk=25, workers=1, max_chunks=None) -> None`: per chunk, rebuild data from the seed; raise `RuntimeError` unless the redrawn `s` equals the stored `s` and the meta's `k` equals `k_low`; then the split, `region_from_shares` per q (an `OverlapError` gives the failure rows), `replication_rows` with boot seed `_int_seed(seed, BOOT_SLOT)`; parts under `out_dir/<name>/parts/`
   - `merge_parts(part_dir: Path) -> pl.DataFrame`: all parts, sorted by `rep` (then `q`, `arm` where present); raises `ValueError` on a repeated key
   - `manifest(paths: Sequence[Path]) -> str`: lines `<sha256>  <relative path>`, sorted
 
@@ -418,6 +424,13 @@ def test_phase1_resume_matches_one_run(tmp_path, frame3000):
   run_phase1(frame3000, 'a_low', 1.5, range(6), 11, S, tmp_path / 'y', chunk=2, fitter=fake, max_chunks=1)
   run_phase1(frame3000, 'a_low', 1.5, range(6), 11, S, tmp_path / 'y', chunk=2, fitter=fake)
   assert merge_parts(tmp_path / 'x' / 'a_low').equals(merge_parts(tmp_path / 'y' / 'a_low'))
+
+@pytest.mark.parametrize('q', [0.25, 0.5, 0.75])
+def test_region_through_disk_equals_retained_region(tmp_path, frame3000, q):
+  # run_phase1 with the fake fitter, load_shares, region_from_shares == trim.retained_region on the
+  # same fake fit (keep frames equal); the stored mean dtype equals the fit's
+
+def test_phase2_refuses_mismatched_k_or_s(tmp_path, frame3000): ...  # phase 1 at k 1.5, phase 2 at k 2.0 -> RuntimeError
 
 def test_phase2_resume_matches_one_run(tmp_path, frame3000): ...   # same pattern, n_boot=20, qs (0.25, 0.5)
 def test_phase2_workers_match_one_process(tmp_path, frame3000): ... # @pytest.mark.slow, workers=2
@@ -521,7 +534,7 @@ git commit -m "feat(sim6): k pilot, timing pilot and command line"
   - `lambda_coverage(rows) -> pl.DataFrame`: A2, by scenario, q, Λ: coverage of τ_R by `[cil_lo, cil_hi]` with MC SE
   - `lambda_one_test(rows) -> dict`: `a_low`, q = 0.5, Λ = 1: `coverage`, `mc_se`, `threshold = 0.95 - 2 * mc_se`, `passed`
   - `failure_summary(rows) -> pl.DataFrame`: by scenario, q: failed replications by reason; failed replicates per replication (median, 90th percentile, max)
-  - `render(rows, phase1_meta: pl.DataFrame, header: dict[str, str]) -> str`: sections in order: header with labels; "Failures"; "Monte Carlo bias and the correct outcome"; "Verdict outcome rates"; "Coverage of τ_R"; "CI_Λ coverage" (with the Λ = 1 test line); "The q grid (`a_low`)"; "Realized overlap" (ESS and counts per replication); "What this cannot show" (R24, critique C33)
+  - `render(rows, phase1_meta: pl.DataFrame, header: dict[str, str]) -> str`: sections in order: header with labels; "Failures"; "Monte Carlo bias and the correct outcome"; "Verdict outcome rates"; "Coverage of τ_R"; "CI_Λ coverage" (with the Λ = 1 test line); "The q grid (`a_low`)"; "Realized overlap" (ESS and counts per replication); "What this cannot show" (R24, critique C33). `e_low` CI_Λ rows are labeled *descriptive*; A6 in `a_low` is labeled "biased arm (L4)", and its rates are not called false alarms
 
 - [ ] **Step 1: Write the failing tests** (synthetic rows built from `ROW_COLUMNS`)
 
@@ -544,6 +557,7 @@ def test_lambda_one_pass_rule():
 
 def test_render_has_every_goal_section_and_labels(): ...
   # every section heading above; the strings '*estimate*', '*simulated truth*', '*assumption*', '*exploratory*'
+  # the e_low CI_Lambda rows carry '*descriptive*'; the A6 a_low rows carry 'biased arm (L4)'
 ```
 
 - [ ] **Step 2: Run them to see them fail**
