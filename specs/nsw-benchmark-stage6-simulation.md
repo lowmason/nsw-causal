@@ -54,14 +54,18 @@ All three scenarios use the 16,437 real covariate rows (DW treated, DW controls 
 | Name | Form | Role |
 |---|---|---|
 | `a` (reference) | frozen scenario (a), unchanged | The frozen overlap (Kish ESS about 1,300), for comparison |
-| `a_low` | (a) with the selection scaled by k | Sound design at real overlap: false alarms and coverage |
+| `a_low` | (a) with the selection scaled by k | Sound design for A2 at real overlap: false alarms and coverage |
 | `e_low` | (e) with the same scaling by k | Hidden confounder U at real overlap: detection |
+
+**What a correct label is (Lowell).** U keeps (e)'s strength. In frozen (e), the biases are A2 \$1,790 and A6 \$2,070 (*estimate*, `reports/nsw/sim/TABLE.md`), below δ. So under the frozen rule "agrees within δ" can be the correct label there. The table therefore marks the correct label for each arm, scenario and margin from that arm's Monte Carlo bias in the scenario. "Detection" means the rate of "inconsistent" and the labels at the finer margins (\$1,350 and sign-preserving). A6 is biased by design in (a) (\$310, coverage 0.834, `TABLE.md`; Lowell's ruling at L4). So in `a_low`, A6 is reported as a biased arm, and its rates are not read as false alarms.
 
 ### The low-overlap knob (Lowell)
 
 Every membership log-odds coefficient of (a), the `GAMMA` of `simulate.py`, is multiplied by one factor k. In `e_low`, the U term `U_LOGIT` is multiplied by the same k (Claude's call: k scales the whole selection index, so (e) keeps its confounding share). The intercept is re-solved by `simulate.solve_intercept` to keep the expected member count at 445. The outcome laws are unchanged.
 
 k is fixed before phase 1 by a covariate-only pilot. Target: the median, over pilot replications, of the Kish effective sample size of A2's odds weights over the retained comparison men in the trimmed region is about 156.2. That is the real figure on R (`REPORT.md`, "R: weights of A1, A2 and A3"). The pilot trims with the same lighter BART as the main run. Tolerance: a median from 140 to 175 (Claude's call). The pilot records k, its grid search and the ESS distribution. The main run reports the realized ESS of every replication.
+
+The pilot also reports, for each candidate k, the median retained counts (treated men, experimental controls, comparison men) beside the real R's 154, 204 and 3,979. It reports the share of replications that fail to trim, and for `e_low` the Monte Carlo bias of A2 and A6. It matches only the ESS. The counts are context for Lowell's review of k, not a second target (Claude's call: a second target adds a second tuning choice, the reason R21 rejected an effective-sample-size floor). A candidate k is rejected when more than 5% of its pilot replications fail to trim (Claude's call). If no k reaches the band, the pilot stops and the result goes to Lowell. Retained ESS need not fall steadily with k, because trimming removes the worst-overlapping men.
 
 The new draw functions live in a new module. They reuse the frozen helpers of `simulate.py` and copy none of the frozen coefficients by hand. They read `GAMMA`, `BETA`, `TAU` and the (e) constants from the module.
 
@@ -87,7 +91,7 @@ Each replication fits bartz probit BART twice, with two seeds spawned from its s
 - the share of posterior draws with e ≥ c,
 - the posterior mean of e.
 
-Together these determine `trim.retained_region` exactly for any q, without a refit. Also store the replication's draw (s, the arm split, y0, y1, recorded RE75) or the seed that reproduces it, the BART settings used and whether the draws were doubled. Output: one parquet per scenario under `reports/nsw/sim/stage6/`. Phase 1 runs in a process with x64 off, and it resumes from the last replication written.
+Together these determine `trim.retained_region` exactly for any q, without a refit. `trim._build_region` and `fit_membership_bart` key on the real `sample` column, so the simulated members must be relabeled into NSW samples and the non-members into the comparison sample before the fit. After a doubling, the region comes from the first seed's doubled fit, as in plan 7. Also store the replication's draw (s, the arm split, y0, y1, recorded RE75) or the seed that reproduces it, the BART settings used and whether the draws were doubled. Output: one parquet per scenario under `reports/nsw/sim/stage6/`. Phase 1 runs in a process with x64 off, and it resumes from the last replication written.
 
 **Phase 2, the pipeline.** For each scenario, replication and q: rebuild the region from the stored shares, run the stratified bootstrap (the treated men, the experimental controls and the comparison men resampled within group, refitting A2 and A6 in each replicate), and form the intervals, CI_Λ and the verdicts. Phase 2 runs in parallel worker processes, and it resumes the same way. Output: one row per scenario × replication × q × arm, in parquet.
 
@@ -110,12 +114,12 @@ For A2 and A6, from the bias intervals, with the existing functions:
 - the sign-preserving margin (`readings.sign_preserving_delta` of the replication's benchmark point),
 - the two RCT-DUPLICATE measures (`readings.effect_in_ci`, `readings.standardized_difference` and `readings.std_diff_agrees`).
 
-The table reports each label's rate with its Monte Carlo SE. Beside the rates it reports each arm's Monte Carlo bias in the scenario, so a reader can tell which label is correct there. The verdicts use the percentile interval, as frozen. The rates under the studentized and BCa intervals are reported beside them (Claude's call: the cost is nil, because the same replicates feed all three).
+The table reports each label's rate with its Monte Carlo SE. Beside the rates it reports each arm's Monte Carlo bias in the scenario and marks the correct label at each margin (see "What a correct label is"). The verdicts use the percentile interval, as frozen. The rates under the studentized and BCa intervals are reported beside them (Claude's call: the cost is nil, because the same replicates feed all three).
 
 ### Sensitivity interval coverage (Lowell)
 
 CI_Λ is A2's sensitivity interval from the bootstrap replicates (`sensitivity.msm_bounds` in each replicate, `sensitivity.ci_lambda` across them), at each Λ of the frozen grid (1, 1.25, 1.5, 2, 3).
-- **`a_low`, a test:** the coverage of τ_R at Λ = 1 and at each grid Λ, with Monte Carlo SE. With no hidden confounder the sensitivity model holds at Λ = 1, so this is the test of the coverage argument under stratified resampling at low overlap.
+- **`a_low`, a test:** the coverage of τ_R at Λ = 1 and at each grid Λ, with Monte Carlo SE. With no hidden confounder the sensitivity model holds at Λ = 1, so this is the test of the coverage argument under stratified resampling at low overlap. **Pass rule (Lowell):** the test passes when the coverage at Λ = 1 is at least 0.95 minus twice its own Monte Carlo SE (about 0.936 at 1,000 replications), computed over the replications that did not fail. The rule is written in the stage's `DEVIATIONS.md` row before phase 2 runs.
 - **`e_low`, descriptive:** the coverage of τ_R at each grid Λ, labeled descriptive. U is Normal, so the true odds ratio is unbounded, and no finite Λ satisfies the model exactly.
 
 ### The q grid (Claude's call)
@@ -124,7 +128,26 @@ The values are q ∈ {0.25, 0.5, 0.75} in `a_low`. Every other scenario runs at 
 
 ### Replications
 
-1,000 per scenario. At a coverage of 0.95, the Monte Carlo SE is about 0.0069, so 92% lies about 4 SE away. Replication r uses child r of `SeedSequence(20261219).spawn(1000)`, split by spawn key into the data draw, the arm split, the two BART seeds and the bootstrap. The data draw slot keeps scenario `a`'s draws equal to the frozen ones when the frozen root seed is used. That equality is a test, not a run (Claude's call). Failed replicates and failed replications are counted and reported, as in `simrun`.
+1,000 per scenario. At a coverage of 0.95, the Monte Carlo SE is about 0.0069, so 92% lies about 4 SE away. Replication r uses child r of `SeedSequence(20261219).spawn(1000)`, split by spawn key into the data draw, the arm split, the two BART seeds and the bootstrap. The data draw slot keeps scenario `a`'s draws equal to the frozen ones when the frozen root seed is used. That equality is a test, not a run (Claude's call).
+
+**Failures (Claude's call).** A replication whose region is empty (`trim.OverlapError`) counts as a failed replication. It is not redrawn. Redrawing would condition the rates on overlap. The new runner keeps its own failure tuple: `simrun.ARM_FAILURES` plus `OverlapError` and `numpy.linalg.LinAlgError` (the deferred item of § 2-nsw-benchmark). Any other error stops the run. A failed bootstrap replicate is a NaN, as in `realdata.summarize_boot`. The table reports, for each scenario and q:
+- the failed-replication count,
+- the distribution of failed replicates per replication,
+- every rate and coverage over the replications that did not fail, with the failure count beside it.
+
+A replication that formed an interval but did not cover counts as a miss, never as a failure.
+
+**Pilot order and budget (Claude's call).**
+1. A coarse timing pilot at k = 1 picks candidate lighter BART settings.
+2. The k pilot runs with those settings.
+3. A final timing pilot at the chosen k confirms that the whole run fits the budget.
+
+The budget covers `a_low`'s three phase 2 passes. If it is short, the cuts come in this order:
+1. Fewer replications for q = 0.25 and 0.75, and never fewer than 500.
+2. B down to 499.
+3. Lighter BART settings.
+
+Each cut is recorded. Reference scenario `a` also gets CI_Λ coverage at every grid Λ, because the same replicates feed it at no cost.
 
 ## Verification
 
