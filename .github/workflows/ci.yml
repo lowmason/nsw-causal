@@ -1,5 +1,10 @@
 name: CI
 
+# One required job, `check`, with two rules:
+# - docs-only pull requests (Markdown that no code or test reads) get a light check;
+# - everything else, and every push to main, gets the full checks.
+# A single job name keeps the required status check reporting on every pull request.
+
 on:
   pull_request:
   push:
@@ -18,25 +23,53 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Classify the change (docs-only or code)
+        id: classify
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            bash .github/scripts/classify_changes.sh "${{ github.event.pull_request.base.sha }}" | tee classify.log
+            tail -1 classify.log >> "$GITHUB_OUTPUT"
+          else
+            echo "push to main: full checks"
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Docs rule - no conflict markers in changed Markdown
+        if: steps.classify.outputs.code == 'false'
+        run: |
+          files=$(git diff --name-only --diff-filter=d "${{ github.event.pull_request.base.sha }}"...HEAD)
+          if [ -n "$files" ] && grep -nE '^(<<<<<<<|=======|>>>>>>>)( |$)' $files; then
+            echo "conflict markers found"; exit 1
+          fi
+          echo "docs-only change: light check passed"
 
       - name: Install uv and Python
+        if: steps.classify.outputs.code == 'true'
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: true
 
       - name: Sync the locked environment
+        if: steps.classify.outputs.code == 'true'
         run: uv sync --locked
 
       - name: Check raw data digests
+        if: steps.classify.outputs.code == 'true'
         run: |
           (cd data/raw/nsw && sha256sum -c SHA256SUMS)
           (cd data/raw/nsw_lalonde && sha256sum -c SHA256SUMS)
 
       - name: Ruff format
+        if: steps.classify.outputs.code == 'true'
         run: uv run --frozen ruff format --check .
 
       - name: Ruff lint
+        if: steps.classify.outputs.code == 'true'
         run: uv run --frozen ruff check .
 
       - name: Tests (slow tests skipped by default)
+        if: steps.classify.outputs.code == 'true'
         run: uv run --frozen pytest -n auto -q
