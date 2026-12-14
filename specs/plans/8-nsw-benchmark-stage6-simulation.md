@@ -30,7 +30,7 @@
 5. The runner, the pilots and the table builder  (Tasks 5-7)
    Check: an interrupted and resumed run gives the same rows as one run; a failed replication never counts as a miss.
    Needs you: none
-6. The DEVIATIONS row, the pilots and your review of k and the settings  (Tasks 8-9)
+6. The spec amendment, the DEVIATIONS row, the pilots and your review of k and the settings  (Tasks 8-9)
    Check: the row is committed before any pilot; the pilot shows k, its search, the median ESS near 156.2, and projected hours within one day per scenario.
    Needs you: approve k, the BART settings, B and the replication counts (hard stop)
 7. Phase 1 and phase 2 runs, then the table and the report section  (Tasks 10-12)
@@ -84,6 +84,10 @@
 ## Decisions
 
 - **D1** (Lowell, chat during planning, 2026-12-14): no PR until Lowell says so. Applied in: Global Constraints, Task 12.
+- **D2** (Lowell, plan review, 2026-12-14): a region with no retained treated man or no experimental control is a failed replication with its own reason (open item 5). This adds `EmptyGroupError` to the spec's failure tuple. Applied in: Global Constraints, Task 4, Task 8 (spec amendment).
+- **D3** (Lowell, plan review, 2026-12-14): G10 applies scaled to 1% of B (withheld above 9 of 999), with "withheld" as its own outcome (open item 6). Applied in: Task 4, Task 7.
+- **D4** (Lowell, plan review, 2026-12-14): a Monte Carlo bias counts as zero when its size is below twice its Monte Carlo SE (open item 7). Applied in: Task 7.
+- **D5** (Lowell, plan review, 2026-12-14): phase 1 files stay out of git, with a committed SHA-256 manifest checked before phase 2 (open item 4). Applied in: Task 5, Tasks 10-11.
 
 ---
 
@@ -579,10 +583,22 @@ git add src/nsw_causal/simpipe_table.py scripts/nsw_sim_pipeline_table.py tests/
 git commit -m "feat(sim6): summary and TABLE.md builder"
 ```
 
-### Task 8: The DEVIATIONS row (before any pilot)
+### Task 8: The spec amendment and the DEVIATIONS row (before any pilot)
 
 **Files:**
+- Modify: `specs/nsw-benchmark-stage6-simulation.md` (one sentence, D2; the status line untouched)
 - Modify: `reports/nsw/DEVIATIONS.md` (one row appended under "## After G5 (exploratory)")
+
+- [ ] **Step 0: Amend the spec (D2).** In section "Replications", paragraph "Failures (Claude's call)", replace
+
+> The new runner keeps its own failure tuple: `simrun.ARM_FAILURES` plus `OverlapError` and `numpy.linalg.LinAlgError` (the deferred item of § 2-nsw-benchmark). Any other error stops the run.
+
+with
+
+> The new runner keeps its own failure tuple: `simrun.ARM_FAILURES` plus `OverlapError` and `numpy.linalg.LinAlgError` (the deferred item of § 2-nsw-benchmark). A retained region with no treated man or no experimental control is also a failed replication, with its own reason (Lowell, plan 8, 2026-12-14). Any other error stops the run.
+
+Run: `git diff specs/nsw-benchmark-stage6-simulation.md`
+Expected: that one sentence added, nothing else
 
 - [ ] **Step 1: Append the row.** Date 2026-12-14 or the day of the commit. Change: the simulation of the whole pipeline (R24, `specs/nsw-benchmark-stage6-simulation.md`). The row must state each of these:
   - the scenarios `a`, `a_low` and `e_low`, with k from the covariate-only pilot;
@@ -601,8 +617,8 @@ Expected: one added table row, no other change
 - [ ] **Step 3: Commit**
 
 ```bash
-git add reports/nsw/DEVIATIONS.md
-git commit -m "docs(deviations): log the Stage 6 simulation before its pilots"
+git add specs/nsw-benchmark-stage6-simulation.md reports/nsw/DEVIATIONS.md
+git commit -m "docs(deviations): log the Stage 6 simulation before its pilots; amend the failure rule (D2)"
 ```
 
 ### Task 9: Run the pilots — CHECKPOINT (hard stop)
