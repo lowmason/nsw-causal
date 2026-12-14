@@ -85,7 +85,7 @@
 
 ## Decisions
 
-- **D1** (Lowell, chat during planning, 2026-12-14): no PR until Lowell says so. Applied in: Global Constraints, Task 12.
+- **D1** (Lowell, chat during planning, 2026-12-14): no PR until Lowell says so. Lowell asked for the PR that carries this plan on 2026-12-14. Stage 6 code still waits for his word. Applied in: Global Constraints, Task 12.
 - **D2** (Lowell, plan review, 2026-12-14): a region with no retained treated man or no experimental control is a failed replication with its own reason (open item 5). This adds `EmptyGroupError` to the spec's failure tuple. Applied in: Global Constraints, Task 4, Task 8 (spec amendment).
 - **D3** (Lowell, plan review, 2026-12-14): G10 applies scaled to 1% of B (withheld above 9 of 999), with "withheld" as its own outcome (open item 6). Applied in: Task 4, Task 7.
 - **D4** (Lowell, plan review, 2026-12-14): a Monte Carlo bias counts as zero when its size is below twice its Monte Carlo SE (open item 7). Applied in: Task 7.
