@@ -556,8 +556,11 @@ def test_replication_rows_counts_failed_replicates(sim_inputs, monkeypatch):
   assert all(a2[f'verdict_{m}_{g}'] == WITHHELD for m in METHODS for g in MARGINS)
   assert all(a6[f'verdict_{m}_{g}'] != WITHHELD for m in METHODS for g in MARGINS)
   assert math.isfinite(a2['cil_lo_1.0'])  # 4 kept replicates still form CI_Lambda
+  assert math.isfinite(a2['pct_est_95_lo']) and math.isfinite(a2['pct_bias_90_hi'])
+  assert math.isfinite(a2['stud_est_95_lo']) and math.isfinite(a2['bca_bias_95_hi'])
 
 
+@pytest.mark.filterwarnings('error')
 def test_replication_rows_zero_outcomes_do_not_raise(sim_inputs):
   """y all 0: A2's influence terms are all 0, so the BCa acceleration is NaN; BCa is null."""
   covariates, data, treated, region = sim_inputs
@@ -619,3 +622,67 @@ def test_linalg_error_is_a_failed_replication(sim_inputs, monkeypatch):
   monkeypatch.setattr(arms, 'a6_cdid', singular)
   rows = replication_rows(META, *sim_inputs, 3, 7)
   assert all(row['error'] == 'LinAlgError: singular' for row in rows)
+
+
+def test_verdict_columns_effect_uses_the_estimate():
+  """effect_in_ci reads the arm's effect estimate, not its bias."""
+  b_ci = _cases((0.1, 2.0), (0.5, 1.5))
+  draws = np.linspace(-1.0, 1.0, 50)
+  out = verdict_columns(1.0, b_ci, 1.0, (0.0, 2.0), 2.5, draws, 0, 999)
+  assert out['effect_in_ci'] is False
+  inside = verdict_columns(5.0, b_ci, 1.0, (0.0, 2.0), 0.5, draws, 0, 999)
+  assert inside['effect_in_ci'] is True
+
+
+def test_verdict_columns_two_finite_draws_form_std_diff():
+  b_ci = _cases((0.1, 2.0), (0.5, 1.5))
+  out = verdict_columns(1.0, b_ci, 1.0, (0.0, 2.0), 1.0, np.array([0.0, math.nan, 2.0]), 0, 999)
+  assert out['std_diff'] == pytest.approx(1.0 / math.sqrt(2.0))
+  assert out['std_diff_agrees'] is True
+
+
+def test_replication_rows_passes_the_benchmark_interval(sim_inputs, monkeypatch):
+  """verdict_columns gets the 95% percentile interval of the finite bench draws."""
+  from nsw_causal import simpipe_stat
+
+  seen = []
+  real = simpipe_stat.verdict_columns
+
+  def spy(*args):
+    seen.append(args)
+    return real(*args)
+
+  monkeypatch.setattr(simpipe_stat, 'verdict_columns', spy)
+  covariates, data, treated, region = sim_inputs
+  replication_rows(META, covariates, data, treated, region, N_BOOT, 7)
+  frame, y, _ = sim_retained_frame(covariates, data, treated, region)
+  _, draws, _ = _reference(frame, y, N_BOOT, 7)
+  want = percentile_ci(draws.get_column('bench').to_numpy(), 0.95)
+  assert len(seen) == 2
+  for args in seen:
+    assert args[3] == pytest.approx(want, rel=1e-12)
+    assert args[6:] == (0, N_BOOT)
+
+
+def test_sim_retained_frame_rejects_bad_inputs(sim_inputs):
+  covariates, data, treated, region = sim_inputs
+  outsider = treated | ~data.s  # a non-member marked treated
+  with pytest.raises(ValueError, match='member'):
+    sim_retained_frame(covariates, data, outsider, region)
+  with pytest.raises(ValueError, match='entries'):
+    sim_retained_frame(covariates, data, treated[:-1], region)
+  flipped = SimData(
+    s=~data.s, y0=data.y0, y1=data.y1, y_obs_c=data.y_obs_c, re75_obs=None, truth={}
+  )
+  with pytest.raises(ValueError, match='labels'):
+    sim_retained_frame(covariates, flipped, np.zeros_like(treated), region)
+
+
+def test_make_stat_rejects_bad_outcomes(sim_frame):
+  frame, y = sim_frame
+  with pytest.raises(ValueError, match='shape'):
+    make_stat(frame, y[:-1])
+  bad = y.copy()
+  bad[bootstrap_groups(frame)['control'][0]] = math.nan
+  with pytest.raises(ValueError, match='control'):
+    make_stat(frame, bad)
