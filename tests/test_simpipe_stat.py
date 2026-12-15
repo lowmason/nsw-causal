@@ -686,3 +686,17 @@ def test_make_stat_rejects_bad_outcomes(sim_frame):
   bad[bootstrap_groups(frame)['control'][0]] = math.nan
   with pytest.raises(ValueError, match='control'):
     make_stat(frame, bad)
+
+
+def test_two_failed_refits_keep_their_draw_indices(sim_frame, monkeypatch):
+  """A2 fails in replicates 1 and 3: the indices count every replicate, failed ones included."""
+  frame, y = sim_frame
+  _a2_only_failing(monkeypatch, {2, 4})
+  stat, finish = make_stat(frame, y)
+  draws = stratified_bootstrap(bootstrap_groups(frame), stat, 5, seed=5)
+  assert draws.get_column('fail_A2').to_list() == [0.0, 1.0, 0.0, 1.0, 0.0]
+  reps = finish()
+  assert reps.failed == (1, 3) and reps.n_boot == 5
+  att = draws.get_column('att_A2').to_numpy()
+  cm = np.array([float(o @ v / o.sum()) for o, v in zip(reps.odds, reps.y, strict=True)])
+  assert np.allclose(reps.ybar_t - cm, att[np.isfinite(att)], rtol=0, atol=1e-12)
