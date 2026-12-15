@@ -1051,3 +1051,14 @@ def test_script_command_list_says_fresh_out_for_both_phases():
                            text=True)  # fmt: skip
     usage, _, options = ' '.join(shown.stdout.split()).partition('options:')
     assert 'fresh --out' in usage  # the subcommand's description, above its options
+
+
+@pytest.mark.parametrize('edge', [140.0, 175.0])
+def test_search_k_band_edges_are_in_band(edge):
+  """A median ESS exactly on an edge of the band is in band (spec: 'a median from 140 to 175')."""
+  table = {0.5: 400.0, 0.75: 300.0, 1.0: 200.0, 1.5: edge, 2.0: 120.0, 3.0: 100.0, 4.0: 90.0}
+  if edge == 140.0:
+    table[1.5] = 180.0
+    table[2.0] = edge
+  k, rows = search_k(lambda k: {'k': k, 'median_ess': table.get(k, 100.0), 'fail_share': 0.0})
+  assert k == (2.0 if edge == 140.0 else 1.5) and rows.height == len(K_GRID)
