@@ -17,13 +17,21 @@ Failures. An empty region at some q (`trim.OverlapError` from `region_from_share
 failure rows through `replication_rows(..., region=None)`. The replication is not redrawn: its
 rep keeps its rows, marked failed. Any other error stops the run.
 
+Pilots. `pilot_k` runs the covariate-only k pilot (spec, "The low-overlap knob") and `search_k`
+searches k on `a_low`'s median Kish ESS. `time_pipeline` times phase 1 and phase 2 in one warm
+pool and projects the hours of each scenario. Pilot replications are children
+`PILOT_FIRST_CHILD`, `PILOT_FIRST_CHILD + 1`, ..., apart from the main run's 0 to 999.
+
 Workers are spawned processes (`simrun._pool`). The thread variables of `scripts/nsw_sim.py` are
 set while the pool runs, so each worker starts single-threaded. Nothing here turns on
 `jax_enable_x64` (bartz refuses it). No outcome is read: the y are drawn from the seed.
 """
 
 import hashlib
+import math
 import os
+import tempfile
+import time
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from functools import partial
@@ -33,10 +41,23 @@ import numpy as np
 import polars as pl
 
 from nsw_causal import simrun
+from nsw_causal.arms import att, kish_ess
+from nsw_causal.design import CONFIG
 from nsw_causal.nsw import SAMPLE_DTYPE
-from nsw_causal.simpipe_stat import READING_KEYS, ROW_COLUMNS, VERDICT_KEYS, replication_rows
+from nsw_causal.simpipe_stat import (
+  ARMS6,
+  FAILURES,
+  READING_KEYS,
+  ROW_COLUMNS,
+  VERDICT_KEYS,
+  _Arms,
+  _unpack,
+  replication_rows,
+  sim_retained_frame,
+)
 from nsw_causal.simpipe_trim import (
   C_CPS,
+  Q_STABILITY,
   BartSettings,
   TrimShares,
   bart_frame,
@@ -46,12 +67,16 @@ from nsw_causal.simpipe_trim import (
 from nsw_causal.simulate_low import (
   BART_SLOTS,
   BOOT_SLOT,
+  N_REP,
+  PILOT_FIRST_CHILD,
+  ROOT_SEED,
+  SCENARIO_BASE,
   arm_split,
   draw_replication,
   replication_seed,
   scenario_k,
 )
-from nsw_causal.trim import MembershipFit, OverlapError, fit_membership_bart
+from nsw_causal.trim import MembershipFit, OverlapError, fit_membership_bart, retained_region
 
 # As in `scripts/nsw_sim.py`: set for spawned workers, so N workers do not fight over cores.
 THREAD_VARIABLES = (
@@ -100,6 +125,28 @@ def _row_dtype(column: str) -> pl.DataType:
 PHASE2_SCHEMA: dict[str, pl.DataType] = {column: _row_dtype(column) for column in ROW_COLUMNS}
 
 _KEY_ORDER = ('rep', 'q', 'arm', 'fit', 'row')
+
+# The q values each scenario runs in phase 2 (spec, "The q grid").
+SCENARIO_QS: dict[str, tuple[float, ...]] = {
+  'a': (0.5,),
+  'a_low': (0.25, 0.5, 0.75),
+  'e_low': (0.5,),
+}
+N_BOOT = 999  # bootstrap replicates per replication-q (spec, "Intervals")
+MAIN_SETTINGS: BartSettings | None = None  # set in Task 10 after the timing pilot
+
+# The k pilot (spec, "The low-overlap knob").
+ESS_TARGET = 156.2  # the real median Kish ESS of A2's odds weights on R (*estimate*)
+ESS_BAND = (140.0, 175.0)
+REAL_R_COUNTS = {'treated': 154, 'control': 204, 'comparison': 3979}  # the real R, for context
+PILOT_FAIL_MAX = 0.05  # a k is rejected when more than this share of its replications fail
+K_GRID = (0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0)
+PILOT_REPS = 50
+MAX_BISECT = 6
+PILOT_SCENARIOS = ('a_low', 'e_low')
+BUDGET_HOURS = 24.0  # the budget of each scenario's run, phase 1 and phase 2 together
+
+_clock = time.perf_counter  # the timing pilot's clock (replaced in tests)
 
 
 # --- Workers and part files -----------------------------------------------------------------
@@ -293,16 +340,14 @@ def run_phase1(
   target = Path(out_dir) / name
   target.mkdir(parents=True, exist_ok=True)
 
-  def paths(first: int) -> tuple[Path, Path]:
-    return target / f'part-{first:04d}.parquet', target / f'meta-{first:04d}.parquet'
-
-  def write(results: list, files: tuple[Path, ...]) -> None:
-    part, meta = files
-    _write(pl.concat([long for _, long in results]), part)
-    _write(pl.DataFrame([m for m, _ in results], schema=PHASE1_META_SCHEMA), meta)
-
   job = partial(_phase1_job, covariates, name, k_low, root, settings, fitter)
-  _run_chunks(reps, chunk, workers, max_chunks, paths, job, write)
+  _run_chunks(reps, chunk, workers, max_chunks, partial(_phase1_paths, target), job, _write_phase1)
+
+
+def _write_phase1(results: list, files: tuple[Path, ...]) -> None:
+  part, meta = files
+  _write(pl.concat([long for _, long in results]), part)
+  _write(pl.DataFrame([m for m, _ in results], schema=PHASE1_META_SCHEMA), meta)
 
 
 def _bart_rows(s: np.ndarray) -> pl.DataFrame:
@@ -422,3 +467,252 @@ def run_phase2(
     phase2_replication, covariates, name, k_low, tuple(qs), root, n_boot, Path(phase1_dir)
   )
   _run_chunks(reps, chunk, workers, max_chunks, paths, job, write)
+
+
+# --- The k pilot ----------------------------------------------------------------------------
+
+_PILOT_NAME = {base: name for name, base in SCENARIO_BASE.items() if name in PILOT_SCENARIOS}
+
+
+def pilot_replication(
+  covariates: pl.DataFrame,
+  base: str,
+  k: float,
+  seed: np.random.SeedSequence,
+  settings: BartSettings,
+  fitter: Callable[..., MembershipFit] = fit_membership_bart,
+) -> dict:
+  """One k-pilot replication of base scenario `base` ('a' or 'e') with its index scaled by `k`.
+
+  The data are drawn as `a_low` or `e_low` at k_low = `k`. One BART fit (the seed of the first
+  BART slot, no stability check) gives the region at q = 0.5. On that region, as phase 2 does:
+  `ess` is the Kish ESS of A2's odds weights over the retained comparison men (A2 fitted against
+  the retained treated men), `n_treated`, `n_control` and `n_comparison` are the retained counts,
+  `tau_r` is the *simulated truth*, and `err_A2`, `err_A6` are each arm's estimate minus `tau_r`.
+  Any `simpipe_stat.FAILURES` error marks the replication `failed`, with its reason in `error`
+  and NaN or None in the fields it did not reach. Any other error propagates.
+  """
+  covariates = covariates.select(simrun.COVARIATES)
+  data = draw_replication(covariates, _PILOT_NAME[base], k, seed)
+  nan = math.nan
+  out: dict = {'base': base, 'k': k, 'failed': False, 'error': None, 'ess': nan}
+  out |= {'n_treated': None, 'n_control': None, 'n_comparison': None, 'tau_r': nan}
+  out |= {f'err_{arm}': nan for arm in ARMS6}
+  try:
+    fit = fitter(
+      bart_frame(covariates, data.s),
+      CONFIG.bart_covariates,
+      simrun._int_seed(seed, BART_SLOTS[0]),
+      ndpost=settings.ndpost,
+      nskip=settings.nskip,
+      chains=settings.chains,
+    )
+    region = retained_region(fit, C_CPS, Q_STABILITY)
+    treated = arm_split(data.s, seed)
+    frame, y, tau_r = sim_retained_frame(covariates, data, treated, region)
+    arms = _Arms(frame, y)
+    t, c, kept = _unpack(arms.groups)
+    out |= {'n_treated': int(t.size), 'n_control': int(c.size), 'n_comparison': int(kept.size)}
+    out['tau_r'] = tau_r
+    for arm in ARMS6:
+      arm_fit = arms.fit(arm, t, kept)
+      if arm == 'A2':
+        out['ess'] = kish_ess(arm_fit.weights)
+      out[f'err_{arm}'] = att(arms.outcome(arm, t), arm_fit)[0] - tau_r
+  except FAILURES as error:
+    out |= {'failed': True, 'error': f'{type(error).__name__}: {error}'}
+  return out
+
+
+def _pilot_job(covariates, base, k, root, settings, fitter, index):
+  seed = replication_seed(root, PILOT_FIRST_CHILD + index)
+  return pilot_replication(covariates, base, k, seed, settings, fitter) | {
+    'rep': PILOT_FIRST_CHILD + index
+  }
+
+
+def _median(values: np.ndarray) -> float:
+  return float(np.median(values)) if values.size else math.nan
+
+
+def _summary(name: str, rows: list[dict]) -> dict:
+  """Medians and percentiles over the replications that did not fail; the fail share over all."""
+  ok = [row for row in rows if not row['failed']]
+  ess = np.array([row['ess'] for row in ok], dtype=np.float64)
+  out = {
+    f'{name}_median_ess': _median(ess),
+    f'{name}_ess_p10': float(np.percentile(ess, 10)) if ess.size else math.nan,
+    f'{name}_ess_p90': float(np.percentile(ess, 90)) if ess.size else math.nan,
+  }
+  for group in REAL_R_COUNTS:
+    counts = np.array([row[f'n_{group}'] for row in ok], dtype=np.float64)
+    out[f'{name}_n_{group}'] = _median(counts)
+  out[f'{name}_fail_share'] = sum(row['failed'] for row in rows) / len(rows)
+  for arm in ARMS6:
+    err = np.array([row[f'err_{arm}'] for row in ok], dtype=np.float64)
+    out[f'{name}_err_{arm}'] = float(err.mean()) if err.size else math.nan
+    se = err.std(ddof=1) / math.sqrt(err.size) if err.size >= 2 else math.nan
+    out[f'{name}_se_err_{arm}'] = float(se)
+  return out
+
+
+def pilot_k(
+  covariates: pl.DataFrame,
+  k: float,
+  settings: BartSettings,
+  *,
+  reps: int = PILOT_REPS,
+  root: int = ROOT_SEED,
+  workers: int = 1,
+  fitter: Callable[..., MembershipFit] = fit_membership_bart,
+) -> dict:
+  """The k pilot at one k: `reps` replications of `a_low` and of `e_low`, on the same children.
+
+  Replication i uses child `PILOT_FIRST_CHILD + i` of `root`. Returns one flat row: `k`, `reps`,
+  then per scenario (`a_low_...`, `e_low_...`) the median and 10th and 90th percentile ESS, the
+  median retained counts, the fail share, and the mean error of A2 and A6 (estimate - tau_R)
+  with its Monte Carlo SE. The ESS, counts and errors are over the replications that did not
+  fail. `median_ess` is `a_low`'s (the search target). `fail_share` is the larger of the two
+  scenarios' fail shares (Claude's call: a k is rejected when either scenario fails too often).
+  """
+  covariates = covariates.select(simrun.COVARIATES)
+  out: dict = {'k': k, 'reps': reps}
+  with _workers(workers) as pool:
+    for name in PILOT_SCENARIOS:
+      job = partial(_pilot_job, covariates, SCENARIO_BASE[name], k, root, settings, fitter)
+      out |= _summary(name, _map(job, list(range(reps)), pool))
+  out['median_ess'] = out['a_low_median_ess']
+  out['fail_share'] = max(out[f'{name}_fail_share'] for name in PILOT_SCENARIOS)
+  return out
+
+
+def _accepted(row: dict, band: tuple[float, float]) -> bool:
+  ess = row['median_ess']
+  return math.isfinite(ess) and band[0] <= ess <= band[1] and row['fail_share'] <= PILOT_FAIL_MAX
+
+
+def search_k(
+  evaluate: Callable[[float], dict],
+  grid: Sequence[float] = K_GRID,
+  band: tuple[float, float] = ESS_BAND,
+  target: float = ESS_TARGET,
+) -> tuple[float | None, pl.DataFrame]:
+  """Search k on `a_low`'s median ESS: the grid first, then bisection on log k.
+
+  `evaluate(k)` returns a row with `median_ess` and `fail_share`. A row is accepted when its
+  median ESS is in `band` and its fail share is at most `PILOT_FAIL_MAX`. When no grid row is
+  accepted, the search bisects on log k between the first pair of adjacent grid points whose
+  median ESS lies on either side of `target` (in either direction), for at most `MAX_BISECT`
+  evaluations, and stops at the first accepted row. Returns the accepted k whose median ESS is
+  nearest `target`, or None, and every evaluation row in order (`stage` 'grid' or 'bisect').
+  """
+  rows: list[dict] = []
+
+  def run(k: float, stage: str) -> dict:
+    row = dict(evaluate(k)) | {'k': k, 'stage': stage}
+    rows.append(row)
+    return row
+
+  grid_rows = [run(k, 'grid') for k in grid]
+  if not any(_accepted(row, band) for row in grid_rows):
+    bracket = next(
+      (
+        (lo, hi)
+        for lo, hi in zip(grid_rows, grid_rows[1:], strict=False)
+        if (lo['median_ess'] - target) * (hi['median_ess'] - target) <= 0
+      ),
+      None,
+    )
+    if bracket is not None:
+      lo, hi = bracket
+      for _ in range(MAX_BISECT):
+        mid = run(math.exp((math.log(lo['k']) + math.log(hi['k'])) / 2), 'bisect')
+        if _accepted(mid, band):
+          break
+        if (mid['median_ess'] - target) * (lo['median_ess'] - target) > 0:
+          lo = mid
+        else:
+          hi = mid
+  accepted = [row for row in rows if _accepted(row, band)]
+  best = min(accepted, key=lambda row: abs(row['median_ess'] - target), default=None)
+  table = pl.from_dicts(rows, infer_schema_length=None)
+  return (None if best is None else best['k']), table
+
+
+# --- The timing pilot -----------------------------------------------------------------------
+
+
+def _timed_batch(fn: Callable, jobs: list, pool) -> tuple[float, list]:
+  """Wall seconds per job, through the pool, and the results."""
+  started = _clock()
+  results = _map(fn, jobs, pool)
+  return (_clock() - started) / len(jobs), results
+
+
+def _phase2_job(covariates, name, k_low, qs, root, n_boot, phase1_dir, rep):
+  return phase2_replication(covariates, name, k_low, qs, root, n_boot, Path(phase1_dir), rep)
+
+
+def time_pipeline(
+  covariates: pl.DataFrame,
+  k_low: float,
+  candidates: Sequence[BartSettings],
+  n_boot: int,
+  workers: int,
+  root: int = ROOT_SEED,
+  *,
+  reps: int | None = None,
+  fitter: Callable[..., MembershipFit] = fit_membership_bart,
+) -> pl.DataFrame:
+  """Time phase 1 and phase 2 of `a_low` at `k_low` for each BART candidate, in one warm pool.
+
+  Per candidate, a warm-up batch of `workers` replications runs first and is not timed (bartz
+  compiles for each setting). Then `reps` replications (default `workers`) are timed through the
+  pool: phase 1, then phase 2 at q = 0.5 with `n_boot` replicates. `sec_phase1` is wall seconds
+  per replication and `sec_phase2` per replication-q, with the workers running together. The
+  projected hours of a scenario are `N_REP * (sec_phase1 + n_q * sec_phase2) / 3600`, with n_q
+  from `SCENARIO_QS` (1 for `a` and `e_low`, 3 for `a_low`). `fits_budget` is true when every
+  scenario fits in `BUDGET_HOURS`. Replications are pilot children (`PILOT_FIRST_CHILD` up).
+  *Assumption*: `a_low`'s per-replication cost stands for every scenario's.
+  """
+  covariates = covariates.select(simrun.COVARIATES)
+  name = 'a_low'
+  timed = workers if reps is None else reps
+  warm_reps = [PILOT_FIRST_CHILD + i for i in range(max(workers, 1))]
+  timed_reps = [warm_reps[-1] + 1 + i for i in range(timed)]
+  rows = []
+  with _workers(workers) as pool, tempfile.TemporaryDirectory(prefix='sim6_timing_') as tmp:
+    for settings in candidates:
+      phase1_dir = Path(tmp) / f'{settings.ndpost}_{settings.nskip}_{settings.chains}'
+      (phase1_dir / name).mkdir(parents=True)
+      job1 = partial(_phase1_job, covariates, name, k_low, root, settings, fitter)
+      job2 = partial(_phase2_job, covariates, name, k_low, (0.5,), root, n_boot, phase1_dir)
+      _write_phase1(_map(job1, warm_reps, pool), _phase1_paths(phase1_dir / name, warm_reps[0]))
+      _map(job2, warm_reps, pool)
+      sec1, results = _timed_batch(job1, timed_reps, pool)
+      _write_phase1(results, _phase1_paths(phase1_dir / name, timed_reps[0]))
+      sec2, _ = _timed_batch(job2, timed_reps, pool)
+      hours = {
+        f'hours_{scenario}': N_REP * (sec1 + len(qs) * sec2) / 3600
+        for scenario, qs in SCENARIO_QS.items()
+      }
+      rows.append(
+        {
+          'ndpost': settings.ndpost,
+          'nskip': settings.nskip,
+          'chains': settings.chains,
+          'n_boot': n_boot,
+          'workers': workers,
+          'timed_reps': timed,
+          'doubled': sum(meta['doubled'] for meta, _ in results),
+          'sec_phase1': sec1,
+          'sec_phase2': sec2,
+          **hours,
+          'fits_budget': max(hours.values()) <= BUDGET_HOURS,
+        }
+      )
+  return pl.DataFrame(rows)
+
+
+def _phase1_paths(folder: Path, first: int) -> tuple[Path, Path]:
+  return folder / f'part-{first:04d}.parquet', folder / f'meta-{first:04d}.parquet'

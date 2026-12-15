@@ -1,3 +1,4 @@
+# ruff: noqa: E731 (the plan's test of `search_k` assigns a lambda)
 """The Stage 6 runner: resumable phase 1 and phase 2 on the synthetic `frame3000`. No BART runs.
 
 The fake fitter mirrors `trim.fit_membership_bart`'s output: rows sorted by `sample, row`, float32
@@ -5,7 +6,9 @@ draws, the seed in `settings`. Its draws are the logistic comparator's fitted pr
 seeded noise, so a seed gives the same fit every time and two seeds give different fits.
 """
 
+import ast
 import importlib.util
+import math
 import os
 import shutil
 import subprocess
@@ -16,24 +19,40 @@ import numpy as np
 import polars as pl
 import pytest
 
+import nsw_causal.arms as arms
 from nsw_causal import nsw, simpipe_run, trim
+from nsw_causal.basis import phi
 from nsw_causal.design import CONFIG
 from nsw_causal.simpipe_run import (
+  ESS_BAND,
+  ESS_TARGET,
+  K_GRID,
+  MAX_BISECT,
   PHASE1_META_SCHEMA,
   PHASE2_SCHEMA,
+  PILOT_FAIL_MAX,
+  PILOT_REPS,
+  REAL_R_COUNTS,
+  SCENARIO_QS,
   load_shares,
   manifest,
   merge_parts,
   phase1_replication,
+  pilot_k,
+  pilot_replication,
   run_phase1,
   run_phase2,
+  search_k,
+  time_pipeline,
 )
-from nsw_causal.simpipe_stat import ARMS6, ROW_COLUMNS, replication_rows
+from nsw_causal.simpipe_stat import ARMS6, ROW_COLUMNS, replication_rows, sim_retained_frame
 from nsw_causal.simpipe_trim import C_CPS, BartSettings, bart_frame, region_from_shares
 from nsw_causal.simrun import COVARIATES, _int_seed, _to_frame
 from nsw_causal.simulate_low import (
   BART_SLOTS,
   BOOT_SLOT,
+  PILOT_FIRST_CHILD,
+  ROOT_SEED,
   arm_split,
   draw_replication,
   replication_seed,
@@ -573,3 +592,378 @@ def test_merge_parts_ignores_a_temporary_file_left_after_a_run(tmp_path, frame30
   pl.DataFrame({'rep': [9]}).write_parquet(folder / '.meta-0002.parquet.tmp')
   assert merge_parts(folder).get_column('rep').unique().to_list() == [0, 1]
   assert merge_parts(folder, pattern='meta-*.parquet').get_column('rep').to_list() == [0, 1]
+
+
+# --- The k pilot, the timing pilot and the command line (Task 6) ----------------------------
+
+
+def test_search_k_finds_band_by_bisection():
+  evaluate = lambda k: {'k': k, 'median_ess': 400.0 / k, 'fail_share': 0.0}  # 156.2 at k ~ 2.56
+  k, rows = search_k(evaluate)
+  assert 140.0 <= 400.0 / k <= 175.0 and rows.height <= len(K_GRID) + MAX_BISECT
+
+
+def test_search_k_rejects_failing_k():
+  """480 / k is in band at grid point 3.0 (160), but that point fails 6% of its replications."""
+
+  def evaluate(k):
+    return {'k': k, 'median_ess': 480.0 / k, 'fail_share': 0.06 if k == 3.0 else 0.0}
+
+  k, rows = search_k(evaluate)
+  assert k is not None and k != 3.0
+  assert 140.0 <= 480.0 / k <= 175.0
+  assert 3.0 in rows.get_column('k').to_list()
+  assert rows.filter(pl.col('k').eq(k)).get_column('fail_share').item() <= PILOT_FAIL_MAX
+
+
+def test_search_k_returns_none_out_of_band():
+  def evaluate(k):
+    return {'k': k, 'median_ess': 900.0 - k, 'fail_share': 0.0}
+
+  k, rows = search_k(evaluate)
+  assert k is None
+  assert rows.get_column('k').to_list() == list(K_GRID)
+
+
+def test_search_k_constants():
+  assert ESS_TARGET == 156.2 and ESS_BAND == (140.0, 175.0) and PILOT_FAIL_MAX == 0.05
+  assert K_GRID == (0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0)
+  assert PILOT_REPS == 50 and MAX_BISECT == 6
+  assert REAL_R_COUNTS == {'treated': 154, 'control': 204, 'comparison': 3979}
+
+
+def test_search_k_bisects_on_log_k_and_stops_in_band():
+  """400 / k brackets the target between grid points 2 and 3; the first midpoint is sqrt(6)."""
+  seen: list[float] = []
+
+  def evaluate(k):
+    seen.append(k)
+    return {'k': k, 'median_ess': 400.0 / k, 'fail_share': 0.0}
+
+  k, rows = search_k(evaluate)
+  assert seen[: len(K_GRID)] == list(K_GRID)
+  assert seen[len(K_GRID)] == pytest.approx(math.sqrt(6.0))
+  assert k == pytest.approx(math.sqrt(6.0)) and rows.height == len(K_GRID) + 1
+
+
+def test_search_k_handles_ess_rising_with_k():
+  def evaluate(k):  # 156.2 at k ~ 2.6
+    return {'k': k, 'median_ess': 60.0 * k, 'fail_share': 0.0}
+
+  k, _ = search_k(evaluate)
+  assert k is not None and 140.0 <= 60.0 * k <= 175.0
+
+
+def test_search_k_keeps_the_in_band_k_nearest_the_target():
+  """Two grid points in band: 1.5 (150) and 2.0 (170). 1.5 is nearer 156.2; no bisection runs."""
+  table = {0.5: 400.0, 0.75: 300.0, 1.0: 200.0, 1.5: 150.0, 2.0: 170.0, 3.0: 100.0, 4.0: 90.0}
+  k, rows = search_k(lambda k: {'k': k, 'median_ess': table[k], 'fail_share': 0.0})
+  assert k == 1.5 and rows.height == len(K_GRID)
+
+
+def test_search_k_stops_after_max_bisect():
+  """A jump over the band between grid points: bisection never lands in band and stops."""
+
+  def evaluate(k):
+    return {'k': k, 'median_ess': 300.0 if k < 2.5 else 100.0, 'fail_share': 0.0}
+
+  k, rows = search_k(evaluate)
+  assert k is None and rows.height == len(K_GRID) + MAX_BISECT
+
+
+def test_search_k_rejects_a_fail_share_above_the_limit_only():
+  """A fail share of exactly 5% is allowed; the rule rejects more than 5%."""
+  table = {0.5: 400.0, 0.75: 300.0, 1.0: 200.0, 1.5: 150.0, 2.0: 120.0, 3.0: 100.0, 4.0: 90.0}
+  k, _ = search_k(lambda k: {'k': k, 'median_ess': table[k], 'fail_share': 0.05})
+  assert k == 1.5
+
+
+def _pilot_direct(frame, base, k, seed):
+  """The A2 and A6 numbers of one pilot replication, through the phase 2 row builder."""
+  name = {'a': 'a_low', 'e': 'e_low'}[base]
+  covariates = frame.select(COVARIATES)
+  data = draw_replication(covariates, name, k, seed)
+  fit = fake(bart_frame(covariates, data.s), CONFIG.bart_covariates,
+             _int_seed(seed, BART_SLOTS[0]), S.ndpost, S.nskip, S.chains)  # fmt: skip
+  region = trim.retained_region(fit, C_CPS, 0.5)
+  treated = arm_split(data.s, seed)
+  meta = {'scenario': name, 'k': k, 'rep': 0, 'q': 0.5}
+  rows = replication_rows(meta, covariates, data, treated, region, 2, 1)
+  return {row['arm']: row for row in rows}
+
+
+@pytest.mark.parametrize('base', ['a', 'e'])
+def test_pilot_replication_fields(frame3000, base):
+  seed = replication_seed(ROOT, 1003)
+  out = pilot_replication(frame3000, base, 1.5, seed, S, fitter=fake)
+  for key in ('ess', 'n_treated', 'n_control', 'n_comparison', 'failed', 'err_A2', 'err_A6'):
+    assert key in out
+  assert out['failed'] is False and out['error'] is None
+  direct = _pilot_direct(frame3000, base, 1.5, seed)
+  a2, a6 = direct['A2'], direct['A6']
+  assert out['ess'] == pytest.approx(a2['ess_a2'], rel=1e-12)
+  assert (out['n_treated'], out['n_control'], out['n_comparison']) == (
+    a2['n_treated'],
+    a2['n_control'],
+    a2['n_comparison'],
+  )
+  assert out['tau_r'] == pytest.approx(a2['tau_r'], rel=1e-12)
+  assert out['err_A2'] == pytest.approx(a2['estimate'] - a2['tau_r'], rel=1e-9, abs=1e-12)
+  assert out['err_A6'] == pytest.approx(a6['estimate'] - a6['tau_r'], rel=1e-9, abs=1e-12)
+  assert out['base'] == base and out['k'] == 1.5
+
+
+def test_pilot_replication_ess_is_kish_of_a2_weights(frame3000):
+  seed = replication_seed(ROOT, 1000)
+  out = pilot_replication(frame3000, 'a', 1.5, seed, S, fitter=fake)
+  covariates = frame3000.select(COVARIATES)
+  data = draw_replication(covariates, 'a_low', 1.5, seed)
+  fit = fake(bart_frame(covariates, data.s), CONFIG.bart_covariates,
+             _int_seed(seed, BART_SLOTS[0]), S.ndpost, S.nskip, S.chains)  # fmt: skip
+  region = trim.retained_region(fit, C_CPS, 0.5)
+  frame, y, _ = sim_retained_frame(covariates, data, arm_split(data.s, seed), region)
+  t = frame.get_column('group').cast(pl.String).eq('treated').to_numpy()
+  k = frame.get_column('group').cast(pl.String).eq('comparison').to_numpy()
+  basis = phi(frame, CONFIG.phi_terms)
+  a2 = arms.a2_odds(basis[t], basis[k], y[k])
+  assert out['ess'] == pytest.approx(arms.kish_ess(a2.weights), rel=1e-12)
+
+
+def test_pilot_replication_scales_by_k(frame3000):
+  """k changes the draw: base a at k = 3 is not base a at k = 1."""
+  seed = replication_seed(ROOT, 1000)
+  low = pilot_replication(frame3000, 'a', 3.0, seed, S, fitter=fake)
+  one = pilot_replication(frame3000, 'a', 1.0, seed, S, fitter=fake)
+  assert low['n_treated'] + low['n_control'] != one['n_treated'] + one['n_control'] or (
+    low['ess'] != one['ess']
+  )
+
+
+def test_pilot_replication_overlap_error_is_a_failure(frame3000):
+  seed = replication_seed(ROOT, 1000)
+  out = pilot_replication(frame3000, 'a', 1.5, seed, S, fitter=fake_no_overlap)
+  assert out['failed'] is True and out['error'].startswith('OverlapError')
+  assert math.isnan(out['ess']) and math.isnan(out['err_A2']) and math.isnan(out['err_A6'])
+
+
+def test_pilot_replication_other_errors_stop(frame3000):
+  def broken(frame, covariates, seed, ndpost, nskip, chains):
+    raise RuntimeError('not a pilot failure')
+
+  with pytest.raises(RuntimeError, match='not a pilot failure'):
+    pilot_replication(frame3000, 'a', 1.5, replication_seed(ROOT, 1000), S, fitter=broken)
+
+
+def test_pilot_replication_one_fit_on_the_first_bart_slot(frame3000):
+  calls: list[tuple] = []
+
+  def recording(frame, covariates, seed, ndpost, nskip, chains):
+    calls.append((seed, tuple(covariates), ndpost, nskip, chains))
+    return fake(frame, covariates, seed, ndpost, nskip, chains)
+
+  seed = replication_seed(ROOT, 1002)
+  pilot_replication(frame3000, 'e', 1.5, seed, S, fitter=recording)
+  assert calls == [(_int_seed(seed, BART_SLOTS[0]), CONFIG.bart_covariates, 10, 10, 2)]
+
+
+def test_pilot_uses_children_from_1000(frame3000):
+  seen: list[int] = []
+
+  def recording(frame, covariates, seed, ndpost, nskip, chains):
+    seen.append(seed)
+    return fake(frame, covariates, seed, ndpost, nskip, chains)
+
+  pilot_k(frame3000, 1.5, S, reps=3, root=ROOT_SEED, fitter=recording)
+  expected = [_int_seed(replication_seed(ROOT_SEED, PILOT_FIRST_CHILD + i), 2) for i in range(3)]
+  assert PILOT_FIRST_CHILD == 1000
+  assert seen == expected + expected  # a_low, then e_low, on the same children
+
+
+def test_pilot_k_summary(frame3000):
+  """On frame3000, a_low's child 1001 fails (A2 does not converge): it is left out of the
+  medians and errors and counted in the fail share."""
+  out = pilot_k(frame3000, 1.5, S, reps=4, root=ROOT, fitter=fake)
+  assert out['k'] == 1.5 and out['reps'] == 4
+  shares = {}
+  for name, base in (('a_low', 'a'), ('e_low', 'e')):
+    every = [
+      pilot_replication(frame3000, base, 1.5, replication_seed(ROOT, 1000 + i), S, fitter=fake)
+      for i in range(4)
+    ]
+    reps = [r for r in every if not r['failed']]
+    shares[name] = 1 - len(reps) / 4
+    ess = np.array([r['ess'] for r in reps])
+    assert out[f'{name}_median_ess'] == pytest.approx(np.median(ess))
+    assert out[f'{name}_ess_p10'] == pytest.approx(np.percentile(ess, 10))
+    assert out[f'{name}_ess_p90'] == pytest.approx(np.percentile(ess, 90))
+    for group in ('treated', 'control', 'comparison'):
+      counts = [r[f'n_{group}'] for r in reps]
+      assert out[f'{name}_n_{group}'] == pytest.approx(np.median(counts))
+    assert out[f'{name}_fail_share'] == shares[name]
+    for arm in ARMS6:
+      err = np.array([r[f'err_{arm}'] for r in reps])
+      assert out[f'{name}_err_{arm}'] == pytest.approx(err.mean())
+      assert out[f'{name}_se_err_{arm}'] == pytest.approx(err.std(ddof=1) / math.sqrt(err.size))
+  assert shares == {'a_low': 0.25, 'e_low': 0.0}
+  assert out['median_ess'] == out['a_low_median_ess'] and out['fail_share'] == 0.25
+
+
+def test_pilot_k_fail_share_counts_failures_and_skips_them(frame3000, monkeypatch):
+  real = simpipe_run.pilot_replication
+
+  def some_fail(covariates, base, k, seed, settings, fitter):
+    out = real(covariates, base, k, seed, settings, fitter)
+    if base == 'e' and seed.spawn_key[0] in (1002, 1003):
+      nan = float('nan')
+      out |= {'failed': True, 'error': 'OverlapError: x', 'ess': nan, 'err_A2': nan}
+      out |= {'err_A6': nan, 'n_treated': None, 'n_control': None, 'n_comparison': None}
+    return out
+
+  monkeypatch.setattr(simpipe_run, 'pilot_replication', some_fail)
+  out = pilot_k(frame3000, 1.5, S, reps=4, root=ROOT, fitter=fake)
+  assert out['a_low_fail_share'] == 0.25 and out['e_low_fail_share'] == 0.5
+  assert out['fail_share'] == 0.5  # the larger of the two
+  assert math.isfinite(out['e_low_median_ess']) and math.isfinite(out['e_low_err_A2'])
+
+
+def test_time_pipeline_rows_and_projection(frame3000):
+  calls: list[tuple] = []
+
+  def recording(frame, covariates, seed, ndpost, nskip, chains):
+    calls.append((seed, ndpost, nskip, chains))
+    return fake_stable(frame, covariates, seed, ndpost, nskip, chains)
+
+  candidates = [BartSettings(10, 10, 2), BartSettings(12, 8, 1)]
+  table = time_pipeline(frame3000, 1.5, candidates, 3, 1, root=ROOT, fitter=recording)
+  assert table.height == 2
+  assert table.select('ndpost', 'nskip', 'chains').rows() == [(10, 10, 2), (12, 8, 1)]
+  assert {(c[1], c[2], c[3]) for c in calls} == {(10, 10, 2), (12, 8, 1)}
+  pilot_seeds = {
+    _int_seed(replication_seed(ROOT, PILOT_FIRST_CHILD + i), slot)
+    for i in range(4)
+    for slot in BART_SLOTS
+  }
+  assert {c[0] for c in calls} <= pilot_seeds
+  for row in table.iter_rows(named=True):
+    p1, p2 = row['sec_phase1'], row['sec_phase2']
+    assert p1 > 0 and p2 > 0 and row['n_boot'] == 3 and row['workers'] == 1
+    assert row['hours_a'] == pytest.approx(1000 * (p1 + p2) / 3600)
+    assert row['hours_a_low'] == pytest.approx(1000 * (p1 + 3 * p2) / 3600)
+    assert row['hours_e_low'] == pytest.approx(1000 * (p1 + p2) / 3600)
+    hours = (row['hours_a'], row['hours_a_low'], row['hours_e_low'])
+    assert row['fits_budget'] == (max(hours) <= 24.0)
+
+
+def test_time_pipeline_budget_flag(frame3000, monkeypatch):
+  """Slow phases (mocked clock) project past 24 hours and fail the budget."""
+  ticks = iter(range(0, 10_000_000, 1000))
+  monkeypatch.setattr(simpipe_run, '_clock', lambda: float(next(ticks)))
+  table = time_pipeline(frame3000, 1.5, [S], 3, 1, root=ROOT, fitter=fake)
+  assert table.get_column('fits_budget').to_list() == [False]
+  assert SCENARIO_QS == {'a': (0.5,), 'a_low': (0.25, 0.5, 0.75), 'e_low': (0.5,)}
+
+
+# The script --------------------------------------------------------------------------------
+
+SCRIPT = REPO / 'scripts' / 'nsw_sim_pipeline.py'
+
+
+def _script():
+  spec = importlib.util.spec_from_file_location('nsw_sim_pipeline', SCRIPT)
+  module = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(module)
+  return module
+
+
+def _is_heavy(node) -> bool:
+  names = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or '']
+  return any(n.split('.')[0] in {'numpy', 'polars', 'jax', 'nsw_causal', 'bartz'} for n in names)
+
+
+def test_script_sets_threads_before_imports():
+  tree = ast.parse(SCRIPT.read_text())
+  top = [n for n in tree.body if isinstance(n, ast.Import | ast.ImportFrom)]
+  assert top and not any(_is_heavy(n) for n in top)
+  main = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == 'main')
+  calls = [
+    n.lineno
+    for n in ast.walk(main)
+    if isinstance(n, ast.Call) and getattr(n.func, 'id', None) == '_single_thread_workers'
+  ]
+  heavy = [n.lineno for n in ast.walk(main) if isinstance(n, ast.Import | ast.ImportFrom)]
+  assert calls and heavy and min(calls) < min(heavy)
+  assert any(_is_heavy(n) for n in ast.walk(main) if isinstance(n, ast.Import | ast.ImportFrom))
+  script = _script()
+  assert script.THREAD_VARIABLES == simpipe_run.THREAD_VARIABLES
+  assert script.XLA_SINGLE_THREAD == simpipe_run.XLA_SINGLE_THREAD
+
+
+def test_script_single_thread_workers_sets_the_variables(monkeypatch):
+  script = _script()
+  for name in (*script.THREAD_VARIABLES, 'XLA_FLAGS'):
+    monkeypatch.delenv(name, raising=False)
+  script._single_thread_workers()
+  assert all(os.environ[name] == '1' for name in script.THREAD_VARIABLES)
+  assert script.XLA_SINGLE_THREAD in os.environ['XLA_FLAGS']
+
+
+def test_script_help_says_fresh_out_for_phases():
+  for command in ('phase1', 'phase2'):
+    done = subprocess.run([sys.executable, str(SCRIPT), command, '--help'], capture_output=True,
+                          text=True)  # fmt: skip
+    assert done.returncode == 0
+    assert 'fresh --out' in ' '.join(done.stdout.split())
+
+
+def test_script_parses_settings_and_candidates():
+  script = _script()
+  args = script.parse(['timing', '--k', '1.0', '--candidates', '20/20/2,30/40/4', '--n-boot',
+                       '5', '--out', '/tmp/x'])  # fmt: skip
+  assert args.candidates == [(20, 20, 2), (30, 40, 4)] and args.n_boot == 5 and args.workers == 1
+  with pytest.raises(SystemExit):
+    script.parse(['pilot-k', '--out', '/tmp/x'])  # --settings is required
+
+
+def test_script_timing_writes_markdown(tmp_path, frame3000):
+  script = _script()
+  out = tmp_path / 'timing'
+  argv = ['nsw_sim_pipeline.py', 'timing', '--k', '1.5', '--candidates', '10/10/2', '--n-boot',
+          '3', '--out', str(out)]  # fmt: skip
+  assert script.main(argv, covariates=frame3000, fitter=fake) == 0
+  text = out.with_suffix('.md').read_text()
+  assert '- **Command:**' in text and '- **Git SHA:**' in text
+  assert 'hours_a_low' in text and '| 10 | 10 | 2 |' in text
+  assert 'k = 1.5' in text and '24' in text
+
+
+def test_script_pilot_k_writes_markdown(tmp_path, frame3000):
+  script = _script()
+  out = tmp_path / 'pilot'
+  argv = ['nsw_sim_pipeline.py', 'pilot-k', '--settings', '10/10/2', '--reps', '2', '--grid',
+          '1.0,2.0', '--out', str(out)]  # fmt: skip
+  assert script.main(argv, covariates=frame3000, fitter=fake) == 0
+  text = out.with_suffix('.md').read_text()
+  assert '- **Command:**' in text and 'children 1000' in text
+  assert 'a_low_median_ess' in text and 'e_low_err_A2' in text
+  assert '154' in text and '204' in text and '3979' in text
+  assert ('Chosen k' in text) or ('No k reached the band' in text)
+
+
+def test_script_phase1_then_phase2(tmp_path, frame3000):
+  script = _script()
+  p1 = tmp_path / 'phase1'
+  argv = ['nsw_sim_pipeline.py', 'phase1', '--scenarios', 'a,a_low', '--k', '1.5', '--settings',
+          '10/10/2', '--reps', '2', '--chunk', '1', '--out', str(p1)]  # fmt: skip
+  assert script.main(argv, covariates=frame3000, fitter=fake) == 0
+  assert (p1 / 'a' / 'part-0000.parquet').exists() and (p1 / 'a_low' / 'meta-0001.parquet').exists()
+  text = p1.with_suffix('.md').read_text()
+  assert '- **Command:**' in text and 'doubled' in text
+  argv = ['nsw_sim_pipeline.py', 'phase2', '--scenarios', 'a,a_low', '--k', '1.5', '--phase1',
+          str(p1), '--n-boot', '3', '--reps', '2', '--out', str(tmp_path)]  # fmt: skip
+  assert script.main(argv, covariates=frame3000) == 0
+  a_low = pl.read_parquet(tmp_path / 'phase2_a_low.parquet')
+  assert a_low.select('rep', 'q').unique().height == 2 * 3
+  a = pl.read_parquet(tmp_path / 'phase2_a.parquet')
+  assert a.get_column('q').unique().to_list() == [0.5]
+  assert a.get_column('k').unique().to_list() == [1.0]
+  assert '- **Command:**' in (tmp_path / 'phase2.md').read_text()
