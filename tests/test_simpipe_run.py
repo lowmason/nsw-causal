@@ -967,3 +967,53 @@ def test_script_phase1_then_phase2(tmp_path, frame3000):
   assert a.get_column('q').unique().to_list() == [0.5]
   assert a.get_column('k').unique().to_list() == [1.0]
   assert '- **Command:**' in (tmp_path / 'phase2.md').read_text()
+
+
+def test_search_k_nearest_is_neither_first_nor_last_in_band():
+  table = {0.5: 400.0, 0.75: 300.0, 1.0: 170.0, 1.5: 157.0, 2.0: 141.0, 3.0: 100.0, 4.0: 90.0}
+  k, rows = search_k(lambda k: {'k': k, 'median_ess': table[k], 'fail_share': 0.0})
+  assert k == 1.5 and rows.height == len(K_GRID)
+  assert rows.get_column('stage').to_list() == ['grid'] * len(K_GRID)
+
+
+def test_time_pipeline_budget_is_per_scenario(frame3000, monkeypatch):
+  """Phase 1 10 s, phase 2 40 s per replication(-q): a and e_low 13.9 h, a_low 36.1 h."""
+  ticks = iter([0.0, 10.0, 100.0, 140.0])
+  monkeypatch.setattr(simpipe_run, '_clock', lambda: next(ticks))
+  table = time_pipeline(frame3000, 1.5, [S], 3, 1, root=ROOT, fitter=fake_stable)
+  row = table.row(0, named=True)
+  assert (row['sec_phase1'], row['sec_phase2']) == (10.0, 40.0)
+  assert row['hours_a'] == pytest.approx(50_000 / 3600)
+  assert row['hours_e_low'] == pytest.approx(50_000 / 3600)
+  assert row['hours_a_low'] == pytest.approx(130_000 / 3600)
+  assert row['fits_budget'] is False
+
+
+def test_time_pipeline_warms_up_then_times_other_children(frame3000):
+  """One worker: rep 1000 warms up, rep 1001 is timed; both seeds of each, per candidate."""
+  calls: list[tuple] = []
+
+  def recording(frame, covariates, seed, ndpost, nskip, chains):
+    calls.append((ndpost, seed))
+    return fake_stable(frame, covariates, seed, ndpost, nskip, chains)
+
+  table = time_pipeline(frame3000, 1.5, [S, BartSettings(12, 8, 1)], 3, 1, root=ROOT,
+                        fitter=recording)  # fmt: skip
+
+  def seeds(rep):
+    return [_int_seed(replication_seed(ROOT, rep), slot) for slot in BART_SLOTS]
+
+  expected = [(n, seed) for n in (10, 12) for seed in seeds(1000) + seeds(1001)]
+  assert calls == expected
+  assert table.get_column('timed_reps').to_list() == [1, 1]
+
+
+def test_script_phase1_uses_the_given_settings_and_k(tmp_path, frame3000):
+  script = _script()
+  p1 = tmp_path / 'phase1'
+  argv = ['nsw_sim_pipeline.py', 'phase1', '--scenarios', 'a_low', '--k', '1.5', '--settings',
+          '12/8/1', '--reps', '1', '--out', str(p1)]  # fmt: skip
+  assert script.main(argv, covariates=frame3000, fitter=fake_stable) == 0
+  meta = merge_parts(p1 / 'a_low', pattern='meta-*.parquet')
+  assert meta.select('k', 'ndpost', 'nskip', 'chains').rows() == [(1.5, 12, 8, 1)]
+  assert 'ndpost=12, nskip=8, chains=1' in p1.with_suffix('.md').read_text()
