@@ -638,3 +638,16 @@ def test_script_default_paths():
   assert script.STAGE6_DIR == REPO / 'reports' / 'nsw' / 'sim' / 'stage6'
   assert script.SCENARIOS == ('a', 'a_low', 'e_low')
   assert readings.DELTA_NET == 1.35
+
+
+def test_render_marks_correct_cells_in_the_rate_table():
+  """The mark sits in the table cell: "[correct]" at a fixed margin, the share at `sign`."""
+  benches = [2.5, -3.0, 2.0, 1.0]
+  rows = frame([row(r, estimate=3.0, bench=b) for r, b in enumerate(benches)])
+  rates = _section(render(rows, _meta(), {}), '## Verdict outcome rates')
+  cells = [line for line in rates.splitlines() if line.startswith('| a_low |')]
+  frozen = next(line for line in cells if '| pct | frozen |' in line)
+  sign = next(line for line in cells if '| pct | sign |' in line)
+  assert '0.0000 (0.0000) [correct]' in frozen
+  assert '[correct in 0.750]' in sign and '[correct in 0.250]' in sign
+  assert '[correct]' not in sign
