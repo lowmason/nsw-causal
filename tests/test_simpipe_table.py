@@ -62,7 +62,7 @@ def _cil(lo: float, hi: float) -> dict:
   return {f'cil_{end}_{lambda_name(lam)}': v for lam in GRID for end, v in (('lo', lo), ('hi', hi))}
 
 
-def row(rep: int, **over) -> dict:
+def make_row(rep: int, **over) -> dict:
   """A non-failed row whose every interval covers tau_R = 1 and whose verdicts all agree."""
   base = dict.fromkeys(ROW_COLUMNS) | {
     'scenario': 'a_low',
@@ -93,7 +93,7 @@ def row(rep: int, **over) -> dict:
 
 def failed_row(rep: int, error: str = 'OverlapError: the retained region is empty', **over):
   """A failed row that still carries tau_R, the benchmark and the counts (an arm-fit failure)."""
-  return row(rep, error=error, n_boot_failed=None, **over)
+  return make_row(rep, error=error, n_boot_failed=None, **over)
 
 
 def frame(rows: list[dict]) -> pl.DataFrame:
@@ -102,7 +102,7 @@ def frame(rows: list[dict]) -> pl.DataFrame:
 
 def missing(rep: int, **over) -> dict:
   """A non-failed row whose estimate intervals miss tau_R = 1."""
-  return row(rep, **(_intervals(1.5, 2.5, targets=('est',)) | over))
+  return make_row(rep, **(_intervals(1.5, 2.5, targets=('est',)) | over))
 
 
 # correct_outcome --------------------------------------------------------------------------
@@ -141,9 +141,9 @@ def test_outcomes_match_the_verdict_labels():
 
 def test_failure_is_not_a_miss():
   # 10 rows: 2 with error, 1 formed-but-missed, 7 covered
-  rows = frame([failed_row(0), failed_row(1)] + [missing(2)] + [row(r) for r in range(3, 10)])
-  row_ = coverage(rows).row(0, named=True)
-  assert (row_['n_failed'], row_['n_ok'], row_['coverage']) == (2, 8, pytest.approx(7 / 8))
+  rows = frame([failed_row(0), failed_row(1)] + [missing(2)] + [make_row(r) for r in range(3, 10)])
+  row = coverage(rows).row(0, named=True)
+  assert (row['n_failed'], row['n_ok'], row['coverage']) == (2, 8, pytest.approx(7 / 8))
 
 
 def test_failed_rows_are_found_by_error_alone():
@@ -151,8 +151,8 @@ def test_failed_rows_are_found_by_error_alone():
   null estimate, benchmark and SE still counts."""
   rows = frame(
     [failed_row(0, estimate=1.0, **_intervals(5.0, 6.0))]
-    + [row(1, estimate=None, bench=None, se=None)]
-    + [row(r) for r in range(2, 5)]
+    + [make_row(1, estimate=None, bench=None, se=None)]
+    + [make_row(r) for r in range(2, 5)]
   )
   for out in coverage(rows).iter_rows(named=True):
     assert (out['n_failed'], out['n_ok'], out['coverage']) == (1, 4, 1.0)
@@ -160,7 +160,9 @@ def test_failed_rows_are_found_by_error_alone():
 
 
 def test_coverage_groups_and_mc_se():
-  rows = frame([missing(0, **_intervals(0.0, 2.0, methods=('pct',)))] + [row(r) for r in (1, 2, 3)])
+  rows = frame(
+    [missing(0, **_intervals(0.0, 2.0, methods=('pct',)))] + [make_row(r) for r in (1, 2, 3)]
+  )
   out = coverage(rows)
   assert out.columns[:5] == ['scenario', 'q', 'arm', 'method', 'level']
   assert out.height == len(METHODS) * len(LEVELS)
@@ -173,7 +175,7 @@ def test_coverage_groups_and_mc_se():
 
 
 def test_coverage_endpoints_count_as_covered():
-  rows = frame([row(0, **_intervals(1.0, 2.0)), row(1, **_intervals(0.0, 1.0))])
+  rows = frame([make_row(0, **_intervals(1.0, 2.0)), make_row(1, **_intervals(0.0, 1.0))])
   assert coverage(rows).get_column('coverage').to_list() == [1.0] * (len(METHODS) * len(LEVELS))
 
 
@@ -182,8 +184,14 @@ def test_not_formed_bca_is_neither_miss_nor_failure():
   bca_nan = _intervals(math.nan, math.nan, methods=('bca',))
   bca_reversed = _intervals(2.0, 0.0, methods=('bca',))
   rows = frame(
-    [row(0, **bca_null), row(1, **bca_nan), row(2, **bca_reversed), failed_row(3), missing(4)]
-    + [row(r) for r in range(5, 10)]
+    [
+      make_row(0, **bca_null),
+      make_row(1, **bca_nan),
+      make_row(2, **bca_reversed),
+      failed_row(3),
+      missing(4),
+    ]
+    + [make_row(r) for r in range(5, 10)]
   )
   out = coverage(rows)
   bca = out.filter(pl.col('method').eq('bca')).row(0, named=True)
@@ -196,9 +204,9 @@ def test_not_formed_bca_is_neither_miss_nor_failure():
 
 def test_coverage_by_scenario_q_and_arm():
   rows = frame(
-    [row(0, arm='A6', **_intervals(3.0, 4.0, targets=('est',)))]
-    + [row(0, q=0.25), row(0, scenario='e_low', k=2.0)]
-    + [row(0)]
+    [make_row(0, arm='A6', **_intervals(3.0, 4.0, targets=('est',)))]
+    + [make_row(0, q=0.25), make_row(0, scenario='e_low', k=2.0)]
+    + [make_row(0)]
   )
   out = coverage(rows).filter(pl.col('method').eq('pct') & pl.col('level').eq(0.95))
   assert out.select('scenario', 'q', 'arm', 'coverage').rows() == [
@@ -214,7 +222,7 @@ def test_coverage_by_scenario_q_and_arm():
 
 def test_mc_bias_over_rows_that_did_not_fail():
   rows = frame(
-    [row(0, estimate=1.5), row(1, estimate=2.0, tau_r=0.5), row(2, estimate=1.0)]
+    [make_row(0, estimate=1.5), make_row(1, estimate=2.0, tau_r=0.5), make_row(2, estimate=1.0)]
     + [failed_row(3, estimate=50.0)]
   )
   out = mc_bias(rows).row(0, named=True)
@@ -236,7 +244,7 @@ def _verdicts(value, methods=METHODS, margins=MARGINS) -> dict:
 def test_label_rates_sum_to_one_with_withheld():
   values = [verdicts.AGREES] * 4 + [verdicts.INCONSISTENT, BOTH, verdicts.INCONCLUSIVE]
   values += [WITHHELD, WITHHELD, None]
-  rows = frame([row(r, **_verdicts(v)) for r, v in enumerate(values)] + [failed_row(10)])
+  rows = frame([make_row(r, **_verdicts(v)) for r, v in enumerate(values)] + [failed_row(10)])
   out = label_rates(rows)
   assert out.height == len(METHODS) * len(MARGINS) * len(OUTCOMES)
   sums = out.group_by('method', 'margin').agg(pl.col('rate').sum()).get_column('rate')
@@ -259,7 +267,7 @@ def test_label_rates_sum_to_one_with_withheld():
 
 
 def test_label_rates_zero_outcomes_are_listed_and_sorted():
-  rows = frame([row(r) for r in range(3)])
+  rows = frame([make_row(r) for r in range(3)])
   out = label_rates(rows)
   assert out.columns[:6] == ['scenario', 'q', 'arm', 'method', 'margin', 'outcome']
   cell = out.filter(pl.col('method').eq('stud') & pl.col('margin').eq('net'))
@@ -271,7 +279,7 @@ def test_label_rates_zero_outcomes_are_listed_and_sorted():
 
 
 def test_label_rates_ignore_verdicts_on_failed_rows():
-  rows = frame([row(0), failed_row(1, **_verdicts(verdicts.INCONSISTENT))])
+  rows = frame([make_row(0), failed_row(1, **_verdicts(verdicts.INCONSISTENT))])
   out = label_rates(rows).filter(pl.col('outcome').eq(verdicts.INCONSISTENT))
   assert out.get_column('rate').to_list() == [0.0] * (len(METHODS) * len(MARGINS))
   assert out.get_column('n_failed').to_list() == [1] * (len(METHODS) * len(MARGINS))
@@ -279,14 +287,14 @@ def test_label_rates_ignore_verdicts_on_failed_rows():
 
 def test_label_rates_rejects_an_unknown_verdict():
   with pytest.raises(ValueError, match='unknown verdict'):
-    label_rates(frame([row(0, verdict_pct_frozen='agrees')]))
+    label_rates(frame([make_row(0, verdict_pct_frozen='agrees')]))
 
 
 def test_label_rates_mark_the_correct_outcome():
   """MC bias 2.0 with MC SE 0: frozen (3.4) -> both labels, net (1.35) -> inconsistent. At the
   sign margin each replication's own |bench| is the margin: 3 of 4 have |bench| >= 2."""
   benches = [2.5, -3.0, 2.0, 1.0]
-  rows = frame([row(r, estimate=3.0, bench=b) for r, b in enumerate(benches)])
+  rows = frame([make_row(r, estimate=3.0, bench=b) for r, b in enumerate(benches)])
   out = label_rates(rows).filter(pl.col('method').eq('pct'))
 
   def share(margin: str, outcome: str) -> float:
@@ -305,9 +313,9 @@ def test_label_rates_mark_the_correct_outcome():
 
 def test_label_rates_correct_outcome_uses_each_q_and_arm():
   rows = frame(
-    [row(r, estimate=0.9 + 0.1 * r) for r in range(3)]
-    + [row(r, estimate=r + 9.0, q=0.25) for r in range(3)]
-    + [row(r, estimate=r + 2.0, arm='A6') for r in range(3)]
+    [make_row(r, estimate=0.9 + 0.1 * r) for r in range(3)]
+    + [make_row(r, estimate=r + 9.0, q=0.25) for r in range(3)]
+    + [make_row(r, estimate=r + 2.0, arm='A6') for r in range(3)]
   )
   out = label_rates(rows).filter(
     pl.col('method').eq('pct') & pl.col('margin').eq('frozen') & pl.col('correct_share').eq(1.0)
@@ -324,7 +332,7 @@ def test_label_rates_correct_outcome_uses_each_q_and_arm():
 
 def test_reading_rates():
   rows = frame(
-    [row(0), row(1, effect_in_ci=False), row(2, std_diff_agrees=None, std_diff=None)]
+    [make_row(0), make_row(1, effect_in_ci=False), make_row(2, std_diff_agrees=None, std_diff=None)]
     + [failed_row(3, effect_in_ci=False, std_diff_agrees=False)]
   )
   out = reading_rates(rows)
@@ -345,8 +353,8 @@ def _cil_at(lam: float, lo: float, hi: float) -> dict:
 
 def test_lambda_coverage_reads_a2_only():
   rows = frame(
-    [row(0), row(1, **_cil_at(1.0, 2.0, 3.0)), row(2, **_cil_at(1.5, None, None))]
-    + [row(0, arm='A6', **_cil(5.0, 6.0)), failed_row(3, **_cil(5.0, 6.0))]
+    [make_row(0), make_row(1, **_cil_at(1.0, 2.0, 3.0)), make_row(2, **_cil_at(1.5, None, None))]
+    + [make_row(0, arm='A6', **_cil(5.0, 6.0)), failed_row(3, **_cil(5.0, 6.0))]
   )
   out = lambda_coverage(rows)
   assert out.get_column('arm').unique().to_list() == ['A2']
@@ -360,7 +368,7 @@ def test_lambda_coverage_reads_a2_only():
 
 def _lambda_rows(n: int, n_covered: int, **over) -> list[dict]:
   return [
-    row(r, **(_cil_at(1.0, 0.0, 2.0) if r < n_covered else _cil_at(1.0, 2.0, 3.0)), **over)
+    make_row(r, **(_cil_at(1.0, 0.0, 2.0) if r < n_covered else _cil_at(1.0, 2.0, 3.0)), **over)
     for r in range(n)
   ]
 
@@ -395,7 +403,7 @@ def test_lambda_one_test_reads_a_low_at_half_and_lambda_one():
 
 def test_lambda_one_test_needs_a_low_rows():
   with pytest.raises(ValueError, match='a_low'):
-    lambda_one_test(frame([row(0, scenario='e_low')]))
+    lambda_one_test(frame([make_row(0, scenario='e_low')]))
 
 
 # failures and overlap ---------------------------------------------------------------------
@@ -406,9 +414,9 @@ def test_failure_summary():
     [failed_row(0, arm=arm) for arm in ('A2', 'A6')]
     + [failed_row(1, arm=arm, error='EmptyGroupError: no man') for arm in ('A2', 'A6')]
     + [failed_row(2, arm=arm) for arm in ('A2', 'A6')]
-    + [failed_row(3, arm='A6', error='LinAlgError: singular'), row(3)]
-    + [row(r, n_boot_failed=r - 4) for r in range(4, 14)]
-    + [row(r, arm='A6', n_boot_failed=0) for r in range(4, 14)]
+    + [failed_row(3, arm='A6', error='LinAlgError: singular'), make_row(3)]
+    + [make_row(r, n_boot_failed=r - 4) for r in range(4, 14)]
+    + [make_row(r, arm='A6', n_boot_failed=0) for r in range(4, 14)]
   )
   out = failure_summary(rows)
   assert out.select('scenario', 'q', 'arm').rows() == [('a_low', 0.5, 'A2'), ('a_low', 0.5, 'A6')]
@@ -419,14 +427,14 @@ def test_failure_summary():
   assert (a2['replicates_failed_median'], a2['replicates_failed_max']) == (4.0, 9)
   assert a2['replicates_failed_p90'] == pytest.approx(8.0)
   assert a6['replicates_failed_max'] == 0
-  none = failure_summary(frame([row(0)])).row(0, named=True)
+  none = failure_summary(frame([make_row(0)])).row(0, named=True)
   assert none['reasons'] == 'none'
 
 
 def test_overlap_summary_counts_each_replication_once():
   rows = frame(
-    [row(r, ess_a2=100.0 + 10 * r, n_comparison=1000 + r) for r in range(5)]
-    + [row(r, arm='A6', ess_a2=100.0 + 10 * r, n_comparison=1000 + r) for r in range(5)]
+    [make_row(r, ess_a2=100.0 + 10 * r, n_comparison=1000 + r) for r in range(5)]
+    + [make_row(r, arm='A6', ess_a2=100.0 + 10 * r, n_comparison=1000 + r) for r in range(5)]
     + [failed_row(5, ess_a2=None, n_treated=None, n_control=None, n_comparison=None)]
   )
   out = overlap_summary(rows)
@@ -456,7 +464,7 @@ def _scenario_rows() -> pl.DataFrame:
   ):
     for q in qs:
       for arm in ('A2', 'A6'):
-        rows += [row(r, scenario=scenario, k=k, q=q, arm=arm) for r in range(4)]
+        rows += [make_row(r, scenario=scenario, k=k, q=q, arm=arm) for r in range(4)]
         rows.append(failed_row(4, scenario=scenario, k=k, q=q, arm=arm))
   return frame(rows)
 
@@ -643,7 +651,7 @@ def test_script_default_paths():
 def test_render_marks_correct_cells_in_the_rate_table():
   """The mark sits in the table cell: "[correct]" at a fixed margin, the share at `sign`."""
   benches = [2.5, -3.0, 2.0, 1.0]
-  rows = frame([row(r, estimate=3.0, bench=b) for r, b in enumerate(benches)])
+  rows = frame([make_row(r, estimate=3.0, bench=b) for r, b in enumerate(benches)])
   rates = _section(render(rows, _meta(), {}), '## Verdict outcome rates')
   cells = [line for line in rates.splitlines() if line.startswith('| a_low |')]
   frozen = next(line for line in cells if '| pct | frozen |' in line)
