@@ -86,3 +86,18 @@ def test_bca_acceleration_and_bias_shift_the_interval():
 def test_constants():
   assert METHODS == ('pct', 'stud', 'bca')
   assert LEVELS == (0.90, 0.95)
+
+
+def test_studentized_scales_each_draw_by_its_own_se():
+  draws = np.array([2.0, 4.0, 3.0])
+  se_draws = np.array([1.0, 2.0, 4.0])
+  # t = (draws - 1) / se_draws = [1, 1.5, 0.5]; the point se only scales the result
+  lo, hi = studentized_ci(1.0, 10.0, draws, se_draws, 0.90)
+  t = np.array([1.0, 1.5, 0.5])
+  assert lo == pytest.approx(1.0 - np.quantile(t, 0.95) * 10.0)
+  assert hi == pytest.approx(1.0 - np.quantile(t, 0.05) * 10.0)
+
+
+def test_bca_needs_two_finite_draws_even_when_p0_is_inside():
+  assert all(math.isnan(v) for v in bca_ci(1.0, np.array([1.0, np.nan]), 0.0, 0.9))
+  assert all(math.isnan(v) for v in bca_ci(1.0, np.array([1.0]), 0.0, 0.9))
