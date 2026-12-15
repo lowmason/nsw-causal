@@ -133,10 +133,8 @@ def test_arm_split_is_reproducible_and_independent_of_data_slot():
 
 
 def test_arm_split_draws_over_all_rows_not_only_members():
-  # rng.random(n) runs over every row, so the draw for row i does not depend on s.
+  # Row i takes uniform i of a draw over all rows, whatever the other rows' membership.
   seed = replication_seed(ROOT_SEED, 2)
-  s1 = np.r_[np.ones(100, bool), np.zeros(100, bool)]
-  s2 = np.r_[np.ones(50, bool), np.zeros(50, bool), np.ones(50, bool), np.zeros(50, bool)]
-  t1, t2 = arm_split(s1, seed), arm_split(s2, seed)
-  common = np.flatnonzero(s1 & s2)
-  assert np.array_equal(t1[common], t2[common])
+  s = np.r_[np.zeros(100, bool), np.ones(100, bool)]
+  uniforms = np.random.default_rng(simrun._sub_seed(seed, SPLIT_SLOT)).random(s.size)
+  assert np.array_equal(arm_split(s, seed), (uniforms < P_TREATED) & s)
