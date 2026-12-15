@@ -388,6 +388,29 @@ def test_phase2_workers_match_one_process(tmp_path, frame3000, phase1_dir):
   assert one.equals(two)
 
 
+@pytest.mark.slow
+def test_phase1_workers_match_one_process(tmp_path, frame3000):
+  run_phase1(frame3000, 'a_low', 1.5, range(2), ROOT, S, tmp_path / 'x', fitter=fake)
+  run_phase1(frame3000, 'a_low', 1.5, range(2), ROOT, S, tmp_path / 'y', fitter=fake, workers=2)
+  for pattern in ('part-*.parquet', 'meta-*.parquet'):
+    one = merge_parts(tmp_path / 'x' / 'a_low', pattern=pattern)
+    assert one.equals(merge_parts(tmp_path / 'y' / 'a_low', pattern=pattern))
+
+
+def test_a_leftover_temporary_file_is_neither_merged_nor_taken_as_done(tmp_path, frame3000):
+  folder = tmp_path / 'a_low'
+  folder.mkdir()
+  stale = pl.DataFrame({'rep': [0], 'fit': [0], 'row': [0]})
+  stale.write_parquet(folder / '.part-0000.parquet.tmp')
+  run_phase1(frame3000, 'a_low', 1.5, range(2), ROOT, S, tmp_path, chunk=2, fitter=fake)
+  merged = merge_parts(folder)
+  assert merged.height == 2 * 2 * frame3000.height
+  assert sorted(p.name for p in folder.glob('*.parquet')) == [
+    'meta-0000.parquet',
+    'part-0000.parquet',
+  ]
+
+
 # --- Parts, manifest, environment -----------------------------------------------------------
 
 
@@ -420,6 +443,24 @@ def test_merge_parts_same_rep_different_q_or_arm_is_not_a_repeat(tmp_path):
     tmp_path / 'part-0000.parquet'
   )
   assert merge_parts(tmp_path).height == 3
+
+
+def test_merge_parts_rejects_a_repeat_inside_one_part(tmp_path):
+  pl.DataFrame({'rep': [0, 0], 'q': [0.5, 0.5], 'arm': ['A2', 'A2']}).write_parquet(
+    tmp_path / 'part-0000.parquet'
+  )
+  with pytest.raises(ValueError, match='repeat'):
+    merge_parts(tmp_path)
+
+
+def test_merge_parts_phase1_key_is_rep_fit_row(tmp_path):
+  frame = pl.DataFrame({'rep': [1, 1, 0, 0], 'fit': [1, 0, 0, 0], 'row': [0, 0, 1, 0]})
+  frame.write_parquet(tmp_path / 'part-0000.parquet')
+  assert merge_parts(tmp_path).rows() == [(0, 0, 0), (0, 0, 1), (1, 0, 0), (1, 1, 0)]
+  repeat = pl.DataFrame({'rep': [0], 'fit': [0], 'row': [1]})
+  repeat.write_parquet(tmp_path / 'part-0001.parquet')
+  with pytest.raises(ValueError, match='repeat'):
+    merge_parts(tmp_path)
 
 
 def test_manifest_lines_check_with_shasum(tmp_path):
