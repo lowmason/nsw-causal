@@ -700,3 +700,37 @@ def test_two_failed_refits_keep_their_draw_indices(sim_frame, monkeypatch):
   att = draws.get_column('att_A2').to_numpy()
   cm = np.array([float(o @ v / o.sum()) for o, v in zip(reps.odds, reps.y, strict=True)])
   assert np.allclose(reps.ybar_t - cm, att[np.isfinite(att)], rtol=0, atol=1e-12)
+
+
+def test_a_plain_value_error_stops_the_run(sim_inputs, monkeypatch):
+  """A ValueError that is not EmptyGroupError is not a failed replication."""
+
+  def broken(*args, **kwargs):
+    raise ValueError('a bug')
+
+  monkeypatch.setattr(arms, 'a6_cdid', broken)
+  with pytest.raises(ValueError, match='a bug'):
+    replication_rows(META, *sim_inputs, 3, 7)
+
+
+def test_verdicts_use_each_methods_own_bias_interval(sim_inputs, monkeypatch):
+  """Spec line 117: the pct verdicts read the percentile bias interval; stud and bca their own."""
+  from nsw_causal import simpipe_stat
+
+  seen = []
+  real = simpipe_stat.verdict_columns
+
+  def spy(*args):
+    seen.append(args)
+    return real(*args)
+
+  monkeypatch.setattr(simpipe_stat, 'verdict_columns', spy)
+  rows = replication_rows(META, *sim_inputs, N_BOOT, 7)
+  assert len(seen) == len(rows) == 2
+  for args, row in zip(seen, rows, strict=True):
+    b_ci = args[1]
+    for method in METHODS:
+      for level in LEVELS:
+        lv = round(level * 100)
+        want = (row[f'{method}_bias_{lv}_lo'], row[f'{method}_bias_{lv}_hi'])
+        assert b_ci[method][level] == want
