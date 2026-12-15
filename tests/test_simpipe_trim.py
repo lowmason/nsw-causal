@@ -153,6 +153,19 @@ def test_bart_frame_schema_and_labels(frame3000):
   assert f.select(COVARIATES).equals(frame3000.select(COVARIATES))
 
 
+def test_bart_frame_is_blind_to_the_arm(frame3000):
+  """BART reads membership s only (D2): the arm column a never reaches the frame or its labels."""
+  sub = frame3000.head(200)
+  s = sub.get_column('s').to_numpy().astype(bool)
+  rng = np.random.default_rng(9)
+  flipped = sub.with_columns(pl.Series('a', rng.integers(0, 2, sub.height), dtype=pl.Int8))
+  assert not np.array_equal(flipped.get_column('a').to_numpy().astype(bool), s)
+  f = bart_frame(flipped, s)
+  assert 'a' not in f.columns
+  assert f['sample'].cast(pl.String).eq('treated').to_list() == s.tolist()
+  assert f.equals(bart_frame(sub.with_columns(pl.lit(0, dtype=pl.Int8).alias('a')), s))
+
+
 def _region(kept: list[bool], samples: list[str]) -> trim.Region:
   keep = _rows(samples).with_columns(
     pl.Series('kept', kept, dtype=pl.Boolean), pl.lit(trim.KEPT).alias('reason')
