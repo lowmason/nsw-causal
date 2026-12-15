@@ -101,3 +101,7 @@ def test_studentized_scales_each_draw_by_its_own_se():
 def test_bca_needs_two_finite_draws_even_when_p0_is_inside():
   assert all(math.isnan(v) for v in bca_ci(1.0, np.array([1.0, np.nan]), 0.0, 0.9))
   assert all(math.isnan(v) for v in bca_ci(1.0, np.array([1.0]), 0.0, 0.9))
+
+
+def test_bca_not_formed_when_all_draws_below_the_point():
+  assert all(math.isnan(v) for v in bca_ci(100.0, np.arange(1.0, 50.0), 0.0, 0.95))
