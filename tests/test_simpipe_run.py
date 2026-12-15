@@ -562,3 +562,14 @@ def test_runner_never_reads_outcomes(tmp_path, frame3000, monkeypatch):
   run_phase1(frame3000, 'a_low', 1.5, range(2), ROOT, S, tmp_path / 'p1', fitter=fake)
   rows = _phase2(frame3000, tmp_path / 'p1', tmp_path / 'p2', reps=range(2), n_boot=5)
   assert rows.height == 2 * 2 * len(ARMS6)
+
+
+def test_merge_parts_ignores_a_temporary_file_left_after_a_run(tmp_path, frame3000):
+  run_phase1(frame3000, 'a_low', 1.5, range(2), ROOT, S, tmp_path, chunk=2, fitter=fake)
+  folder = tmp_path / 'a_low'
+  pl.DataFrame({'rep': [9], 'fit': [0], 'row': [0]}).write_parquet(
+    folder / '.part-0002.parquet.tmp'
+  )
+  pl.DataFrame({'rep': [9]}).write_parquet(folder / '.meta-0002.parquet.tmp')
+  assert merge_parts(folder).get_column('rep').unique().to_list() == [0, 1]
+  assert merge_parts(folder, pattern='meta-*.parquet').get_column('rep').to_list() == [0, 1]
