@@ -485,6 +485,44 @@ def test_manifest_lines_check_with_shasum(tmp_path):
   assert done.returncode == 0, done.stdout
 
 
+def test_pool_workers_start_single_threaded(monkeypatch):
+  for name in (*simpipe_run.THREAD_VARIABLES, 'XLA_FLAGS'):
+    monkeypatch.delenv(name, raising=False)
+  with simpipe_run._workers(1) as pool:
+    assert pool is None and 'OMP_NUM_THREADS' not in os.environ
+  with simpipe_run._workers(2) as pool:
+    assert pool is not None
+    assert all(os.environ[name] == '1' for name in simpipe_run.THREAD_VARIABLES)
+    assert simpipe_run.XLA_SINGLE_THREAD in os.environ['XLA_FLAGS']
+  assert 'OMP_NUM_THREADS' not in os.environ
+
+
+def test_part_files_are_named_by_their_first_rep(tmp_path, frame3000):
+  run_phase1(frame3000, 'a_low', 1.5, range(5), ROOT, S, tmp_path, chunk=2, fitter=fake)
+  names = sorted(p.name for p in (tmp_path / 'a_low').glob('part-*.parquet'))
+  assert names == ['part-0000.parquet', 'part-0002.parquet', 'part-0004.parquet']
+  assert pl.read_parquet(tmp_path / 'a_low' / 'meta-0002.parquet').get_column('rep').to_list() == [
+    2,
+    3,
+  ]
+
+
+def test_an_interrupted_write_leaves_no_part_file(tmp_path, frame3000, monkeypatch):
+  real = pl.DataFrame.write_parquet
+
+  def write_then_crash(self, file, *args, **kwargs):
+    real(self, file, *args, **kwargs)
+    raise KeyboardInterrupt
+
+  monkeypatch.setattr(pl.DataFrame, 'write_parquet', write_then_crash)
+  with pytest.raises(KeyboardInterrupt):
+    run_phase1(frame3000, 'a_low', 1.5, range(2), ROOT, S, tmp_path, chunk=2, fitter=fake)
+  assert not list((tmp_path / 'a_low').glob('*.parquet'))
+  monkeypatch.setattr(pl.DataFrame, 'write_parquet', real)
+  run_phase1(frame3000, 'a_low', 1.5, range(2), ROOT, S, tmp_path, chunk=2, fitter=fake)
+  assert merge_parts(tmp_path / 'a_low').height == 2 * 2 * frame3000.height
+
+
 def test_worker_env_matches_the_sim_script_and_is_restored(monkeypatch):
   spec = importlib.util.spec_from_file_location('nsw_sim_vars', REPO / 'scripts' / 'nsw_sim.py')
   script = importlib.util.module_from_spec(spec)
