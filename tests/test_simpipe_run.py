@@ -1017,3 +1017,14 @@ def test_script_phase1_uses_the_given_settings_and_k(tmp_path, frame3000):
   meta = merge_parts(p1 / 'a_low', pattern='meta-*.parquet')
   assert meta.select('k', 'ndpost', 'nskip', 'chains').rows() == [(1.5, 12, 8, 1)]
   assert 'ndpost=12, nskip=8, chains=1' in p1.with_suffix('.md').read_text()
+
+
+def test_script_command_list_says_fresh_out_for_both_phases():
+  done = subprocess.run([sys.executable, str(SCRIPT), '--help'], capture_output=True, text=True)
+  text = ' '.join(done.stdout.split())
+  assert done.returncode == 0 and text.count('fresh --out') == 2
+  for command in ('phase1', 'phase2'):
+    shown = subprocess.run([sys.executable, str(SCRIPT), command, '--help'], capture_output=True,
+                           text=True)  # fmt: skip
+    usage, _, options = ' '.join(shown.stdout.split()).partition('options:')
+    assert 'fresh --out' in usage  # the subcommand's description, above its options
