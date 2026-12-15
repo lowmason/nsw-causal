@@ -20,7 +20,7 @@ import polars as pl
 import pytest
 
 import nsw_causal.arms as arms
-from nsw_causal import nsw, simpipe_run, trim
+from nsw_causal import nsw, simpipe_run, simpipe_stat, trim
 from nsw_causal.basis import phi
 from nsw_causal.design import CONFIG
 from nsw_causal.simpipe_run import (
@@ -780,32 +780,55 @@ def test_pilot_uses_children_from_1000(frame3000):
 
 
 def test_pilot_k_summary(frame3000):
-  """On frame3000, a_low's child 1001 fails (A2 does not converge): it is left out of the
-  medians and errors and counted in the fail share."""
+  """On frame3000, a_low's child 1001 trims but A2 does not converge: an arm failure, not a
+  failure to trim. Its ESS and A2 error are left out; its counts and A6 error are kept."""
   out = pilot_k(frame3000, 1.5, S, reps=4, root=ROOT, fitter=fake)
   assert out['k'] == 1.5 and out['reps'] == 4
-  shares = {}
   for name, base in (('a_low', 'a'), ('e_low', 'e')):
-    every = [
+    reps = [
       pilot_replication(frame3000, base, 1.5, replication_seed(ROOT, 1000 + i), S, fitter=fake)
       for i in range(4)
     ]
-    reps = [r for r in every if not r['failed']]
-    shares[name] = 1 - len(reps) / 4
+    assert not any(r['failed'] for r in reps)
     ess = np.array([r['ess'] for r in reps])
+    ess = ess[np.isfinite(ess)]
     assert out[f'{name}_median_ess'] == pytest.approx(np.median(ess))
     assert out[f'{name}_ess_p10'] == pytest.approx(np.percentile(ess, 10))
     assert out[f'{name}_ess_p90'] == pytest.approx(np.percentile(ess, 90))
     for group in ('treated', 'control', 'comparison'):
       counts = [r[f'n_{group}'] for r in reps]
       assert out[f'{name}_n_{group}'] == pytest.approx(np.median(counts))
-    assert out[f'{name}_fail_share'] == shares[name]
+    assert out[f'{name}_fail_share'] == 0.0
     for arm in ARMS6:
       err = np.array([r[f'err_{arm}'] for r in reps])
+      err = err[np.isfinite(err)]
       assert out[f'{name}_err_{arm}'] == pytest.approx(err.mean())
       assert out[f'{name}_se_err_{arm}'] == pytest.approx(err.std(ddof=1) / math.sqrt(err.size))
-  assert shares == {'a_low': 0.25, 'e_low': 0.0}
-  assert out['median_ess'] == out['a_low_median_ess'] and out['fail_share'] == 0.25
+      assert out[f'{name}_fail_{arm}_share'] == sum(r[f'fail_{arm}'] for r in reps) / 4
+  assert out['a_low_fail_A2_share'] == 0.25 and out['e_low_fail_A2_share'] == 0.0
+  assert out['median_ess'] == out['a_low_median_ess'] and out['fail_share'] == 0.0
+
+
+def test_pilot_replication_arm_failure_is_not_a_trim_failure(frame3000, monkeypatch):
+  """A6 fails to fit: the replication still trimmed, and A2's ESS and error are kept."""
+  seed = replication_seed(ROOT, 1000)
+  before = pilot_replication(frame3000, 'a', 1.5, seed, S, fitter=fake)
+  real = simpipe_stat._Arms.fit
+
+  def a6_fails(self, arm, t, k):
+    if arm == 'A6':
+      raise trim.LogisticConvergenceError('A6 did not converge')
+    return real(self, arm, t, k)
+
+  monkeypatch.setattr(simpipe_stat._Arms, 'fit', a6_fails)
+  after = pilot_replication(frame3000, 'a', 1.5, seed, S, fitter=fake)
+  assert after['failed'] is False and after['error'] is None
+  assert after['fail_A6'] is True and after['fail_A2'] is False and math.isnan(after['err_A6'])
+  assert after['ess'] == before['ess'] and after['err_A2'] == before['err_A2']
+  assert after['n_comparison'] == before['n_comparison']
+  out = pilot_k(frame3000, 1.5, S, reps=2, root=ROOT, fitter=fake)
+  assert out['a_low_fail_share'] == 0.0 and out['fail_share'] == 0.0
+  assert out['a_low_fail_A6_share'] == 1.0 and math.isfinite(out['a_low_median_ess'])
 
 
 def test_pilot_k_fail_share_counts_failures_and_skips_them(frame3000, monkeypatch):
@@ -821,7 +844,7 @@ def test_pilot_k_fail_share_counts_failures_and_skips_them(frame3000, monkeypatc
 
   monkeypatch.setattr(simpipe_run, 'pilot_replication', some_fail)
   out = pilot_k(frame3000, 1.5, S, reps=4, root=ROOT, fitter=fake)
-  assert out['a_low_fail_share'] == 0.25 and out['e_low_fail_share'] == 0.5
+  assert out['a_low_fail_share'] == 0.0 and out['e_low_fail_share'] == 0.5
   assert out['fail_share'] == 0.5  # the larger of the two
   assert math.isfinite(out['e_low_median_ess']) and math.isfinite(out['e_low_err_A2'])
 

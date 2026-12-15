@@ -489,15 +489,20 @@ def pilot_replication(
   `ess` is the Kish ESS of A2's odds weights over the retained comparison men (A2 fitted against
   the retained treated men), `n_treated`, `n_control` and `n_comparison` are the retained counts,
   `tau_r` is the *simulated truth*, and `err_A2`, `err_A6` are each arm's estimate minus `tau_r`.
-  Any `simpipe_stat.FAILURES` error marks the replication `failed`, with its reason in `error`
-  and NaN or None in the fields it did not reach. Any other error propagates.
+
+  A replication fails to trim (spec, "The low-overlap knob") when the region is empty or holds no
+  man of some group (`trim.OverlapError`, `simpipe_stat.EmptyGroupError`, both in
+  `simpipe_stat.FAILURES`): `failed` is True, `error` gives the reason, and the other fields are
+  NaN or None. An arm whose fit raises one of `simrun.ARM_FAILURES` or `LinAlgError` does not
+  fail the replication: `fail_<arm>` is True and its error is NaN (and `ess` when the arm is A2),
+  as phase 2 gives a failed arm its own row. Any other error propagates.
   """
   covariates = covariates.select(simrun.COVARIATES)
   data = draw_replication(covariates, _PILOT_NAME[base], k, seed)
   nan = math.nan
   out: dict = {'base': base, 'k': k, 'failed': False, 'error': None, 'ess': nan}
   out |= {'n_treated': None, 'n_control': None, 'n_comparison': None, 'tau_r': nan}
-  out |= {f'err_{arm}': nan for arm in ARMS6}
+  out |= {f'err_{arm}': nan for arm in ARMS6} | {f'fail_{arm}': False for arm in ARMS6}
   try:
     fit = fitter(
       bart_frame(covariates, data.s),
@@ -510,18 +515,25 @@ def pilot_replication(
     region = retained_region(fit, C_CPS, Q_STABILITY)
     treated = arm_split(data.s, seed)
     frame, y, tau_r = sim_retained_frame(covariates, data, treated, region)
-    arms = _Arms(frame, y)
-    t, c, kept = _unpack(arms.groups)
-    out |= {'n_treated': int(t.size), 'n_control': int(c.size), 'n_comparison': int(kept.size)}
-    out['tau_r'] = tau_r
-    for arm in ARMS6:
-      arm_fit = arms.fit(arm, t, kept)
-      if arm == 'A2':
-        out['ess'] = kish_ess(arm_fit.weights)
-      out[f'err_{arm}'] = att(arms.outcome(arm, t), arm_fit)[0] - tau_r
   except FAILURES as error:
-    out |= {'failed': True, 'error': f'{type(error).__name__}: {error}'}
+    return out | {'failed': True, 'error': f'{type(error).__name__}: {error}'}
+  arms = _Arms(frame, y)
+  t, c, kept = _unpack(arms.groups)
+  out |= {'n_treated': int(t.size), 'n_control': int(c.size), 'n_comparison': int(kept.size)}
+  out['tau_r'] = tau_r
+  for arm in ARMS6:
+    try:
+      arm_fit = arms.fit(arm, t, kept)
+    except _ARM_FIT_FAILURES:
+      out[f'fail_{arm}'] = True
+      continue
+    if arm == 'A2':
+      out['ess'] = kish_ess(arm_fit.weights)
+    out[f'err_{arm}'] = att(arms.outcome(arm, t), arm_fit)[0] - tau_r
   return out
+
+
+_ARM_FIT_FAILURES = (*simrun.ARM_FAILURES, np.linalg.LinAlgError)
 
 
 def _pilot_job(covariates, base, k, root, settings, fitter, index):
@@ -535,21 +547,27 @@ def _median(values: np.ndarray) -> float:
   return float(np.median(values)) if values.size else math.nan
 
 
+def _finite(rows: list[dict], key: str) -> np.ndarray:
+  values = np.array([row[key] for row in rows], dtype=np.float64)
+  return values[np.isfinite(values)]
+
+
 def _summary(name: str, rows: list[dict]) -> dict:
-  """Medians and percentiles over the replications that did not fail; the fail share over all."""
+  """Medians, percentiles and errors over the replications that trimmed (each over its finite
+  values: a failed arm has none); the fail shares over all replications."""
   ok = [row for row in rows if not row['failed']]
-  ess = np.array([row['ess'] for row in ok], dtype=np.float64)
+  ess = _finite(ok, 'ess')
   out = {
     f'{name}_median_ess': _median(ess),
     f'{name}_ess_p10': float(np.percentile(ess, 10)) if ess.size else math.nan,
     f'{name}_ess_p90': float(np.percentile(ess, 90)) if ess.size else math.nan,
   }
   for group in REAL_R_COUNTS:
-    counts = np.array([row[f'n_{group}'] for row in ok], dtype=np.float64)
-    out[f'{name}_n_{group}'] = _median(counts)
+    out[f'{name}_n_{group}'] = _median(_finite(ok, f'n_{group}'))
   out[f'{name}_fail_share'] = sum(row['failed'] for row in rows) / len(rows)
   for arm in ARMS6:
-    err = np.array([row[f'err_{arm}'] for row in ok], dtype=np.float64)
+    out[f'{name}_fail_{arm}_share'] = sum(row[f'fail_{arm}'] for row in rows) / len(rows)
+    err = _finite(ok, f'err_{arm}')
     out[f'{name}_err_{arm}'] = float(err.mean()) if err.size else math.nan
     se = err.std(ddof=1) / math.sqrt(err.size) if err.size >= 2 else math.nan
     out[f'{name}_se_err_{arm}'] = float(se)
@@ -570,10 +588,12 @@ def pilot_k(
 
   Replication i uses child `PILOT_FIRST_CHILD + i` of `root`. Returns one flat row: `k`, `reps`,
   then per scenario (`a_low_...`, `e_low_...`) the median and 10th and 90th percentile ESS, the
-  median retained counts, the fail share, and the mean error of A2 and A6 (estimate - tau_R)
-  with its Monte Carlo SE. The ESS, counts and errors are over the replications that did not
-  fail. `median_ess` is `a_low`'s (the search target). `fail_share` is the larger of the two
-  scenarios' fail shares (Claude's call: a k is rejected when either scenario fails too often).
+  median retained counts, the share that failed to trim, each arm's fit-failure share, and the
+  mean error of A2 and A6 (estimate - tau_R) with its Monte Carlo SE. The ESS, counts and errors
+  are over the replications that trimmed and, for ESS and errors, whose arm fit. `median_ess` is
+  `a_low`'s (the search target). `fail_share` is the larger of the two scenarios' shares that
+  failed to trim (Claude's call: a k is rejected when either scenario fails too often). Arm
+  failures do not reject a k; their shares are reported beside it.
   """
   covariates = covariates.select(simrun.COVARIATES)
   out: dict = {'k': k, 'reps': reps}

@@ -234,8 +234,10 @@ def main(argv: list[str], covariates=None, fitter=None) -> int:
     low, high = simpipe_run.ESS_BAND
     header['Target'] = (
       f"a_low's median Kish ESS of A2's odds weights {simpipe_run.ESS_TARGET} "
-      f'(band {low:.0f} to {high:.0f}); a k is rejected when its fail share is above '
-      f'{simpipe_run.PILOT_FAIL_MAX} (the larger of the two scenarios)'
+      f'(band {low:.0f} to {high:.0f}); a k is rejected when its share of replications that '
+      f'fail to trim (empty region or empty group) is above {simpipe_run.PILOT_FAIL_MAX}, in '
+      'either scenario. Arm fit failures (`fail_A2_share`, `fail_A6_share`) are reported, not '
+      'used to reject'
     )
     real = simpipe_run.REAL_R_COUNTS
     header['Real R counts'] = (
