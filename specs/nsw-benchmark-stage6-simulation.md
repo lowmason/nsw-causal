@@ -118,7 +118,7 @@ The table reports each label's rate with its Monte Carlo SE. Beside the rates it
 
 ### Sensitivity interval coverage (Lowell)
 
-CI_Λ is A2's sensitivity interval from the bootstrap replicates (`sensitivity.msm_bounds` in each replicate, `sensitivity.ci_lambda` across them), at each Λ of the frozen grid (1, 1.25, 1.5, 2, 3).
+CI_Λ is A2's sensitivity interval from the bootstrap replicates (`sensitivity.msm_bounds` in each replicate, `sensitivity.ci_lambda` across them), at each Λ of the frozen grid (1, 1.25, 1.5, 2, 3). Odds below the smallest positive float are set to it, so that an odds value that underflows to 0 does not stop the bounds.
 - **`a_low`, a test:** the coverage of τ_R at Λ = 1 and at each grid Λ, with Monte Carlo SE. With no hidden confounder the sensitivity model holds at Λ = 1, so this is the test of the coverage argument under stratified resampling at low overlap. **Pass rule (Lowell):** the test passes when the coverage at Λ = 1 is at least 0.95 minus twice its own Monte Carlo SE (about 0.936 at 1,000 replications), computed over the replications that did not fail. The rule is written in the stage's `DEVIATIONS.md` row before phase 2 runs.
 - **`e_low`, descriptive:** the coverage of τ_R at each grid Λ, labeled descriptive. U is Normal, so the true odds ratio is unbounded, and no finite Λ satisfies the model exactly.
 
