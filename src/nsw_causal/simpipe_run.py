@@ -209,21 +209,94 @@ def _run_chunks(
   paths: Callable[[int], tuple[Path, ...]],
   job: Callable,
   write: Callable[[list, tuple[Path, ...]], None],
+  *,
+  on_chunk: Callable[[list[int], list, float, int, int], None] | None = None,
+  stop_file: Path | None = None,
 ) -> None:
   """Run `job` on each chunk whose files are not all present, and write it.
 
-  `max_chunks` counts only the chunks run here, never the chunks skipped.
+  `max_chunks` counts only the chunks run here, never the chunks skipped. `on_chunk(block,
+  results, seconds, chunks_done, chunks_total)` runs after each chunk is written: `seconds` is
+  the chunk's job map plus write, `chunks_done` counts the chunks run here, and `chunks_total`
+  counts the chunks not skipped at the start. When `stop_file` exists before a chunk starts, the
+  run returns, so a resume skips the finished chunks.
   """
+  blocks = _chunks(reps, chunk)
+  total = sum(not all(path.exists() for path in paths(block[0])) for block in blocks)
   done = 0
   with _workers(workers) as pool:
-    for block in _chunks(reps, chunk):
+    for block in blocks:
       if max_chunks is not None and done >= max_chunks:
         return
       targets = paths(block[0])
       if all(path.exists() for path in targets):
         continue
-      write(_map(job, block, pool), targets)
+      if stop_file is not None and stop_file.exists():
+        return
+      started = time.perf_counter()
+      results = _map(job, block, pool)
+      write(results, targets)
       done += 1
+      if on_chunk is not None:
+        on_chunk(block, results, time.perf_counter() - started, done, total)
+
+
+def progress_line(
+  kind: str,
+  name: str,
+  block: Sequence[int],
+  results: list,
+  seconds: float,
+  chunks_done: int,
+  chunks_total: int,
+  elapsed: float,
+) -> str:
+  """One log line of `key=value` fields for a finished chunk (no clock read, no newline).
+
+  `kind` is `phase1` (`results` are `(meta, long)` pairs) or `phase2` (lists of row dicts).
+  The ETA is the chunks left times the mean seconds per chunk so far (`elapsed / chunks_done`).
+  """
+  mean = elapsed / chunks_done
+  fields = [
+    kind,
+    name,
+    f'reps={block[0]}-{block[-1]}',
+    f'chunk={chunks_done}/{chunks_total}',
+    f'sec={seconds:.1f}',
+    f'elapsed_h={elapsed / 3600:.2f}',
+    f'eta_h={(chunks_total - chunks_done) * mean / 3600:.2f}',
+  ]
+  if kind == 'phase1':
+    metas = [meta for meta, _ in results]
+    fields.append(f'doubled={sum(bool(meta["doubled"]) for meta in metas)}')
+    fields.append(f'empty_region={sum(meta["changed_nsw"] is None for meta in metas)}')
+  else:
+    rows = [row for rep_rows in results for row in rep_rows]
+    failed = sum(row['error'] is not None for row in rows)
+    boot = [row['n_boot_failed'] for row in rows if row.get('n_boot_failed') is not None]
+    fields.append(f'failed={failed}')
+    fields.append(f'fail_share={failed / len(rows) if rows else 0.0:.3f}')
+    fields.append(f'boot_failed_max={max(boot, default=0)}')
+    fields.append(f'boot_failed_over9={sum(n > 9 for n in boot)}')
+  return ' '.join(fields)
+
+
+def _logger(kind: str, name: str, log: Path | None) -> Callable | None:
+  """An `on_chunk` that appends `progress_line` to `log` and prints it; None without a log."""
+  if log is None:
+    return None
+  started = time.perf_counter()
+
+  def on_chunk(block, results, seconds, chunks_done, chunks_total) -> None:
+    elapsed = time.perf_counter() - started
+    line = progress_line(kind, name, block, results, seconds, chunks_done, chunks_total, elapsed)
+    with open(log, 'a') as handle:
+      handle.write(line + '\n')
+      handle.flush()
+      os.fsync(handle.fileno())
+    print(line, flush=True)
+
+  return on_chunk
 
 
 def merge_parts(part_dir: Path, pattern: str = 'part-*.parquet') -> pl.DataFrame:
@@ -330,18 +403,31 @@ def run_phase1(
   workers: int = 1,
   fitter: Callable[..., MembershipFit] = fit_membership_bart,
   max_chunks: int | None = None,
+  log: Path | None = None,
+  stop_file: Path | None = None,
 ) -> None:
   """Write `out_dir/<name>/part-<first:04d>.parquet` and `meta-<first:04d>.parquet` per chunk.
 
   A chunk is skipped only when both its files exist. `max_chunks` stops after that many chunks
-  are run in this call (skipped chunks do not count).
+  are run in this call (skipped chunks do not count). `log` gets a `progress_line` per chunk
+  and `stop_file` ends the run before the next chunk, as in `_run_chunks`.
   """
   covariates = covariates.select(simrun.COVARIATES)
   target = Path(out_dir) / name
   target.mkdir(parents=True, exist_ok=True)
 
   job = partial(_phase1_job, covariates, name, k_low, root, settings, fitter)
-  _run_chunks(reps, chunk, workers, max_chunks, partial(_phase1_paths, target), job, _write_phase1)
+  _run_chunks(
+    reps,
+    chunk,
+    workers,
+    max_chunks,
+    partial(_phase1_paths, target),
+    job,
+    _write_phase1,
+    on_chunk=_logger('phase1', name, log),
+    stop_file=stop_file,
+  )
 
 
 def _write_phase1(results: list, files: tuple[Path, ...]) -> None:
@@ -446,11 +532,13 @@ def run_phase2(
   chunk: int = 25,
   workers: int = 1,
   max_chunks: int | None = None,
+  log: Path | None = None,
+  stop_file: Path | None = None,
 ) -> None:
   """Write `out_dir/<name>/parts/part-<first:04d>.parquet` per chunk: one row per rep x q x arm.
 
   Columns and dtypes are `PHASE2_SCHEMA`. Chunks already written are skipped; `max_chunks` stops
-  after that many chunks are run in this call.
+  after that many chunks are run in this call. `log` and `stop_file` act as in `run_phase1`.
   """
   covariates = covariates.select(simrun.COVARIATES)
   target = Path(out_dir) / name / 'parts'
@@ -466,7 +554,17 @@ def run_phase2(
   job = partial(
     phase2_replication, covariates, name, k_low, tuple(qs), root, n_boot, Path(phase1_dir)
   )
-  _run_chunks(reps, chunk, workers, max_chunks, paths, job, write)
+  _run_chunks(
+    reps,
+    chunk,
+    workers,
+    max_chunks,
+    paths,
+    job,
+    write,
+    on_chunk=_logger('phase2', name, log),
+    stop_file=stop_file,
+  )
 
 
 # --- The k pilot ----------------------------------------------------------------------------

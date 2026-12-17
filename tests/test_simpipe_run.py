@@ -1062,3 +1062,200 @@ def test_search_k_band_edges_are_in_band(edge):
     table[2.0] = edge
   k, rows = search_k(lambda k: {'k': k, 'median_ess': table.get(k, 100.0), 'fail_share': 0.0})
   assert k == (2.0 if edge == 140.0 else 1.5) and rows.height == len(K_GRID)
+
+
+# --- Progress log and STOP file ---------------------------------------------------------------
+
+
+def _meta(doubled=False, changed_nsw=3):
+  return {'doubled': doubled, 'changed_nsw': changed_nsw}
+
+
+def _fields(line: str) -> dict[str, str]:
+  return dict(item.split('=', 1) for item in line.split() if '=' in item)
+
+
+def test_progress_line_phase1_counts_and_eta():
+  results = [
+    (_meta(True, 9), None),
+    (_meta(False, None), None),
+    (_meta(True, None), None),
+    (_meta(False, 2), None),
+  ]
+  line = simpipe_run.progress_line('phase1', 'a_low', [20, 21, 22, 23], results, 61.234, 2, 5, 360)
+  assert '\n' not in line
+  fields = _fields(line)
+  assert line.split()[:2] == ['phase1', 'a_low']
+  assert fields['reps'] == '20-23'
+  assert fields['chunk'] == '2/5' and fields['sec'] == '61.2'
+  assert fields['elapsed_h'] == '0.10' and fields['eta_h'] == '0.15'
+  assert fields['doubled'] == '2' and fields['empty_region'] == '2'
+
+
+def test_progress_line_eta_is_zero_on_the_last_chunk():
+  line = simpipe_run.progress_line('phase1', 'a', [0], [(_meta(), None)], 5.0, 3, 3, 3600)
+  assert _fields(line)['eta_h'] == '0.00' and _fields(line)['elapsed_h'] == '1.00'
+
+
+def _row(error=None, n_boot_failed=0):
+  return {'error': error, 'n_boot_failed': n_boot_failed}
+
+
+def test_progress_line_phase2_failures_and_bootstrap_counts():
+  results = [
+    [_row(), _row(n_boot_failed=9), _row(n_boot_failed=10)],
+    [_row('boom', None), _row(n_boot_failed=40), _row(n_boot_failed=1), _row(n_boot_failed=2)],
+  ]
+  line = simpipe_run.progress_line('phase2', 'e_low', [4, 5], results, 3.0, 1, 2, 3.0)
+  fields = _fields(line)
+  assert line.split()[:2] == ['phase2', 'e_low']
+  assert fields['failed'] == '1' and fields['fail_share'] == f'{1 / 7:.3f}'
+  assert fields['boot_failed_max'] == '40' and fields['boot_failed_over9'] == '2'
+  assert 'doubled' not in fields and 'empty_region' not in fields
+
+
+def test_progress_line_phase2_all_failures_has_no_max():
+  line = simpipe_run.progress_line('phase2', 'a', [0], [[_row('x', None)]], 1.0, 1, 1, 1.0)
+  fields = _fields(line)
+  assert fields['failed'] == '1' and fields['boot_failed_max'] == '0'
+  assert fields['boot_failed_over9'] == '0'
+
+
+def _tmp_chunks(tmp_path, reps=range(6), chunk=2, **kw):
+  """Run `_run_chunks` with a job that returns its rep and a write that makes the files."""
+  ran: list[int] = []
+
+  def paths(first):
+    return (tmp_path / f'part-{first:04d}.txt',)
+
+  def job(rep):
+    ran.append(rep)
+    return rep
+
+  def write(results, files):
+    files[0].write_text(','.join(map(str, results)))
+
+  simpipe_run._run_chunks(reps, chunk, 1, None, paths, job, write, **kw)
+  return ran
+
+
+def test_run_chunks_stop_file_present_runs_nothing(tmp_path):
+  stop = tmp_path / 'STOP'
+  stop.touch()
+  assert _tmp_chunks(tmp_path, stop_file=stop) == []
+  assert sorted(p.name for p in tmp_path.iterdir()) == ['STOP']
+
+
+def test_run_chunks_stop_file_created_after_a_chunk_stops_before_the_next(tmp_path):
+  stop = tmp_path / 'STOP'
+  ran = _tmp_chunks(tmp_path, stop_file=stop, on_chunk=lambda *a: stop.touch())
+  assert ran == [0, 1]
+  assert sorted(p.name for p in tmp_path.iterdir()) == ['STOP', 'part-0000.txt']
+  stop.unlink()
+  assert _tmp_chunks(tmp_path, stop_file=stop) == [2, 3, 4, 5]
+  assert (tmp_path / 'part-0004.txt').read_text() == '4,5'
+
+
+def test_run_chunks_on_chunk_counts_exclude_skipped_chunks(tmp_path):
+  (tmp_path / 'part-0000.txt').write_text('0,1')
+  calls = []
+  _tmp_chunks(tmp_path, on_chunk=lambda *a: calls.append(a))
+  assert [(a[0], a[1], a[3], a[4]) for a in calls] == [
+    ([2, 3], [2, 3], 1, 2),
+    ([4, 5], [4, 5], 2, 2),
+  ]
+  assert all(isinstance(a[2], float) and a[2] >= 0 for a in calls)
+  assert all((tmp_path / f'part-{a[0][0]:04d}.txt').exists() for a in calls)
+
+
+def test_run_chunks_on_chunk_runs_after_the_write(tmp_path):
+  seen = []
+  _tmp_chunks(
+    tmp_path,
+    on_chunk=lambda block, *a: seen.append((tmp_path / f'part-{block[0]:04d}.txt').exists()),
+  )
+  assert seen == [True, True, True]
+
+
+def test_run_phase1_log_has_a_line_per_chunk_and_appends_on_resume(tmp_path, frame3000, capsys):
+  log = tmp_path / 'progress.log'
+  out = tmp_path / 'p1'
+  run_phase1(frame3000, 'a_low', 1.5, range(4), ROOT, S, out, chunk=2, fitter=fake,
+             max_chunks=1, log=log)  # fmt: skip
+  first = log.read_text().splitlines()
+  assert len(first) == 1 and capsys.readouterr().out.splitlines() == first
+  run_phase1(frame3000, 'a_low', 1.5, range(4), ROOT, S, out, chunk=2, fitter=fake, log=log)
+  lines = log.read_text().splitlines()
+  assert len(lines) == 2 and lines[0] == first[0]
+  assert capsys.readouterr().out.splitlines() == lines[1:]
+  fields = _fields(lines[1])
+  assert fields['chunk'] == '1/1' and lines[1].startswith('phase1 a_low ')
+  assert {'sec', 'elapsed_h', 'eta_h', 'doubled', 'empty_region'} <= fields.keys()
+
+
+def test_run_phase1_log_is_flushed_to_disk_per_chunk(tmp_path, frame3000, monkeypatch):
+  synced = []
+  real = os.fsync
+  monkeypatch.setattr(os, 'fsync', lambda fd: (synced.append(fd), real(fd))[1])
+  log = tmp_path / 'progress.log'
+  run_phase1(frame3000, 'a_low', 1.5, range(4), ROOT, S, tmp_path / 'p1', chunk=2, fitter=fake,
+             log=log)  # fmt: skip
+  assert len(synced) == 2
+
+
+def test_run_phase1_without_log_prints_nothing(tmp_path, frame3000, capsys):
+  run_phase1(frame3000, 'a_low', 1.5, range(2), ROOT, S, tmp_path / 'p1', chunk=2, fitter=fake)
+  assert capsys.readouterr().out == ''
+
+
+def test_run_phase2_log_has_a_line_per_chunk(tmp_path, frame3000, phase1_dir):
+  log = tmp_path / 'progress.log'
+  _phase2(frame3000, phase1_dir, tmp_path / 'p2', log=log)
+  lines = log.read_text().splitlines()
+  assert len(lines) == 2 and all(line.startswith('phase2 a_low ') for line in lines)
+  fields = _fields(lines[0])
+  assert fields['chunk'] == '1/2' and {'failed', 'fail_share', 'boot_failed_max'} <= fields.keys()
+  assert fields['failed'] == '0' and fields['boot_failed_over9'] == '0'
+
+
+def test_run_phase1_stop_file_ends_the_run_cleanly(tmp_path, frame3000):
+  stop = tmp_path / 'STOP'
+  stop.touch()
+  out = tmp_path / 'p1'
+  run_phase1(frame3000, 'a_low', 1.5, range(4), ROOT, S, out, chunk=2, fitter=fake,
+             stop_file=stop)  # fmt: skip
+  assert list((out / 'a_low').iterdir()) == []
+
+
+def test_script_phase1_writes_progress_log_and_stops_on_stop_file(tmp_path, frame3000, capsys):
+  script = _script()
+  p1 = tmp_path / 'phase1'
+  argv = ['nsw_sim_pipeline.py', 'phase1', '--scenarios', 'a_low', '--k', '1.5', '--settings',
+          '10/10/2', '--reps', '2', '--chunk', '1', '--out', str(p1)]  # fmt: skip
+  p1.mkdir()
+  (p1 / 'STOP').touch()
+  assert script.main(argv, covariates=frame3000, fitter=fake) == 0
+  assert list((p1 / 'a_low').glob('*.parquet')) == []
+  assert 'STOP' in capsys.readouterr().out and (p1 / 'STOP').exists()
+  (p1 / 'STOP').unlink()
+  assert script.main(argv, covariates=frame3000, fitter=fake) == 0
+  assert len((p1 / 'progress.log').read_text().splitlines()) == 2
+  assert (p1 / 'a_low' / 'part-0001.parquet').exists()
+
+
+def test_script_phase2_writes_progress_log(tmp_path, frame3000, phase1_dir):
+  script = _script()
+  argv = ['nsw_sim_pipeline.py', 'phase2', '--scenarios', 'a_low', '--k', '1.5', '--phase1',
+          str(phase1_dir), '--n-boot', '3', '--reps', '2', '--chunk', '1', '--seed', str(ROOT),
+          '--out', str(tmp_path)]  # fmt: skip
+  assert script.main(argv, covariates=frame3000) == 0
+  lines = (tmp_path / 'progress.log').read_text().splitlines()
+  assert len(lines) == 2 and lines[0].startswith('phase2 a_low ')
+
+
+def test_script_help_explains_the_stop_file():
+  for command in ('phase1', 'phase2'):
+    done = subprocess.run([sys.executable, str(SCRIPT), command, '--help'], capture_output=True,
+                          text=True)  # fmt: skip
+    text = ' '.join(done.stdout.split())
+    assert 'STOP' in text and 'progress.log' in text

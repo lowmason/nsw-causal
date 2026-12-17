@@ -46,6 +46,11 @@ XLA_SINGLE_THREAD = '--xla_cpu_multi_thread_eigen=false intra_op_parallelism_thr
 SAMPLES = ('treated', 'control', 'cps')  # the pooled design frame (plan F5)
 SCENARIOS = ('a', 'a_low', 'e_low')
 FRESH_OUT = 'Use a fresh --out when settings change: a resume would merge chunks of mixed settings.'
+PROGRESS = (
+  'One line per chunk goes to <out>/progress.log and the screen. Creating the file STOP in '
+  '<out> ends the run after the current chunk; rerun the same command to resume. '
+  'Remove STOP first.'
+)
 LABELS = (
   'Units are $1,000s. ESS, retained counts, errors, fail shares and timings are Monte Carlo '
   '*estimate*s; tau_R is *simulated truth*; k, the BART settings and the projections are '
@@ -116,7 +121,7 @@ def parse(argv: list[str]) -> argparse.Namespace:
     '--out',
     type=Path,
     required=True,
-    help=f'directory of the parts; <out>.md beside it. {FRESH_OUT}',
+    help=f'directory of the parts; <out>.md beside it. {FRESH_OUT} {PROGRESS}',
   )
   common(phase1)
 
@@ -133,7 +138,7 @@ def parse(argv: list[str]) -> argparse.Namespace:
     '--out',
     type=Path,
     required=True,
-    help=f'directory of parts, merged files and phase2.md. {FRESH_OUT}',
+    help=f'directory of parts, merged files and phase2.md. {FRESH_OUT} {PROGRESS}',
   )
   common(phase2)
   return parser.parse_args(argv)
@@ -284,6 +289,7 @@ def main(argv: list[str], covariates=None, fitter=None) -> int:
       raise SystemExit('--settings is required until simpipe_run.MAIN_SETTINGS is set (Task 10)')
     header['BART'] = f'ndpost={settings.ndpost}, nskip={settings.nskip}, chains={settings.chains}'
     summaries = []
+    stop = args.out / 'STOP'
     for name in args.scenarios:
       simpipe_run.run_phase1(
         covariates,
@@ -295,8 +301,13 @@ def main(argv: list[str], covariates=None, fitter=None) -> int:
         args.out,
         chunk=args.chunk,
         workers=args.workers,
+        log=args.out / 'progress.log',
+        stop_file=stop,
         **fit,
       )
+      if stop.exists():
+        print(f'phase 1 stopped: {stop} exists; remove it and rerun the same command to resume')
+        return 0
       meta = simpipe_run.merge_parts(args.out / name, pattern='meta-*.parquet')
       summaries.append(
         meta.select(
@@ -325,6 +336,7 @@ def main(argv: list[str], covariates=None, fitter=None) -> int:
   header['Bootstrap'] = f'B = {n_boot} per replication-q'
   header['Phase 1'] = f'`{args.phase1}`'
   summaries = []
+  stop = args.out / 'STOP'
   for name in args.scenarios:
     qs = simpipe_run.SCENARIO_QS[name]
     simpipe_run.run_phase2(
@@ -339,7 +351,12 @@ def main(argv: list[str], covariates=None, fitter=None) -> int:
       args.out,
       chunk=args.chunk,
       workers=args.workers,
+      log=args.out / 'progress.log',
+      stop_file=stop,
     )
+    if stop.exists():
+      print(f'phase 2 stopped: {stop} exists; remove it and rerun the same command to resume')
+      return 0
     rows = simpipe_run.merge_parts(args.out / name / 'parts')
     rows.write_parquet(args.out / f'phase2_{name}.parquet')
     summaries.append(
