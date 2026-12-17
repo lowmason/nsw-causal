@@ -1079,7 +1079,7 @@ def test_progress_line_phase1_counts_and_eta():
   results = [
     (_meta(True, 9), None),
     (_meta(False, None), None),
-    (_meta(True, None), None),
+    (_meta(True, 4), None),
     (_meta(False, 2), None),
   ]
   line = simpipe_run.progress_line('phase1', 'a_low', [20, 21, 22, 23], results, 61.234, 2, 5, 360)
@@ -1089,7 +1089,7 @@ def test_progress_line_phase1_counts_and_eta():
   assert fields['reps'] == '20-23'
   assert fields['chunk'] == '2/5' and fields['sec'] == '61.2'
   assert fields['elapsed_h'] == '0.10' and fields['eta_h'] == '0.15'
-  assert fields['doubled'] == '2' and fields['empty_region'] == '2'
+  assert fields['doubled'] == '2' and fields['empty_region'] == '1'
 
 
 def test_progress_line_eta_is_zero_on_the_last_chunk():
@@ -1259,3 +1259,10 @@ def test_script_help_explains_the_stop_file():
                           text=True)  # fmt: skip
     text = ' '.join(done.stdout.split())
     assert 'STOP' in text and 'progress.log' in text
+
+
+def test_progress_line_phase2_skips_rows_without_the_n_boot_failed_key():
+  results = [[{'error': None}, _row(n_boot_failed=12), {'error': 'x'}]]
+  fields = _fields(simpipe_run.progress_line('phase2', 'a', [0], results, 1.0, 1, 1, 1.0))
+  assert fields['failed'] == '1' and fields['boot_failed_max'] == '12'
+  assert fields['boot_failed_over9'] == '1'
