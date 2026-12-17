@@ -41,6 +41,8 @@ WITHHELD = 'withheld (G10)'
 MARGINS = ('frozen', 'net', 'sign')
 TARGETS = ('est', 'bias')
 META_KEYS = ('scenario', 'k', 'rep', 'q')
+# exp underflows to 0.0 for log-odds below about -745, and `msm_bounds` needs odds above 0
+ODDS_FLOOR = float(np.finfo(np.float64).tiny)
 
 
 def level_name(level: float) -> int:
@@ -209,7 +211,9 @@ def make_stat(
   SE), `b_<arm>`, `se_b_<arm>` and `fail_<arm>`. An arm that raises one of `simrun.ARM_FAILURES`
   gives NaN and `fail_<arm>` = 1.0 in that replicate only. Each call also records A2's odds, the
   drawn comparison outcomes and the treated mean, as `sensitivity.collect_replicates` does, or
-  the replicate's index (in call order) when A2's refit failed.
+  the replicate's index (in call order) when A2's refit failed. The recorded odds are floored at
+  `ODDS_FLOOR`, the smallest positive normal float, so that an underflow to 0 does not stop
+  `sensitivity.msm_bounds`; inf and NaN odds pass through and still raise there.
   """
   arms = _Arms(frame, y)
   odds: list[np.ndarray] = []
@@ -230,7 +234,7 @@ def make_stat(
         if fit is None:
           failed.append(len(odds) + len(failed))
         else:
-          odds.append(np.exp(arms.basis[k] @ fit.info['beta']))
+          odds.append(np.maximum(np.exp(arms.basis[k] @ fit.info['beta']), ODDS_FLOOR))
           y_c.append(arms.y[k])
           ybar_t.append(float(arms.y[t].mean()))
     return out

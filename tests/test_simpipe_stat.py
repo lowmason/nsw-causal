@@ -4,6 +4,7 @@ The region is built by hand with `trim._build_region` (no BART). The draws come 
 `simulate_low.draw_scaled` on the synthetic `frame3000`, so no outcome file is read.
 """
 
+import dataclasses
 import math
 
 import numpy as np
@@ -734,3 +735,85 @@ def test_verdicts_use_each_methods_own_bias_interval(sim_inputs, monkeypatch):
         lv = round(level * 100)
         want = (row[f'{method}_bias_{lv}_lo'], row[f'{method}_bias_{lv}_hi'])
         assert b_ci[method][level] == want
+
+
+# --- the odds floor (Task 9a) -------------------------------------------------------------------
+
+
+def _a2_with_beta(monkeypatch, beta_of):
+  """Patch `arms.a2_odds` so A2's fit reports `info['beta'] = beta_of(width)`; weights stay real."""
+  real = arms.a2_odds
+  width = len(CONFIG.phi_terms) + 1
+
+  def fake(phi_t, phi_c, y_c):
+    fit = real(phi_t, phi_c, y_c)
+    if phi_t.shape[1] != width:
+      return fit
+    return dataclasses.replace(fit, info={**fit.info, 'beta': beta_of(width)})
+
+  monkeypatch.setattr(arms, 'a2_odds', fake)
+
+
+def _intercept(value: float):
+  def beta_of(width: int) -> np.ndarray:
+    beta = np.zeros(width)
+    beta[0] = value
+    return beta
+
+  return beta_of
+
+
+def test_odds_that_underflow_are_floored(sim_frame, monkeypatch):
+  """exp(-800) is exactly 0.0; the recorded odds are floored so `msm_bounds` accepts them."""
+  frame, y = sim_frame
+  _a2_with_beta(monkeypatch, _intercept(-800.0))
+  stat, finish = make_stat(frame, y)
+  draws = stratified_bootstrap(bootstrap_groups(frame), stat, 4, seed=5)
+  reps = finish()
+  floor = np.finfo(np.float64).tiny
+  assert len(reps.odds) == 4 and reps.failed == ()
+  assert all(np.isfinite(o).all() and (o > 0).all() for o in reps.odds)
+  assert min(o.min() for o in reps.odds) == floor
+  for lam in (1.0, 2.0):
+    assert all(math.isfinite(v) for v in sensitivity.ci_lambda(reps, lam))
+  assert np.isfinite(draws.get_column('att_A2').to_numpy()).all()  # A2's own draws are untouched
+
+
+def test_normal_odds_are_not_changed_by_the_floor(sim_frame, monkeypatch):
+  """Odds above the floor, large ones included, equal exp(basis[k] @ beta) bit for bit."""
+  frame, y = sim_frame
+  beta = np.linspace(-0.3, 0.3, len(CONFIG.phi_terms) + 1)
+  beta[0] = 5.0
+  _a2_with_beta(monkeypatch, lambda width: beta)
+  basis = phi(frame, CONFIG.phi_terms)
+  stat, finish = make_stat(frame, y)
+  g = _full(frame)
+  stat(g)
+  (got,) = finish().odds
+  want = np.exp(basis[g['comparison']] @ beta)
+  assert np.array_equal(got, want) and got.max() > 1.0  # an upper clip at 1 would change these
+
+
+@pytest.mark.filterwarnings('ignore:overflow encountered in exp:RuntimeWarning')
+def test_infinite_odds_still_reach_msm_bounds(sim_frame, monkeypatch):
+  """exp(+800) is inf; the floor does not mask it, so `ci_lambda` still raises."""
+  frame, y = sim_frame
+  _a2_with_beta(monkeypatch, _intercept(800.0))
+  stat, finish = make_stat(frame, y)
+  stratified_bootstrap(bootstrap_groups(frame), stat, 4, seed=5)
+  reps = finish()
+  assert all(np.isinf(o).all() for o in reps.odds)
+  with pytest.raises(ValueError, match='positive and finite'):
+    sensitivity.ci_lambda(reps, 1.0)
+
+
+def test_nan_odds_still_reach_msm_bounds(sim_frame, monkeypatch):
+  """A NaN log-odds stays NaN through the floor (`np.maximum` propagates it) and still raises."""
+  frame, y = sim_frame
+  _a2_with_beta(monkeypatch, _intercept(math.nan))
+  stat, finish = make_stat(frame, y)
+  stratified_bootstrap(bootstrap_groups(frame), stat, 4, seed=5)
+  reps = finish()
+  assert all(np.isnan(o).all() for o in reps.odds)
+  with pytest.raises(ValueError, match='positive and finite'):
+    sensitivity.ci_lambda(reps, 1.0)
