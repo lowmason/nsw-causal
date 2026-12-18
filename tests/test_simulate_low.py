@@ -35,7 +35,7 @@ def test_constants():
   assert (SPLIT_SLOT, BART_SLOTS, BOOT_SLOT) == (1, (2, 3), 4)
   assert P_TREATED == 185 / 445
   assert SCENARIO_BASE == {'a': 'a', 'a_low': 'a', 'e_low': 'e'}
-  assert K_LOW is None
+  assert K_LOW == 1.5
 
 
 def test_scenario_k_is_one_for_a_and_k_low_otherwise():

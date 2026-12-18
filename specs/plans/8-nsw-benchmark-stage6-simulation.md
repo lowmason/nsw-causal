@@ -85,11 +85,12 @@
 
 ## Decisions
 
-- **D1** (Lowell, chat during planning, 2026-12-14): no PR until Lowell says so. Lowell asked for the PR that carries this plan on 2026-12-14. Stage 6 code still waits for his word. Applied in: Global Constraints, Task 12.
+- **D1** (Lowell, chat during planning, 2026-12-14; word given 2026-12-17): no PR until Lowell says so. Lowell asked for the PR that carries this plan on 2026-12-14. On 2026-12-17 he told the session to push and open the PR after the whole-plan review. His Stage 6 sign-off (R4) stays open and the PR text says so. Applied in: Global Constraints, Task 12.
 - **D2** (Lowell, plan review, 2026-12-14): a region with no retained treated man or no experimental control is a failed replication with its own reason (open item 5). This adds `EmptyGroupError` to the spec's failure tuple. Applied in: Global Constraints, Task 4, Task 8 (spec amendment).
 - **D3** (Lowell, plan review, 2026-12-14): G10 applies scaled to 1% of B (withheld above 9 of 999), with "withheld" as its own outcome (open item 6). Applied in: Task 4, Task 7.
 - **D4** (Lowell, plan review, 2026-12-14): a Monte Carlo bias counts as zero when its size is below twice its Monte Carlo SE (open item 7). Applied in: Task 7.
 - **D5** (Lowell, plan review, 2026-12-14): phase 1 files stay out of git, with a committed SHA-256 manifest checked before phase 2 (open item 4). Applied in: Task 5, Tasks 10-11.
+- **D6** (Lowell delegated the Task 9 Step 5 review on 2026-12-17: "if any questions arise, answer with your recommended answer"; answered by Claude, so Lowell should confirm): k = 1.5, BART at the freeze setting ndpost = nskip = 2000 and 4 chains, B = 999, and 1,000 replications for every scenario and q. The k pilot at the freeze setting (`pilot_k_freeze.md`) gave a median ESS of 165.8 at k = 1.5, in the band 140 to 175, with no failed trim. The timing at the freeze setting (`timing_freeze.md`) projects 11.7 h for `a` and `e_low` and 13.7 h for `a_low`, all under the 24-hour budget, so no cut applies. Applied in: Task 10.
 
 ---
 

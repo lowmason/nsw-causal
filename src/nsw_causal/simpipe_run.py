@@ -133,7 +133,7 @@ SCENARIO_QS: dict[str, tuple[float, ...]] = {
   'e_low': (0.5,),
 }
 N_BOOT = 999  # bootstrap replicates per replication-q (spec, "Intervals")
-MAIN_SETTINGS: BartSettings | None = None  # set in Task 10 after the timing pilot
+MAIN_SETTINGS: BartSettings | None = BartSettings(2000, 2000, 4)  # the freeze setting, plan D6
 
 # The k pilot (spec, "The low-overlap knob").
 ESS_TARGET = 156.2  # the real median Kish ESS of A2's odds weights on R (*estimate*)

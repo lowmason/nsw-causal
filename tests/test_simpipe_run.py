@@ -1266,3 +1266,8 @@ def test_progress_line_phase2_skips_rows_without_the_n_boot_failed_key():
   fields = _fields(simpipe_run.progress_line('phase2', 'a', [0], results, 1.0, 1, 1, 1.0))
   assert fields['failed'] == '1' and fields['boot_failed_max'] == '12'
   assert fields['boot_failed_over9'] == '1'
+
+
+def test_main_settings_are_the_freeze_setting():
+  assert simpipe_run.MAIN_SETTINGS == BartSettings(2000, 2000, 4)
+  assert simpipe_run.N_BOOT == 999

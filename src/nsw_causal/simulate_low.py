@@ -36,7 +36,7 @@ BOOT_SLOT = 4
 P_TREATED = 185 / 445  # the real ratio of treated men to NSW members
 
 SCENARIO_BASE: dict[str, str] = {'a': 'a', 'a_low': 'a', 'e_low': 'e'}
-K_LOW: float | None = None  # set in Task 10 after the pilot
+K_LOW: float | None = 1.5  # approved k, plan D6 (a_low median ESS 165.8 at the freeze BART setting)
 
 
 def scenario_k(name: str, k_low: float) -> float:
