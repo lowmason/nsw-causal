@@ -834,3 +834,31 @@ def time_pipeline(
 
 def _phase1_paths(folder: Path, first: int) -> tuple[Path, Path]:
   return folder / f'part-{first:04d}.parquet', folder / f'meta-{first:04d}.parquet'
+
+
+def verify_phase1(phase1_dir: Path, scenarios: Sequence[str], reps: int) -> list[Path]:
+  """Check each scenario's meta and long parts hold the reps 0 to `reps - 1`, once each.
+
+  Returns every part file. Raises `ValueError` naming the scenario, the repeats, the missing
+  reps and any unexpected reps. Reads no outcome and writes nothing.
+  """
+  expected = set(range(reps))
+  problems, files = [], []
+  for name in scenarios:
+    folder = Path(phase1_dir) / name
+    for kind, pattern in (('meta', 'meta-*.parquet'), ('long', 'part-*.parquet')):
+      try:
+        frame = merge_parts(folder, pattern=pattern)
+      except (FileNotFoundError, ValueError) as error:
+        problems.append(f'{name} {kind}: {error}')
+        continue
+      found = set(frame.get_column('rep').to_list())
+      missing, extra = sorted(expected - found), sorted(found - expected)
+      if missing:
+        problems.append(f'{name} {kind}: {len(missing)} missing reps {missing[:10]}')
+      if extra:
+        problems.append(f'{name} {kind}: unexpected reps {extra[:10]}')
+      files += sorted(folder.glob(pattern))
+  if problems:
+    raise ValueError('; '.join(problems))
+  return files

@@ -17,6 +17,11 @@ Phase 1 writes `<out>/<scenario>/part-*.parquet` and `meta-*.parquet`, and `<out
   uv run python scripts/nsw_sim_pipeline.py phase1 --scenarios a,a_low,e_low --workers 8 \
     --out reports/nsw/sim/stage6/phase1
 
+Phase 1 check, then the manifest that phase 2 verifies first (paths relative to `--phase1/..`):
+
+  uv run python scripts/nsw_sim_pipeline.py phase1-verify --phase1 reports/nsw/sim/stage6/phase1 \
+    --out reports/nsw/sim/stage6/phase1_manifest.txt
+
 Phase 2 writes `<out>/<scenario>/parts/`, the merged `<out>/phase2_<scenario>.parquet` and
 `<out>/phase2.md`:
 
@@ -141,6 +146,16 @@ def parse(argv: list[str]) -> argparse.Namespace:
     help=f'directory of parts, merged files and phase2.md. {FRESH_OUT} {PROGRESS}',
   )
   common(phase2)
+
+  verify = commands.add_parser(
+    'phase1-verify', help='check the phase 1 files are complete and write their SHA-256 manifest'
+  )
+  verify.add_argument('--scenarios', type=_names, default=list(SCENARIOS))
+  verify.add_argument('--reps', type=int, default=1000, help='replications per scenario')
+  verify.add_argument('--phase1', type=Path, required=True, help='the phase 1 directory')
+  verify.add_argument(
+    '--out', type=Path, required=True, help='manifest file; paths are relative to --phase1/..'
+  )
   return parser.parse_args(argv)
 
 
@@ -161,10 +176,27 @@ def _write_md(path: Path, title: str, header: dict[str, str], sections: list[str
   print(f'wrote {path}')
 
 
+def _phase1_verify(args: argparse.Namespace) -> int:
+  from nsw_causal import simpipe_run
+
+  try:
+    files = simpipe_run.verify_phase1(args.phase1, args.scenarios, args.reps)
+  except ValueError as error:
+    print(f'phase 1 is incomplete: {error}', file=sys.stderr)
+    return 1
+  root = args.phase1.parent
+  args.out.write_text(simpipe_run.manifest(files, root=root))
+  print(f'{len(args.scenarios) * args.reps} replications, 0 repeats, 0 missing')
+  print(f'wrote {args.out} ({len(files)} files); check: (cd {root} && shasum -a 256 -c ...)')
+  return 0
+
+
 def main(argv: list[str], covariates=None, fitter=None) -> int:
   """Run the subcommand `argv` asks for. `covariates` and `fitter` replace the loader's frame
   and BART (tests only)."""
   args = parse(argv[1:])
+  if args.command == 'phase1-verify':
+    return _phase1_verify(args)
   if args.workers > 1:
     _single_thread_workers()
   # Imported here, after the thread settings, because they load NumPy and JAX.

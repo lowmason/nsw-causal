@@ -7,6 +7,7 @@ seeded noise, so a seed gives the same fit every time and two seeds give differe
 """
 
 import ast
+import hashlib
 import importlib.util
 import math
 import os
@@ -1271,3 +1272,72 @@ def test_progress_line_phase2_skips_rows_without_the_n_boot_failed_key():
 def test_main_settings_are_the_freeze_setting():
   assert simpipe_run.MAIN_SETTINGS == BartSettings(2000, 2000, 4)
   assert simpipe_run.N_BOOT == 999
+
+
+# --- phase1-verify --------------------------------------------------------------------------
+
+
+def _verify_argv(p1: Path, out: Path, *extra: str) -> list[str]:
+  return ['nsw_sim_pipeline.py', 'phase1-verify', '--phase1', str(p1), '--out', str(out),
+          '--scenarios', 'a_low', '--reps', '4', *extra]  # fmt: skip
+
+
+def _tree(folder: Path) -> dict[str, bytes]:
+  return {str(p.relative_to(folder)): p.read_bytes() for p in sorted(folder.rglob('*.parquet'))}
+
+
+def test_phase1_verify_passes_and_writes_a_checkable_manifest(tmp_path, phase1_dir, capsys):
+  p1 = _copy(phase1_dir, tmp_path / 'stage6')
+  before = _tree(p1)
+  out = p1.parent / 'phase1_manifest.txt'
+  assert _script().main(_verify_argv(p1, out)) == 0
+  assert '4 replications, 0 repeats, 0 missing' in capsys.readouterr().out
+  lines = out.read_text().splitlines()
+  assert len(lines) == 4 and all('  phase1/a_low/' in line for line in lines)
+  for line in lines:
+    digest, name = line.split('  ')
+    assert hashlib.sha256((p1.parent / name).read_bytes()).hexdigest() == digest
+  assert _tree(p1) == before
+
+
+def test_phase1_verify_fails_on_a_missing_rep_and_names_it(tmp_path, phase1_dir, capsys):
+  p1 = _copy(phase1_dir, tmp_path / 'stage6')
+  (p1 / 'a_low' / 'meta-0002.parquet').unlink()
+  out = p1.parent / 'phase1_manifest.txt'
+  assert _script().main(_verify_argv(p1, out)) != 0
+  text = capsys.readouterr().err
+  assert 'a_low' in text and 'missing' in text and '[2, 3]' in text
+  assert not out.exists()
+
+
+def test_phase1_verify_fails_when_the_long_parts_miss_a_rep(tmp_path, phase1_dir, capsys):
+  p1 = _copy(phase1_dir, tmp_path / 'stage6')
+  (p1 / 'a_low' / 'part-0002.parquet').unlink()
+  assert _script().main(_verify_argv(p1, p1.parent / 'm.txt')) != 0
+  text = capsys.readouterr().err
+  assert 'a_low' in text and 'long' in text and '[2, 3]' in text
+
+
+def test_phase1_verify_fails_on_a_repeated_rep(tmp_path, phase1_dir, capsys):
+  p1 = _copy(phase1_dir, tmp_path / 'stage6')
+  shutil.copy(p1 / 'a_low' / 'meta-0000.parquet', p1 / 'a_low' / 'meta-0001.parquet')
+  assert _script().main(_verify_argv(p1, p1.parent / 'm.txt')) != 0
+  text = capsys.readouterr().err
+  assert 'a_low' in text and 'repeat' in text
+
+
+def test_phase1_verify_fails_on_an_extra_rep(tmp_path, phase1_dir, capsys):
+  p1 = _copy(phase1_dir, tmp_path / 'stage6')
+  assert _script().main(_verify_argv(p1, p1.parent / 'm.txt', '--reps', '3')) != 0
+  assert 'unexpected' in capsys.readouterr().err
+
+
+def test_phase1_verify_counts_replications_over_all_scenarios(tmp_path, phase1_dir, capsys):
+  p1 = _copy(phase1_dir, tmp_path / 'stage6')
+  shutil.copytree(p1 / 'a_low', p1 / 'e_low')
+  out = p1.parent / 'm.txt'
+  argv = _verify_argv(p1, out)
+  argv[argv.index('a_low')] = 'a_low,e_low'
+  assert _script().main(argv) == 0
+  assert '8 replications, 0 repeats, 0 missing' in capsys.readouterr().out
+  assert len(out.read_text().splitlines()) == 8
