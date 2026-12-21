@@ -93,7 +93,7 @@ Questions answered by Lowell on 2026-12-07 (defaults approved): Q1, the R21 cut 
       > Stage 5: COMPLETE (2026-12-13) — implemented by plan 7 (specs/plans/completed/7-nsw-benchmark.md). Its Handoff section names what Stages 6 and 7 consume.
       > Signed off by Lowell on 2026-12-13 (R4).
 
-- [ ] Stage 6: Simulation of the whole pipeline
+- [x] Stage 6: Simulation of the whole pipeline
       Objective: Measure the verdict rates and interval coverage of the whole pipeline under simulation.
       Spec: R24, Verification bullet "Discharges the (open) of requirement 24"
       Gap closed: R24
@@ -101,6 +101,9 @@ Questions answered by Lowell on 2026-12-07 (defaults approved): Q1, the R21 cut 
       Produces: the simulation tables of R24
       Exit: the table reports verdict rates, the three interval coverages, the sensitivity-interval coverage with its Monte Carlo error, and the q grid
       ROUTING: brainstorming
+      > Stage 6: COMPLETE (2026-12-21) — implemented by plan 8 (specs/plans/completed/8-nsw-benchmark-stage6-simulation.md). Its Handoff section names what Stage 7 consumes.
+      > Next: resume the roadmap.
+      > Lowell's sign-off (R4) and his confirmation of plan 8 D6 are pending.
 
 - [ ] Stage 7: Wording corrections
       Objective: Correct the listed sentences in the report and the description.

@@ -1,5 +1,7 @@
 # Stage 6: Simulation of the Whole Pipeline Implementation Plan
 
+**Status: COMPLETE (2026-12-21)** — executed via subagent-driven-development; Lowell's Stage 6 sign-off (R4) and his confirmation of D6 are open; deferred items in specs/deferred_items.md
+
 > **For agentic workers:** REQUIRED SUB-SKILL: implement this plan task-by-task via subagent-driven-development (the default) — or executing-plans when your human partner chose inline execution at the handoff. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 > Roadmap: specs/nsw-benchmark-roadmap.md, Stage 6 — on plan completion, tick the
@@ -57,7 +59,7 @@
 12. **Candidate BART settings for the timing pilot.** Default: 250, 500 and 1,000 kept draws and burn-in per chain, with 2 chains. The heaviest setting that fits the budget wins. Task 6.
 13. **Where the CI_Λ pass rule is read.** Default: `a_low` at q = 0.5. The other q values are shown as descriptive. Task 7.
 14. **The bootstrap seed across q.** Default: one bootstrap slot for every q of a replication. Task 4.
-15. **Pointers in `README.md` and `BRIEF.md`.** Default: deferred to Stage 7, as Stages 2 to 5 did. Task 12.
+15. **Pointers in `README.md` and `BRIEF.md`.** Default: deferred to Stage 7, as Stages 2 to 5 did. Task 12. → item: 8-nsw-benchmark-stage6-simulation — 2026-12-21
 16. **Module names.** Default: one module for the draws, one for the interval math, one each for phase 1, phase 2, the runner and the table, plus a run script and a table script, as the frozen simulation splits draws, runner and table. The names are in the task bodies. Tasks 1-7.
 
 ## Global Constraints
@@ -115,7 +117,7 @@
   - `draw_replication(covariates: pl.DataFrame, name: str, k_low: float, seed: np.random.SeedSequence) -> SimData`: selects `COVARIATES`, rng from `_sub_seed(seed, DATA_SLOT)`
   - `arm_split(s: np.ndarray, seed: np.random.SeedSequence) -> np.ndarray`: bool over all rows, `rng.random(n) < P_TREATED` on the split slot, AND-ed with `s`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_replication_seed_equals_spawn():
@@ -151,19 +153,19 @@ def test_arm_split_is_reproducible_and_independent_of_data_slot():
 
 Move the `frame3000` fixture unchanged from `tests/test_simulate.py:88` to `tests/conftest.py`, so Tasks 1 to 6 share it. `tests/test_simulate.py` must still pass.
 
-- [ ] **Step 2: Run them to see them fail**
+- [x] **Step 2: Run them to see them fail**
 
 Run: `uv run pytest tests/test_simulate_low.py -q`
 Expected: FAIL with `ModuleNotFoundError: No module named 'nsw_causal.simulate_low'`
 
-- [ ] **Step 3: Implement `src/nsw_causal/simulate_low.py`** with the Interfaces above. No coefficient is typed by hand: every value is read from `simulate`.
+- [x] **Step 3: Implement `src/nsw_causal/simulate_low.py`** with the Interfaces above. No coefficient is typed by hand: every value is read from `simulate`.
 
-- [ ] **Step 4: Run the tests**
+- [x] **Step 4: Run the tests**
 
 Run: `uv run pytest tests/test_simulate_low.py -q && uv run ruff check src tests && uv run ruff format --check .`
 Expected: all pass
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/nsw_causal/simulate_low.py tests/test_simulate_low.py
@@ -184,7 +186,7 @@ git commit -m "feat(sim6): scaled (a) and (e) draws and the simulated experiment
   - `bca_ci(point: float, draws: np.ndarray, accel: float, level: float) -> tuple[float, float]`: finite draws only; `p0 = (count(draws < point) + count(draws <= point)) / (2 B)` (SciPy's tie rule); `(nan, nan)` when `p0` is 0 or 1 or fewer than 2 draws; else `z0 = Phi^-1(p0)` and each end at quantile level `Phi(z0 + (z0 + z) / (1 - accel (z0 + z)))` for `z = Phi^-1(a/2)`, `Phi^-1(1 - a/2)`
   - `METHODS = ('pct', 'stud', 'bca')`, `LEVELS = (0.90, 0.95)`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_acceleration_equals_jackknife_for_a_mean():
@@ -219,19 +221,19 @@ def test_studentized_drops_bad_pairs():
   # only pairs 0 and 3 count; fewer than 2 pairs -> (nan, nan)
 ```
 
-- [ ] **Step 2: Run them to see them fail**
+- [x] **Step 2: Run them to see them fail**
 
 Run: `uv run pytest tests/test_intervals.py -q`
 Expected: FAIL with `ModuleNotFoundError`
 
-- [ ] **Step 3: Implement `src/nsw_causal/intervals.py`** with the Interfaces above.
+- [x] **Step 3: Implement `src/nsw_causal/intervals.py`** with the Interfaces above.
 
-- [ ] **Step 4: Run the tests**
+- [x] **Step 4: Run the tests**
 
 Run: `uv run pytest tests/test_intervals.py -q`
 Expected: all pass. If the SciPy test fails only on the quantile rule, read `scipy.stats._resampling._bca_interval` (installed version) and match its percentile call; record the reading in the commit message.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/nsw_causal/intervals.py tests/test_intervals.py
@@ -257,7 +259,7 @@ git commit -m "feat(sim6): studentized and BCa bootstrap intervals"
   - `@dataclass(frozen=True) TrimResult(first: TrimShares, second: TrimShares, settings: BartSettings, doubled: bool, changed_nsw: int | None)`
   - `fit_and_check(frame: pl.DataFrame, seeds: tuple[int, int], settings: BartSettings, c: float = C_CPS, fitter: Callable[..., MembershipFit] = fit_membership_bart) -> TrimResult`: fit both seeds on `CONFIG.bart_covariates`; at `Q_STABILITY`, if either region raises `OverlapError`, `changed_nsw=None` and no doubling; if `nsw_changed > MAX_CHANGED`, refit both seeds once at `settings.doubled()` and keep those (open item 3)
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def _fit(draws, rows, seed=7):  # hand-made MembershipFit, draws float32 on a 0.05 grid (ties)
@@ -299,19 +301,21 @@ def test_real_bart_rebuild_matches(frame3000): ...
   # region_from_shares equals retained_region at q = 0.5
 ```
 
-- [ ] **Step 2: Run them to see them fail**
+- [x] **Step 2: Run them to see them fail**
 
 Run: `uv run pytest tests/test_simpipe_trim.py -q`
 Expected: FAIL with `ModuleNotFoundError`
 
-- [ ] **Step 3: Implement `src/nsw_causal/simpipe_trim.py`** with the Interfaces above.
+- [x] **Step 3: Implement `src/nsw_causal/simpipe_trim.py`** with the Interfaces above.
 
-- [ ] **Step 4: Run the tests, the slow one included**
+> Deviation: After a doubling, `changed_nsw` holds the count that triggered it, as the frozen `fit_all` does; the Task 5 meta says so (ledger ruling).
+
+- [x] **Step 4: Run the tests, the slow one included**
 
 Run: `uv run pytest tests/test_simpipe_trim.py -q -m "slow or not slow"`
 Expected: all pass
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/nsw_causal/simpipe_trim.py tests/test_simpipe_trim.py
@@ -338,7 +342,7 @@ git commit -m "feat(sim6): phase 1 trimming core with rebuildable regions"
   - `ROW_COLUMNS: tuple[str, ...]`: `scenario, k, rep, q, arm, error, n_treated, n_control, n_comparison, ess_a2, tau_r, bench, estimate, se, bias, se_bias, n_boot, n_boot_failed`, `<method>_<target>_<level>_<lo|hi>` for method in `METHODS`, target in (`est`, `bias`), level in (90, 95), the `verdict_columns` keys, and `cil_lo_<lam>`, `cil_hi_<lam>` for lam in `GRID` (A2 rows only)
   - `replication_rows(meta: dict, covariates: pl.DataFrame, data: SimData, treated: np.ndarray, region: Region | None, n_boot: int, boot_seed: int) -> list[dict]`: one row per arm in `ARMS6`; `region=None` or a `FAILURES` error gives rows with `error` set and the rest null
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_stat_matches_arm_stat(sim_frame):  # fixture: a small sim_retained_frame and y
@@ -387,19 +391,21 @@ def test_overlap_failure_rows(frame3000): ...  # region=None -> two rows, error 
 def test_replication_rows_columns(sim_inputs): ...  # tuple(row) == ROW_COLUMNS for both arms; A6 cil_* null
 ```
 
-- [ ] **Step 2: Run them to see them fail**
+- [x] **Step 2: Run them to see them fail**
 
 Run: `uv run pytest tests/test_simpipe_stat.py -q`
 Expected: FAIL with `ModuleNotFoundError`
 
-- [ ] **Step 3: Implement `src/nsw_causal/simpipe_stat.py`** with the Interfaces above. In `replication_rows`, the point values are the stat on the full groups. The percentile ends come from `percentile_ci` over the finite draws. The studentized ends pair each draw with its own SE. BCa uses `acceleration(influence_terms(...))`. CI_Λ is `ci_lambda(finish(), lam)` at each `GRID` value. Interval ends are formed for the estimate (`est`) and for the bias (`bias`).
+- [x] **Step 3: Implement `src/nsw_causal/simpipe_stat.py`** with the Interfaces above. In `replication_rows`, the point values are the stat on the full groups. The percentile ends come from `percentile_ci` over the finite draws. The studentized ends pair each draw with its own SE. BCa uses `acceleration(influence_terms(...))`. CI_Λ is `ci_lambda(finish(), lam)` at each `GRID` value. Interval ends are formed for the estimate (`est`) and for the bias (`bias`).
 
-- [ ] **Step 4: Run the tests**
+> Deviation: A BCa interval whose acceleration is NaN (every influence term 0) counts as not formed, as the ledger ruled at Task 2.
+
+- [x] **Step 4: Run the tests**
 
 Run: `uv run pytest tests/test_simpipe_stat.py -q`
 Expected: all pass
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/nsw_causal/simpipe_stat.py tests/test_simpipe_stat.py
@@ -423,7 +429,7 @@ git commit -m "feat(sim6): phase 2 pipeline statistic, intervals, verdicts and C
   - `merge_parts(part_dir: Path) -> pl.DataFrame`: all parts, sorted by `rep` (then `q`, `arm` where present); raises `ValueError` on a repeated key
   - `manifest(paths: Sequence[Path]) -> str`: lines `<sha256>  <relative path>`, sorted
 
-- [ ] **Step 1: Write the failing tests** (fake fitter: a `MembershipFit` built from the logistic comparator with a few seeded noisy draws, so no BART runs)
+- [x] **Step 1: Write the failing tests** (fake fitter: a `MembershipFit` built from the logistic comparator with a few seeded noisy draws, so no BART runs)
 
 ```python
 def test_phase1_resume_matches_one_run(tmp_path, frame3000):
@@ -454,19 +460,21 @@ def test_runner_never_reads_outcomes(tmp_path, frame3000, monkeypatch):
   # run_phase1 and run_phase2 on 2 reps finish
 ```
 
-- [ ] **Step 2: Run them to see them fail**
+- [x] **Step 2: Run them to see them fail**
 
 Run: `uv run pytest tests/test_simpipe_run.py -q`
 Expected: FAIL with `ModuleNotFoundError`
 
-- [ ] **Step 3: Implement `src/nsw_causal/simpipe_run.py`** and the `.gitignore` lines.
+- [x] **Step 3: Implement `src/nsw_causal/simpipe_run.py`** and the `.gitignore` lines.
 
-- [ ] **Step 4: Run the tests, the slow one included, and time the default suite**
+> Deviation: Meta and rows carry `scenario_k(name, k_low)` (1.0 for `a`), not the brief's literal `k == k_low`, which fails scenario `a` (ledger ruling).
+
+- [x] **Step 4: Run the tests, the slow one included, and time the default suite**
 
 Run: `uv run pytest tests/test_simpipe_run.py -q -m "slow or not slow" && time uv run pytest -n 8 -q`
 Expected: all pass; the default suite stays near its earlier time (about 1 minute on 8 workers)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/nsw_causal/simpipe_run.py tests/test_simpipe_run.py .gitignore
@@ -490,7 +498,7 @@ git commit -m "feat(sim6): resumable phase 1 and phase 2 runner"
   - `time_pipeline(covariates, k_low: float, candidates: Sequence[BartSettings], n_boot: int, workers: int, root=ROOT_SEED) -> pl.DataFrame`: in one warm pool, per candidate, seconds per phase 1 replication and per phase 2 replication-q; projected hours per scenario (`a`: 1 q, `a_low`: 3, `e_low`: 1) against 24 hours
   - script subcommands: `timing`, `pilot-k`, `phase1`, `phase2`, each with `--workers`, `--out`, `--k` where needed, writing Markdown with `simrun.provenance` headers to `reports/nsw/sim/stage6/`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_search_k_finds_band_by_bisection():
@@ -505,19 +513,21 @@ def test_pilot_uses_children_from_1000(): ...       # seeds of pilot rep i equal
 def test_script_sets_threads_before_imports(): ...  # parse the script: env assignments precede numpy/jax imports
 ```
 
-- [ ] **Step 2: Run them to see them fail**
+- [x] **Step 2: Run them to see them fail**
 
 Run: `uv run pytest tests/test_simpipe_run.py -q`
 Expected: FAIL with `ImportError` on `search_k`
 
-- [ ] **Step 3: Implement the pilots and `scripts/nsw_sim_pipeline.py`.** Copy the thread setup of `scripts/nsw_sim.py` (`THREAD_VARIABLES`, `XLA_SINGLE_THREAD`, `_single_thread_workers`). The script loads covariates with `nsw.load_covariates(('treated', 'control', 'cps'))` only.
+- [x] **Step 3: Implement the pilots and `scripts/nsw_sim_pipeline.py`.** Copy the thread setup of `scripts/nsw_sim.py` (`THREAD_VARIABLES`, `XLA_SINGLE_THREAD`, `_single_thread_workers`). The script loads covariates with `nsw.load_covariates(('treated', 'control', 'cps'))` only.
 
-- [ ] **Step 4: Run the tests and a smoke run of each subcommand at toy sizes**
+> Deviation: The k rejection counts trim failures only (spec line 68). `time_pipeline` times `a_low` and projects the result to all scenarios, an *assumption* that the pilot files label. `MAIN_SETTINGS` stays `None` until Task 10 (ledger ruling).
+
+- [x] **Step 4: Run the tests and a smoke run of each subcommand at toy sizes**
 
 Run: `uv run pytest tests/test_simpipe_run.py -q && uv run python scripts/nsw_sim_pipeline.py timing --k 1.0 --candidates 20/20/2 --n-boot 5 --workers 2 --out /tmp/sim6_timing`
 Expected: tests pass; the timing file lists one candidate with projected hours, and `git status` shows no change under `reports/`
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/nsw_causal/simpipe_run.py scripts/nsw_sim_pipeline.py tests/test_simpipe_run.py
@@ -543,7 +553,7 @@ git commit -m "feat(sim6): k pilot, timing pilot and command line"
   - `failure_summary(rows) -> pl.DataFrame`: by scenario, q: failed replications by reason; failed replicates per replication (median, 90th percentile, max)
   - `render(rows, phase1_meta: pl.DataFrame, header: dict[str, str]) -> str`: sections in order: header with labels; "Failures"; "Monte Carlo bias and the correct outcome"; "Verdict outcome rates"; "Coverage of τ_R"; "CI_Λ coverage" (with the Λ = 1 test line); "The q grid (`a_low`)"; "Realized overlap" (ESS and counts per replication); "What this cannot show" (R24, critique C33). `e_low` CI_Λ rows are labeled *descriptive*; A6 in `a_low` is labeled "biased arm (L4)", and its rates are not called false alarms
 
-- [ ] **Step 1: Write the failing tests** (synthetic rows built from `ROW_COLUMNS`)
+- [x] **Step 1: Write the failing tests** (synthetic rows built from `ROW_COLUMNS`)
 
 ```python
 def test_correct_outcome_rule():
@@ -567,19 +577,21 @@ def test_render_has_every_goal_section_and_labels(): ...
   # the e_low CI_Lambda rows carry '*descriptive*'; the A6 a_low rows carry 'biased arm (L4)'
 ```
 
-- [ ] **Step 2: Run them to see them fail**
+- [x] **Step 2: Run them to see them fail**
 
 Run: `uv run pytest tests/test_simpipe_table.py -q`
 Expected: FAIL with `ModuleNotFoundError`
 
-- [ ] **Step 3: Implement `src/nsw_causal/simpipe_table.py` and the script.** The script reads `reports/nsw/sim/stage6/phase2_<scenario>.parquet` and the phase 1 meta. It writes `reports/nsw/sim/stage6/TABLE.md` and runs no simulation.
+- [x] **Step 3: Implement `src/nsw_causal/simpipe_table.py` and the script.** The script reads `reports/nsw/sim/stage6/phase2_<scenario>.parquet` and the phase 1 meta. It writes `reports/nsw/sim/stage6/TABLE.md` and runs no simulation.
 
-- [ ] **Step 4: Run the tests**
+> Deviation: 'Realized overlap' reports the distribution of the per-replication ESS and counts and points to the phase 2 parquet, which holds `ess_a2` and the counts for every replication. Spec line 66 says the main run reports the realized ESS of every replication (ledger ruling).
+
+- [x] **Step 4: Run the tests**
 
 Run: `uv run pytest tests/test_simpipe_table.py -q`
 Expected: all pass
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/nsw_causal/simpipe_table.py scripts/nsw_sim_pipeline_table.py tests/test_simpipe_table.py
@@ -592,7 +604,7 @@ git commit -m "feat(sim6): summary and TABLE.md builder"
 - Modify: `specs/nsw-benchmark-stage6-simulation.md` (one sentence, D2; the status line untouched)
 - Modify: `reports/nsw/DEVIATIONS.md` (one row appended under "## After G5 (exploratory)")
 
-- [ ] **Step 0: Amend the spec (D2).** In section "Replications", paragraph "Failures (Claude's call)", replace
+- [x] **Step 0: Amend the spec (D2).** In section "Replications", paragraph "Failures (Claude's call)", replace
 
 > The new runner keeps its own failure tuple: `simrun.ARM_FAILURES` plus `OverlapError` and `numpy.linalg.LinAlgError` (the deferred item of § 2-nsw-benchmark). Any other error stops the run.
 
@@ -603,7 +615,7 @@ with
 Run: `git diff specs/nsw-benchmark-stage6-simulation.md`
 Expected: that one sentence added, nothing else
 
-- [ ] **Step 1: Append the row.** Date 2026-12-14 or the day of the commit. Change: the simulation of the whole pipeline (R24, `specs/nsw-benchmark-stage6-simulation.md`). The row must state each of these:
+- [x] **Step 1: Append the row.** Date 2026-12-14 or the day of the commit. Change: the simulation of the whole pipeline (R24, `specs/nsw-benchmark-stage6-simulation.md`). The row must state each of these:
   - the scenarios `a`, `a_low` and `e_low`, with k from the covariate-only pilot;
   - lighter BART than the freeze (ndpost = nskip = 2000, 4 chains), with the settings "fixed by the timing pilot and recorded here before phase 1";
   - the root seed 20261219, 1,000 replications and B = 999;
@@ -612,12 +624,12 @@ Expected: that one sentence added, nothing else
   - "No outcome is loaded. `ACCESS_LOG.md` gains no line."
   Files: the new modules, scripts and `reports/nsw/sim/stage6/`. Timing: "After G5, no outcome loaded". Reason: `specs/nsw-benchmark.md` requirement 24 (critique C44, C36, C13). Label: *exploratory*.
 
-- [ ] **Step 2: Check that the row prints no number from a frozen result that is not in the spec**
+- [x] **Step 2: Check that the row prints no number from a frozen result that is not in the spec**
 
 Run: `git diff reports/nsw/DEVIATIONS.md`
 Expected: one added table row, no other change
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add specs/nsw-benchmark-stage6-simulation.md reports/nsw/DEVIATIONS.md
@@ -629,29 +641,35 @@ git commit -m "docs(deviations): log the Stage 6 simulation before its pilots; a
 **Files:**
 - Create: `reports/nsw/sim/stage6/timing.md`, `reports/nsw/sim/stage6/pilot_k.md`
 
-- [ ] **Step 1: Coarse timing at k = 1**
+- [x] **Step 1: Coarse timing at k = 1**
+
+> Deviation: After Step 3, the heavier BART settings were timed too (`timing_heavy.md`: 2000/2000/2 and 2000/2000/4 at k = 1.5), and Step 2 and Step 3 were rerun at the freeze setting 2000/2000/4 (`pilot_k_freeze.md`, `timing_freeze.md`), which D6 adopts.
 
 Run: `uv run python scripts/nsw_sim_pipeline.py timing --k 1.0 --candidates 250/250/2,500/500/2,1000/1000/2 --n-boot 999 --workers 8 --out reports/nsw/sim/stage6/timing_coarse`
 Expected: a table with projected hours per scenario for each candidate. Pick the heaviest candidate under 24 hours per scenario.
 
-- [ ] **Step 2: The k pilot with that setting** (run in the background)
+- [x] **Step 2: The k pilot with that setting** (run in the background)
 
 Run: `uv run python scripts/nsw_sim_pipeline.py pilot-k --settings <picked> --workers 8 --out reports/nsw/sim/stage6/pilot_k`
 Expected: every evaluated k with `a_low` median ESS, its 10th and 90th percentiles, median counts beside 154/204/3,979, fail share, `e_low` ESS and A2 and A6 errors with MC SE. The chosen k has a median in [140, 175], or the file says that no k reached the band.
 
-- [ ] **Step 3: Final timing at the chosen k**
+- [x] **Step 3: Final timing at the chosen k**
+
+> Deviation: The first run at k = 1.5 stopped with `ValueError: odds must be positive and finite` in `sensitivity.msm_bounds`: 19 of 49,950 bootstrap replicates (0.04%) in 8 of 50 pilot replications had A2 odds that underflow to 0. Task 9a floors them at the smallest positive normal float (`4828f91`), and the spec's CI_Λ paragraph and the DEVIATIONS row say so (`86543fd`). The timing then reran (`timing.md`).
 
 Run: `uv run python scripts/nsw_sim_pipeline.py timing --k <k> --candidates <picked> --n-boot 999 --workers 8 --out reports/nsw/sim/stage6/timing`
 Expected: projected hours per scenario. If over budget, the spec's cut order applies (fewer reps for q = 0.25 and 0.75, never below 500; then B = 499; then lighter BART), and each cut is written in the file.
 
-- [ ] **Step 4: Commit the pilot files**
+- [x] **Step 4: Commit the pilot files**
 
 ```bash
 git add reports/nsw/sim/stage6/timing_coarse.md reports/nsw/sim/stage6/pilot_k.md reports/nsw/sim/stage6/timing.md
 git commit -m "docs(sim6): k pilot and timing pilots"
 ```
 
-- [ ] **Step 5: STOP. Lowell reviews** k, the BART settings, B, the replication counts and the projected hours. If no k reached the band, Lowell decides the next step. Record his answers in `## Decisions` of this plan. Do not start Task 10 without them.
+- [x] **Step 5: STOP. Lowell reviews** k, the BART settings, B, the replication counts and the projected hours. If no k reached the band, Lowell decides the next step. Record his answers in `## Decisions` of this plan. Do not start Task 10 without them.
+
+> Deviation: Lowell delegated this review to Claude on 2026-12-17 (answer with the recommended answer). D6 records Claude's answers, and Lowell's confirmation is open.
 
 ### Task 10: Fix the settings, then run phase 1
 
@@ -659,9 +677,11 @@ git commit -m "docs(sim6): k pilot and timing pilots"
 - Modify: `src/nsw_causal/simulate_low.py` (`K_LOW`), `src/nsw_causal/simpipe_run.py` (a `MAIN_SETTINGS: BartSettings`, `N_BOOT`, per-q replication counts), `reports/nsw/DEVIATIONS.md` (the Task 8 row, filled in place)
 - Create: `reports/nsw/sim/stage6/phase1_manifest.txt`, `reports/nsw/sim/stage6/phase1.md`
 
-- [ ] **Step 1: Set the constants to Lowell's approved values, and fill the DEVIATIONS row in place** (k, BART settings, B, counts; the original wording kept, the placeholder replaced). Add a test in `tests/test_simulate_low.py` that `K_LOW` equals the approved value.
+- [x] **Step 1: Set the constants to Lowell's approved values, and fill the DEVIATIONS row in place** (k, BART settings, B, counts; the original wording kept, the placeholder replaced). Add a test in `tests/test_simulate_low.py` that `K_LOW` equals the approved value.
 
-- [ ] **Step 2: Run the tests and commit before any phase 1 run**
+> Deviation: The constants are the D6 values that Claude chose under that delegation, not values that Lowell approved himself.
+
+- [x] **Step 2: Run the tests and commit before any phase 1 run**
 
 Run: `uv run pytest -n 8 -q && uv run ruff check . && uv run ruff format --check .`
 Expected: all pass
@@ -671,12 +691,16 @@ git add src/nsw_causal/simulate_low.py src/nsw_causal/simpipe_run.py tests/test_
 git commit -m "feat(sim6): fix k and the BART settings approved by Lowell"
 ```
 
-- [ ] **Step 3: Run phase 1 for `a`, `a_low` and `e_low` in the background, with resume**
+- [x] **Step 3: Run phase 1 for `a`, `a_low` and `e_low` in the background, with resume**
+
+> Deviation: Task 99, which this plan does not list, added a per-chunk `progress.log` and a `STOP` file to both runners before phase 1 started (`fdc9249`, `f2990ce`).
 
 Run: `uv run python scripts/nsw_sim_pipeline.py phase1 --scenarios a,a_low,e_low --workers 8 --out reports/nsw/sim/stage6/phase1`
 Expected: 1,000 replications per scenario. `phase1.md` reports wall time, the doubling count, the stability-check overlap failures and the settings. If the run stops, the same command resumes it.
 
-- [ ] **Step 4: Verify and commit the manifest**
+- [x] **Step 4: Verify and commit the manifest**
+
+> Deviation: `phase1-verify` was built as its own task (Task 10b, `c6bb860`) and reports every problem together. It ran on the real files: 3,000 replications, 240 part files.
 
 Run: `uv run python scripts/nsw_sim_pipeline.py phase1-verify --phase1 reports/nsw/sim/stage6/phase1 --out reports/nsw/sim/stage6/phase1_manifest.txt`. This subcommand (add it in this step, with a test in `tests/test_simpipe_run.py` on a tiny fake run) merges each scenario's meta parts with `merge_parts`. It fails unless reps 0 to 999 each appear once, and then it writes `manifest(...)` of every part file.
 Expected: "3000 replications, 0 repeats, 0 missing"; `git status` shows no change outside `reports/nsw/sim/stage6/` and the new subcommand
@@ -691,16 +715,16 @@ git commit -m "docs(sim6): phase 1 trimming run and manifest"
 **Files:**
 - Create: `reports/nsw/sim/stage6/phase2_a.parquet`, `phase2_a_low.parquet`, `phase2_e_low.parquet`, `reports/nsw/sim/stage6/phase2.md`
 
-- [ ] **Step 1: Check the phase 1 manifest, then run phase 2 in the background**
+- [x] **Step 1: Check the phase 1 manifest, then run phase 2 in the background**
 
 Run: `(cd reports/nsw/sim/stage6 && shasum -a 256 -c phase1_manifest.txt) && uv run python scripts/nsw_sim_pipeline.py phase2 --scenarios a,a_low,e_low --workers 8 --phase1 reports/nsw/sim/stage6/phase1 --out reports/nsw/sim/stage6`
 Expected: the manifest checks OK; `a` and `e_low` at q = 0.5 and `a_low` at 0.25, 0.5 and 0.75. The command resumes after a stop.
 
-- [ ] **Step 2: Verify the merged files**
+- [x] **Step 2: Verify the merged files**
 
 Expected: each file holds one row per rep × q × arm, no repeats, with `ROW_COLUMNS` columns. Every row with a null `error` has a finite `estimate` and `tau_r`.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add reports/nsw/sim/stage6/phase2_*.parquet reports/nsw/sim/stage6/phase2.md
@@ -713,19 +737,23 @@ git commit -m "docs(sim6): phase 2 pipeline run"
 - Create: `reports/nsw/sim/stage6/TABLE.md`
 - Modify: `reports/nsw/REPORT.md` (new section after "## Simulation rows beside the predictions (done-means 3)": "### The whole pipeline under simulation (added after the sign-off, *exploratory*)")
 
-- [ ] **Step 1: Build the table**
+- [x] **Step 1: Build the table**
+
+> Deviation: `TABLE.md` was rebuilt on a clean tree after the fix batch (`847ddb2`, `2a0a16d`, `697e034`), so that its 'Phase 1 meta' line prints a relative path.
 
 Run: `uv run python scripts/nsw_sim_pipeline_table.py --out reports/nsw/sim/stage6/TABLE.md`
 Expected: every spec Goal appears. These are the A2 and A6 outcome rates at δ = \$3,400, \$1,350 and the sign-preserving margin, plus the RCT-DUPLICATE measures, all with MC SE and the correct outcome marked. Also the three coverages of τ_R, CI_Λ coverage with the Λ = 1 test line, the q grid and the failures.
 
-- [ ] **Step 2: Draft the REPORT section.** Use dollars. Label each figure. Point to `TABLE.md`. Report A6 in `a_low` as a biased arm. Give the Λ = 1 test result. Say what the simulation cannot show (R24, critique C33).
+- [x] **Step 2: Draft the REPORT section.** Use dollars. Label each figure. Point to `TABLE.md`. Report A6 in `a_low` as a biased arm. Give the Λ = 1 test result. Say what the simulation cannot show (R24, critique C33).
 
-- [ ] **Step 3: Final checks**
+- [x] **Step 3: Final checks**
+
+> Deviation: The whole-branch review ran before the commit, and its findings were fixed in `6e723b7`. The final checks passed (1,609 tests).
 
 Run: `git diff --stat main -- reports/nsw/sim | grep -v stage6; git diff main -- reports/nsw/ACCESS_LOG.md; git diff --stat b5d64b1 -- src/nsw_causal/simrun.py src/nsw_causal/simulate.py src/nsw_causal/trim.py src/nsw_causal/arms.py src/nsw_causal/bootstrap.py src/nsw_causal/verdicts.py src/nsw_causal/readings.py src/nsw_causal/sensitivity.py src/nsw_causal/realdata.py; uv run pytest -n 8 -q; uv run ruff format --check .; uv run ruff check .`
 Expected: the first three print nothing (b5d64b1 is this plan's base on main); tests and ruff pass
 
-- [ ] **Step 4: Commit, and do not open a PR** (D1)
+- [x] **Step 4: Commit, and do not open a PR** (D1)
 
 ```bash
 git add reports/nsw/sim/stage6/TABLE.md reports/nsw/REPORT.md
@@ -733,3 +761,7 @@ git commit -m "docs(sim6): Stage 6 table and report section (exploratory)"
 ```
 
 Then STOP for Lowell's Stage 6 sign-off (R4) and his word on the PR.
+
+## Handoff to later stages
+
+- **Stage 7 (wording corrections)** consumes "the report sections added by Stages 1–6". As built, Stage 6 added one block to `reports/nsw/REPORT.md`: "### The whole pipeline under simulation (added after the sign-off, *exploratory*)", after the section "Simulation rows beside the predictions (done-means 3)". The tables behind it are `reports/nsw/sim/stage6/TABLE.md`, `phase2_a.parquet`, `phase2_a_low.parquet` and `phase2_e_low.parquet`. This matches the roadmap's `Produces` ("the simulation tables of R24") with these differences. Stage 6 added no line to the status paragraph, "Deviations", "Commands and runs", the access-log count or "Data digests" of `REPORT.md`; the record is the "After G5" row of `reports/nsw/DEVIATIONS.md`, whose odds-floor wording was added after Task 8 (Task 9a, `86543fd`). The 240 phase 1 part files are not in git (D5): only `phase1_manifest.txt` is. Traps: (1) the stage spec's CI_Λ paragraph and `simpipe_stat.ODDS_FLOOR` use the smallest positive normal float, where the spec says "smallest positive float". (2) The section ends with "Two points to confirm at sign-off", which Lowell's sign-off (R4) removes or changes. (3) Its wording of the D4 reading and of the Λ = 1 test depends on the answers to the third and fourth items of § 8-nsw-benchmark-stage6-simulation — 2026-12-21. (4) The `TABLE.md` header stamps branch SHAs (6e723b7 for the build, 5b690cf for the phase 2 run), so the branch merges with a merge commit, never a rebase or a squash. Items deferred into Stage 7: the `README.md` and `BRIEF.md` pointers (the last item of § 8-nsw-benchmark-stage6-simulation — 2026-12-21), and the wording of "about 1,300" in the stage spec (the fifth item, optional).
