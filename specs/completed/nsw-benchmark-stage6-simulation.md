@@ -2,6 +2,8 @@
 
 > For agentic workers: REQUIRED NEXT SKILL: writing-plans — plan this spec in a fresh session.
 
+**Status: COMPLETE (2026-12-21)** — implemented by plan 8 (`specs/plans/completed/8-nsw-benchmark-stage6-simulation.md`). Lowell's Stage 6 sign-off (R4) is open.
+
 This spec designs requirement 24 (R24) of `specs/nsw-benchmark.md`. The simulation is extended so that each replication trims, computes the resampling intervals and applies the verdict rules. The result is a table of verdict-label rates and interval coverage when the truth is known and overlap is as poor as in the real data. Every result is *exploratory*.
 
 Design conversation: Lowell and Claude, 2026-12-14. Approved by Lowell on 2026-12-14. "(Lowell)" marks a choice that Lowell made in that conversation. "(Claude's call)" marks a choice that Claude made and Lowell can overrule at review. Everything else comes from `specs/nsw-benchmark.md` or the frozen record.
@@ -118,7 +120,7 @@ The table reports each label's rate with its Monte Carlo SE. Beside the rates it
 
 ### Sensitivity interval coverage (Lowell)
 
-CI_Λ is A2's sensitivity interval from the bootstrap replicates (`sensitivity.msm_bounds` in each replicate, `sensitivity.ci_lambda` across them), at each Λ of the frozen grid (1, 1.25, 1.5, 2, 3).
+CI_Λ is A2's sensitivity interval from the bootstrap replicates (`sensitivity.msm_bounds` in each replicate, `sensitivity.ci_lambda` across them), at each Λ of the frozen grid (1, 1.25, 1.5, 2, 3). Odds below the smallest positive float are set to it, so that an odds value that underflows to 0 does not stop the bounds.
 - **`a_low`, a test:** the coverage of τ_R at Λ = 1 and at each grid Λ, with Monte Carlo SE. With no hidden confounder the sensitivity model holds at Λ = 1, so this is the test of the coverage argument under stratified resampling at low overlap. **Pass rule (Lowell):** the test passes when the coverage at Λ = 1 is at least 0.95 minus twice its own Monte Carlo SE (about 0.936 at 1,000 replications), computed over the replications that did not fail. The rule is written in the stage's `DEVIATIONS.md` row before phase 2 runs.
 - **`e_low`, descriptive:** the coverage of τ_R at each grid Λ, labeled descriptive. U is Normal, so the true odds ratio is unbounded, and no finite Λ satisfies the model exactly.
 
@@ -130,7 +132,7 @@ The values are q ∈ {0.25, 0.5, 0.75} in `a_low`. Every other scenario runs at 
 
 1,000 per scenario. At a coverage of 0.95, the Monte Carlo SE is about 0.0069, so 92% lies about 4 SE away. Replication r uses child r of `SeedSequence(20261219).spawn(1000)`, split by spawn key into the data draw, the arm split, the two BART seeds and the bootstrap. The data draw slot keeps scenario `a`'s draws equal to the frozen ones when the frozen root seed is used. That equality is a test, not a run (Claude's call).
 
-**Failures (Claude's call).** A replication whose region is empty (`trim.OverlapError`) counts as a failed replication. It is not redrawn. Redrawing would condition the rates on overlap. The new runner keeps its own failure tuple: `simrun.ARM_FAILURES` plus `OverlapError` and `numpy.linalg.LinAlgError` (the deferred item of § 2-nsw-benchmark). Any other error stops the run. A failed bootstrap replicate is a NaN, as in `realdata.summarize_boot`. The table reports, for each scenario and q:
+**Failures (Claude's call).** A replication whose region is empty (`trim.OverlapError`) counts as a failed replication. It is not redrawn. Redrawing would condition the rates on overlap. The new runner keeps its own failure tuple: `simrun.ARM_FAILURES` plus `OverlapError` and `numpy.linalg.LinAlgError` (the deferred item of § 2-nsw-benchmark). A retained region with no treated man or no experimental control is also a failed replication, with its own reason (Lowell, plan 8, 2026-12-14). Any other error stops the run. A failed bootstrap replicate is a NaN, as in `realdata.summarize_boot`. The table reports, for each scenario and q:
 - the failed-replication count,
 - the distribution of failed replicates per replication,
 - every rate and coverage over the replications that did not fail, with the failure count beside it.

@@ -158,3 +158,21 @@ Differences from the design:
 - Deviation (Task 6): in a dry run, `collect_replicates` uses seed 20261209, as the Task 5 draws do, so that reproduction asserts 1 and 2 hold. Only the synthetic outcomes use seed 0. The script calls `fine_grid_check` up to the bound less 1e-3, the bisection tolerance of `lower_bound` (ledger rulings). Source: plan, Task 6.
 - Deviation (Task 8): the final checks found `test_dry_run_writes_no_log_row` (Task 5) failing once Task 7 had committed the real outputs. It now checks that a dry run leaves their bytes unchanged (c1ed8b0). The "Data digests" block also lists the four `region_odds_*` digests (c189e32). The final review relabeled the R21 region counts in `REPORT.md` *estimate* (4424d27). `results/odds_region.md:29` keeps the run's *closed form* label (deferred to Stage 7). → item: 7-nsw-benchmark — 2026-12-13. Source: plan, Task 8.
 - Deferred: 5 items. Source: specs/deferred_items.md, § 7-nsw-benchmark.
+
+## 8-nsw-benchmark-stage6-simulation — 2026-12-21
+Plan: specs/plans/completed/8-nsw-benchmark-stage6-simulation.md · Spec: specs/completed/nsw-benchmark-stage6-simulation.md (retired) · Roadmap: specs/nsw-benchmark-roadmap.md, Stage 6
+
+Differences from the design:
+- Ruling (Task 5): k meaning: meta and rows carry scenario_k(name, k_low) (1.0 for a); the brief literal k == k_low would fail scenario a. Accepted. Cost if wrong: none for a_low/e_low.
+- Ruling (Task 6): concerns accepted: k rejection uses trim failures only (spec line 68); time_pipeline times a_low and projects it to all scenarios (an assumption: Task 9 must label it so); file-level noqa E731 keeps the plan test unedited; MAIN_SETTINGS=None placeholder for Task 10.
+- Ruling (Task 7): concerns accepted: bias exactly 0 counts as zero (matters only when MC SE is 0); A6 labeled biased arm in a and a_low (spec line 60: biased by design in a); an unformed CI_Lambda is counted apart in the Lambda=1 test; Task 12 runs the table script in this worktree where the untracked phase 1 meta files exist.
+- Ruling, contradicts spec (Task 7): Realized overlap section reports the per-replication ESS/count distribution and points to the phase 2 parquet (which holds ess_a2 and counts for every replication): accepted; flag to Lowell at Task 12 sign-off since spec line 66 ("The low-overlap knob") says the main run reports the realized ESS of every replication.
+- Deviation (Task 3): after a doubling, `changed_nsw` holds the count that triggered it, as the frozen `fit_all` does. Source: plan, Task 3.
+- Deviation (Task 4): a BCa interval with a NaN acceleration (every influence term 0) counts as not formed. Source: plan, Task 4.
+- Deviation (Task 9): the first run at k = 1.5 stopped in `msm_bounds`, because 19 of 49,950 bootstrap replicates had A2 odds that underflow to 0. Task 9a floors them at the smallest positive normal float, and the spec's CI_Λ paragraph says so (`86543fd`). Source: plan, Task 9.
+- Deviation (Task 9): the pilots reran at the freeze BART setting 2000/2000/4 (`pilot_k_freeze.md`, `timing_freeze.md`), after a heavier-settings timing (`timing_heavy.md`). Source: plan, Task 9.
+- Deviation (Task 9): Lowell delegated the Step 5 review to Claude on 2026-12-17, so D6 holds Claude's answers and Lowell's confirmation is open. Source: plan, Task 9.
+- Deviation (Task 10): Task 99 added a per-chunk `progress.log` and a `STOP` file to both runners, and Task 10b built `phase1-verify`. Neither is a plan step. Source: plan, Task 10.
+- Deviation (Task 12): `TABLE.md` was rebuilt on a clean tree after the fix batch, so that it prints a relative path (`697e034`). Source: plan, Task 12.
+- Decision D2 (spec amendment): a region with no retained treated man or no experimental control is a failed replication with its own reason (open item 5). This adds `EmptyGroupError` to the spec's failure tuple. Source: plan, `## Decisions`.
+- Deferred: 6 items. Source: specs/deferred_items.md, § 8-nsw-benchmark-stage6-simulation.
