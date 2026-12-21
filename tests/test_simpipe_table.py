@@ -556,6 +556,8 @@ def test_render_a2_roles_and_q_grid():
   assert a2 and all('sound design' in line for line in a2)
   e_low = [line for line in bias.splitlines() if '| e_low |' in line]
   assert e_low and all('detection' in line for line in e_low)
+  assert 'although the role column calls "inconsistent" a false alarm' in bias
+  assert 'Both readings are in the verdict rates.' in bias
   grid = _section(text, '## The q grid (`a_low`)')
   for q in ('0.2500', '0.5000', '0.7500'):
     assert f'| a_low | {q} |' in grid
