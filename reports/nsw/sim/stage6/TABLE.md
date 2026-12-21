@@ -1,7 +1,7 @@
 # Stage 6 simulation table
 
 - **Built by:** `uv run python scripts/nsw_sim_pipeline_table.py --out reports/nsw/sim/stage6/TABLE.md`. It runs no simulation and reads no data file.
-- **Git SHA:** 847ddb2849f3d5a1dc24a684e8f47f9a1cd33dd8
+- **Git SHA:** 6e723b7cacd57ae6f2c850f17f71f046425f59b5
 - **Packages:** Python 3.13.16, numpy 2.5.5, scipy 1.18.1, polars 2.1.0, jax 0.12.1, jaxlib 0.12.1, numpyro 0.22.0, arviz 1.3.0
 - **Phase 2 rows:** `phase2_a.parquet`, `phase2_a_low.parquet`, `phase2_e_low.parquet`
 - **Phase 1 meta:** `reports/nsw/sim/stage6/phase1`
@@ -37,7 +37,7 @@ A replication failed when its row has an `error` (an empty region, an empty grou
 
 ## Monte Carlo bias and the correct outcome
 
-The Monte Carlo bias is the mean of estimate - tau_R over the replications that did not fail. It counts as zero when its size is below twice its MC SE (D4). Zero: "agrees within delta" alone is correct. Nonzero and inside the margin: "inconsistent + agrees within delta" is correct. Outside the margin: "inconsistent" alone is correct. At the sign-preserving margin the margin is each replication's own |bench|. A6 is biased by design in scenario (a) (Lowell's ruling at L4), so in `a` and `a_low` it is a biased arm, and its rates are not read as false alarms.
+The Monte Carlo bias is the mean of estimate - tau_R over the replications that did not fail. It counts as zero when its size is below twice its MC SE (D4). Zero: "agrees within delta" alone is correct. Nonzero and inside the margin: "inconsistent + agrees within delta" is correct. Outside the margin: "inconsistent" alone is correct. At the sign-preserving margin the margin is each replication's own |bench|. A6 is biased by design in scenario (a) (Lowell's ruling at L4), so in `a` and `a_low` it is a biased arm, and its rates are not read as false alarms. For a sound design whose bias counts as nonzero under D4, "inconsistent + agrees within delta" is marked correct, although the role column calls "inconsistent" a false alarm there. Both readings are in the verdict rates.
 
 | scenario | q | arm | role | n_ok (count) | n_failed (count) | mc_bias (*estimate*) | mc_se (*estimate*) | mean_tau_r (*simulated truth*) | correct at frozen (3.4) | correct at net (1.35) | correct at sign |
 |---|---|---|---|---|---|---|---|---|---|---|---|
