@@ -630,6 +630,14 @@ def test_script_builds_table_from_parquet_only(tmp_path, monkeypatch):
   ]
 
 
+def test_header_prints_the_phase1_path_relative_to_the_repo_root():
+  script = _script()
+  stage6 = script.STAGE6_DIR
+  line = script.header(['nsw_sim_pipeline_table.py'], stage6, stage6 / 'phase1')['Phase 1 meta']
+  assert line == '`reports/nsw/sim/stage6/phase1`'
+  assert '/Users/' not in line and str(REPO) not in line
+
+
 def test_script_reads_every_scenario_file(tmp_path):
   stage6 = tmp_path / 'stage6'
   stage6.mkdir()

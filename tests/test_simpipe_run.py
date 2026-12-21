@@ -1326,6 +1326,16 @@ def test_phase1_verify_fails_on_a_repeated_rep(tmp_path, phase1_dir, capsys):
   assert 'a_low' in text and 'repeat' in text
 
 
+def test_phase1_verify_reports_a_repeat_together_with_other_problems(tmp_path, phase1_dir, capsys):
+  p1 = _copy(phase1_dir, tmp_path / 'stage6')
+  shutil.copy(p1 / 'a_low' / 'meta-0000.parquet', p1 / 'a_low' / 'meta-0001.parquet')
+  (p1 / 'a_low' / 'part-0002.parquet').unlink()
+  assert _script().main(_verify_argv(p1, p1.parent / 'm.txt')) != 0
+  text = capsys.readouterr().err
+  assert 'a_low meta' in text and 'repeat' in text
+  assert 'a_low long' in text and '[2, 3]' in text
+
+
 def test_phase1_verify_fails_on_an_extra_rep(tmp_path, phase1_dir, capsys):
   p1 = _copy(phase1_dir, tmp_path / 'stage6')
   assert _script().main(_verify_argv(p1, p1.parent / 'm.txt', '--reps', '3')) != 0

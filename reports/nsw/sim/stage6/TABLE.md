@@ -1,10 +1,10 @@
 # Stage 6 simulation table
 
 - **Built by:** `uv run python scripts/nsw_sim_pipeline_table.py --out reports/nsw/sim/stage6/TABLE.md`. It runs no simulation and reads no data file.
-- **Git SHA:** 3125748b67b0bc6c0eb23d4d3367d4779652f98a
+- **Git SHA:** d52b42a48a6b0c369aa92a5dccec95f1c735a851 (uncommitted changes in src or scripts)
 - **Packages:** Python 3.13.16, numpy 2.5.5, scipy 1.18.1, polars 2.1.0, jax 0.12.1, jaxlib 0.12.1, numpyro 0.22.0, arviz 1.3.0
 - **Phase 2 rows:** `phase2_a.parquet`, `phase2_a_low.parquet`, `phase2_e_low.parquet`
-- **Phase 1 meta:** `/Users/lowell/Projects/nsw-causal/.claude/worktrees/unruffled-tereshkova-1da484/reports/nsw/sim/stage6/phase1`
+- **Phase 1 meta:** `reports/nsw/sim/stage6/phase1`
 - **Phase 2 run, Command:** `uv run python scripts/nsw_sim_pipeline.py phase2 --scenarios a,a_low,e_low --workers 8 --phase1 reports/nsw/sim/stage6/phase1 --out reports/nsw/sim/stage6`
 - **Phase 2 run, Seed:** 20261219 (`SeedSequence(20261219).spawn(reps)`: replication r uses child r)
 - **Phase 2 run, Git SHA:** 5b690cf735444d9dc7c52c5ebb9d79f7b53caab2

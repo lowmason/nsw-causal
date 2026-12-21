@@ -20,6 +20,13 @@ from nsw_causal.simpipe_table import render
 STAGE6_DIR = Path(__file__).resolve().parents[1] / 'reports' / 'nsw' / 'sim' / 'stage6'
 SCENARIOS = ('a', 'a_low', 'e_low')
 RUN_HEADER = 'phase2.md'
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+def shown(path: Path) -> str:
+  """The path relative to the repo root when it lies inside it, else as given."""
+  resolved = path.resolve()
+  return str(resolved.relative_to(REPO_ROOT)) if resolved.is_relative_to(REPO_ROOT) else str(path)
 
 
 def load(stage6: Path, phase1: Path) -> tuple[pl.DataFrame, pl.DataFrame]:
@@ -49,7 +56,7 @@ def header(argv: list[str], stage6: Path, phase1: Path) -> dict[str, str]:
     'Git SHA': built['Git SHA'],
     'Packages': built['Packages'],
     'Phase 2 rows': ', '.join(f'`phase2_{name}.parquet`' for name in SCENARIOS),
-    'Phase 1 meta': f'`{phase1}`',
+    'Phase 1 meta': f'`{shown(phase1)}`',
   }
   run = stage6 / RUN_HEADER
   if run.exists():
