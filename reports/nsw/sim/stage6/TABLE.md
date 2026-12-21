@@ -1,7 +1,7 @@
 # Stage 6 simulation table
 
 - **Built by:** `uv run python scripts/nsw_sim_pipeline_table.py --out reports/nsw/sim/stage6/TABLE.md`. It runs no simulation and reads no data file.
-- **Git SHA:** d52b42a48a6b0c369aa92a5dccec95f1c735a851 (uncommitted changes in src or scripts)
+- **Git SHA:** 847ddb2849f3d5a1dc24a684e8f47f9a1cd33dd8
 - **Packages:** Python 3.13.16, numpy 2.5.5, scipy 1.18.1, polars 2.1.0, jax 0.12.1, jaxlib 0.12.1, numpyro 0.22.0, arviz 1.3.0
 - **Phase 2 rows:** `phase2_a.parquet`, `phase2_a_low.parquet`, `phase2_e_low.parquet`
 - **Phase 1 meta:** `reports/nsw/sim/stage6/phase1`
