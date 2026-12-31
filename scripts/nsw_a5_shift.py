@@ -101,7 +101,7 @@ def _contrasts(fits, calibration, observed: float, rise: float) -> dict[str, np.
 def _share(value: float | None) -> str:
   if value is None:
     return 'undefined'
-  text = f'{value:.1%}'
+  text = f'{value:z.1%}'
   if text == '50.0%' and value != 0.5:
     return ('>' if value > 0.5 else '<') + text
   return text

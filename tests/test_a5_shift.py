@@ -629,6 +629,22 @@ def test_reading_text(script):
   assert r'−\$6' in text and r'\$6' in text
 
 
+@pytest.mark.parametrize(
+  ('value', 'expected'),
+  [
+    (-0.0003, '0.0%'),
+    (0.0003, '0.0%'),
+    (-0.002, '-0.2%'),
+    (None, 'undefined'),
+    (0.49999, '<50.0%'),
+    (0.5, '50.0%'),
+    (0.50001, '>50.0%'),
+  ],
+)
+def test_share_formats_zero_and_marks_the_half_boundary(script, value, expected):
+  assert script._share(value) == expected
+
+
 def test_reading_shows_a_share_just_above_half(script):
   text = script.reading(
     {'participation': 0.0, 'amount': 499.0, 'variance': 501.0}, 5.0, 6.0, rise=1000.0
