@@ -4,6 +4,7 @@ Written by `scripts/nsw_odds_region_run.py` (plan 7, Stage 5). Every number and 
 *exploratory*, and every row names its region: R_O (CPS-SSA-1), R_O,psid (PSID-1), R_O,P and
 R_O,P,psid (their placebo regions). No frozen value, verdict, region file or earlier results file
 changes.
+Edited by hand on 2026-12-31 (plan 9): *confirm* removed after the source was read. No number changed.
 
 - Command: `uv run python scripts/nsw_odds_region_run.py`, run from git HEAD (branch commit)
   `225b06b4813a495e4419799b97898baee45353cf`.
@@ -26,7 +27,8 @@ changes.
 - Units: the estimators work in \$1,000s. The tables print 1982 dollars.
 - Labels: every point, interval, verdict and reading is an *estimate*, and *exploratory*.
   δ = \$3,400 and δ_P = \$1,000 are frozen
-  *assumption*s. The digests and the sizes are *closed form*.
+  *assumption*s. The digests are *closed form*. The sizes are *estimate*s.
+  (Corrected by hand on 2026-12-31, plan 9: the run wrote *closed form* for the sizes too.)
 - Same population (R2): each bias contrast uses the estimate, the benchmark and the bias of one
   region and one replicate. The placebo uses its own placebo region, whose benchmark is its own.
   The regions are set side by side and never combined.
@@ -34,7 +36,7 @@ changes.
   fails in more than 20 replicates. This holds on every new region, the PSID-1 placebo
   included.
 - The net-of-transfer margin of \$1,350 is half of LaLonde's \$2,700 cost with wages treated
-  as a transfer (*confirm* against LaLonde 1986). The sign-preserving margin is the size of the
+  as a transfer (LaLonde 1986, note 6, page 605). The sign-preserving margin is the size of the
   benchmark point estimate on the same region.
 - The standardized difference is the bias point over the standard deviation of its joint
   replicates (ddof 1, finite draws only). It adapts the RCT-DUPLICATE measure: the bias and the
@@ -86,7 +88,7 @@ The frozen arms A2 and A6 and the benchmark on each main region (*estimate*). Ea
 
 ## R5 and R6: the frozen verdict, the correspondence labels and the readings (*exploratory*)
 
-The frozen verdict at δ = \$3,400 (spec §8.2) and, beside it, R5's correspondence label and R6's three readings: the verdict at the net-of-transfer margin \$1,350 (*confirm*), the verdict at the sign-preserving margin, and the two RCT-DUPLICATE measures: the ATT inside the benchmark's 95% interval, and the adapted standardized difference below 1.96 in size. The standardized difference is an adaptation because the bias and the benchmark share the treated men. The frozen verdicts of R and R_psid stay as recorded.
+The frozen verdict at δ = \$3,400 (spec §8.2) and, beside it, R5's correspondence label and R6's three readings: the verdict at the net-of-transfer margin \$1,350, the verdict at the sign-preserving margin, and the two RCT-DUPLICATE measures: the ATT inside the benchmark's 95% interval, and the adapted standardized difference below 1.96 in size. The standardized difference is an adaptation because the bias and the benchmark share the treated men. The frozen verdicts of R and R_psid stay as recorded.
 
 | region | arm | failed | frozen verdict at \$3,400 | R5 label | at \$1,350 | sign margin (\$) | at sign margin | effect in 95% CI | std diff | below 1.96 |
 |---|---|---|---|---|---|---|---|---|---|---|

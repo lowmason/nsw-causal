@@ -1,0 +1,241 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 78f39de..a27e7df 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -74,9 +74,19 @@ Gates G0 to G5 are signed off; Lowell signed off G5 on 2026-12-07. The design fr
+ 
+ The comparison with Imbens and Xu (spec line 362) is in `REPORT.md`, section "Comparison with Imbens and Xu". Their materials may now be read and cited. Lowell signed off the comparison on 2026-12-07.
+ 
+-After G5, two *exploratory* analyses were added, logged in `DEVIATIONS.md` ("After G5"), and approved by Lowell on 2026-12-07:
++After G5, *exploratory* analyses were added, logged in `DEVIATIONS.md` ("After G5"). Lowell approved the first two on 2026-12-07:
+ 
+ - The omitted-variable-bias analysis beside Imbens and Xu's Figure B3 (spec §9, optional): `notebooks/nsw_09_ovb_re75.py`, `results/ovb_re75.md`, and the rerun of their steps in `scripts/nsw_ix_figb3_rerun.R` and `scripts/nsw_ix_ovb_check.py`. REPORT subsection "Omitted-variable bias beside Figure B3".
+ - LaLonde's full male sample with CPS-SSA-1 (spec §10, stretch): raw files in `data/raw/nsw_lalonde/`, `notebooks/nsw_10_lalonde.py`, `results/lalonde.md`, region `data/processed/nsw/region_lalonde_cps.parquet`. REPORT section "LaLonde's full male sample".
+ 
++The later ones follow `specs/nsw-benchmark.md` (requirements R1 to R26) in the stages of `specs/nsw-benchmark-roadmap.md`. Lowell signed off Stages 1 to 6, the last on 2026-12-31:
++
++- Stage 1: the Dehejia–Wahba subsample without the 1974 terms (`notebooks/nsw_11_dw_no74.py`), and the finding that the raw files do not identify the early assignees (`scripts/nsw_early_assignment_check.py`).
++- Stage 2: second readings, the lower bound on confounding strength and the two prediction rules.
++- Stage 3: new estimators on the existing regions, and A5 under both outcome models.
++- Stage 4: fractional random weights, sharp bounds and block calibration.
++- Stage 5: the second region on the odds scale (`region_odds_*.parquet`).
++- Stage 6: the simulation of the whole pipeline (`reports/nsw/sim/stage6/`). Its phase 1 part files are not in git.
++- Stage 7: wording corrections (plan 9). The roadmap records its state.
++
+ Any further analysis is post-G5: log it in `DEVIATIONS.md` before its outcome load, label its results *exploratory*, and leave the frozen files and region files unchanged. Open items are in `specs/deferred_items.md`.
+diff --git a/README.md b/README.md
+index a4d4f91..53fcb42 100644
+--- a/README.md
++++ b/README.md
+@@ -13,12 +13,12 @@
+ - δ = \$3,400, fixed before the benchmark was opened. "Agrees within δ" means that the 90% interval of b̂ lies inside [−\$3,400, \$3,400].
+ - The A2 estimate of the effect is \$1,925, with 95% interval [\$371, \$3,553].
+ - Agreement within δ is not proof of the identifying assumption. Balance, model fit, the placebo and agreement among arms cannot prove it either.
+-- The placebo on 1975 earnings was inconclusive. The 95% sensitivity interval for A2 contains 0 from Λ\* = 1.0752.
++- The placebo on 1975 earnings was inconclusive. The 95% sensitivity interval for A2 contains 0 from Λ\* = 1.0752. Λ also absorbs misspecification of the odds model, so this is fragility to any departure, not to confounding alone. An *exploratory* second reading of the placebo is "detected difference" ([`second_readings.md`](reports/nsw/results/second_readings.md)).
+ 
+ **Beside Imbens and Xu (2025).** Their LDW analysis uses the same data with a similar trimming design. Their trimmed samples hold different men: 163 treated men matched 1:1 to CPS-SSA-1 men, against 154 treated men and 3,979 CPS-SSA-1 men in R. So the two studies are set side by side, each on its own population. Their figures are *estimate*s from their tutorial, chapter 2.
+ 
+-- On CPS-SSA-1, most of their adjusted estimates also fall below their own benchmark of \$1,911, by a few hundred dollars.
+-- Their placebo on 1975 earnings fails a test against zero. This project's A2 placebo interval also excludes zero. The freeze's margin rule calls it inconclusive. The rule differs, not the estimate.
++- On CPS-SSA-1, most of their adjusted estimates also fall below their own benchmark of \$1,911, by a few hundred dollars. They warn that this sample is an outlier in how well it recovers the benchmark. The agreement here carries the same warning.
++- Their placebo on 1975 earnings fails a test against zero. This project's A2 placebo interval also excludes zero. The freeze's margin rule calls it inconclusive. The rule differs, not the estimate. The *exploratory* second reading, "detected difference", agrees with their test.
+ - On PSID-1, both studies find negative estimates beside a benchmark near zero. Imbens and Xu say the methods fail there. Here A2 and A6 agree within δ only because δ is wide.
+ 
+ Full report: [`reports/nsw/REPORT.md`](reports/nsw/REPORT.md). One-page brief: [`reports/nsw/BRIEF.md`](reports/nsw/BRIEF.md).
+@@ -32,7 +32,15 @@ Full report: [`reports/nsw/REPORT.md`](reports/nsw/REPORT.md). One-page brief: [
+ - [blinded statement](reports/nsw/BLINDED_STATEMENT.md), written before the benchmark was opened, set beside the benchmark in the report.
+ - Predictions, written before each result and scored after it.
+ - A comparison with Imbens and Xu's results, each study on its own population (report section "Comparison with Imbens and Xu").
+-- Two *exploratory* analyses added after the G5 sign-off (2026-12-07): an omitted-variable-bias analysis set beside Imbens and Xu's Figure B3, and LaLonde's full male sample (297 treated men, no 1974 earnings). On LaLonde's sample, A2's bias interval excludes zero, while A6 agrees within δ (report sections "Omitted-variable bias beside Figure B3" and "LaLonde's full male sample").
++- *Exploratory* analyses added after the G5 sign-off (2026-12-07). None changes a frozen value or verdict. Each is in the report section named here:
++  - An omitted-variable-bias analysis set beside Imbens and Xu's Figure B3 ("Omitted-variable bias beside Figure B3").
++  - LaLonde's full male sample, with 297 treated men and no 1974 earnings ("LaLonde's full male sample"). A2's bias interval excludes zero there, and A6 agrees within δ. So agreement on the Dehejia–Wahba subsample is fragile. It does not show that A6 is more reliable.
++  - The Dehejia–Wahba subsample without the 1974 terms ("The 2×2 sample decomposition"). A check of the raw files found that they do not identify the early assignees, so that subsample cannot be run.
++  - Second readings of the verdicts and the placebo, and a lower bound on confounding strength (blocks headed "Second reading").
++  - New estimates: controls as pseudo-treated, an adjusted benchmark, a doubly robust A6, and A5 under both outcome models (blocks headed "New estimate").
++  - Fractional random weights, sharp bounds and a block calibration of Λ (blocks headed "Resampling and sensitivity").
++  - A second region, cut on the odds scale (blocks headed "Second region").
++  - A simulation of the whole pipeline, with verdict rates and interval coverage ("The whole pipeline under simulation", [`TABLE.md`](reports/nsw/sim/stage6/TABLE.md)).
+ 
+ ## How to reproduce
+ 
+@@ -50,18 +58,20 @@ Full report: [`reports/nsw/REPORT.md`](reports/nsw/REPORT.md). One-page brief: [
+    8. `uv run python notebooks/nsw_08_psid.py`
+    9. `uv run python notebooks/nsw_09_ovb_re75.py` (exploratory, after G5)
+    10. `uv run python notebooks/nsw_10_lalonde.py` (exploratory, after G5)
++   11. `uv run python notebooks/nsw_11_dw_no74.py` (exploratory, after G5)
+ 5. The simulation commands are in [`reports/nsw/sim/TABLE.md`](reports/nsw/sim/TABLE.md).
++6. The other *exploratory* steps are scripts in `scripts/`. The report's table "Commands and runs" gives each command, the commit it ran from and its output.
+ 
+-The notebooks rewrite the result files in `reports/nsw/results/` and append rows to `reports/nsw/ACCESS_LOG.md`. Notebooks 07 and 08 load the experimental controls' 1978 earnings, and notebook 10 loads those of LaLonde's controls. Notebook 02 rewrites the frozen region files `data/processed/nsw/region_cps.parquet` and `region_placebo_cps.parquet`. Its fixed seeds reproduce them byte for byte, and the later notebooks refuse a region file whose digest differs from the freeze. If a later notebook stops with `RegionDigestError`, restore the files with `git checkout -- data/processed/nsw/`. Seeds, commands and digests are in the report's section "Reproducibility".
++The notebooks rewrite the result files in `reports/nsw/results/` and append rows to `reports/nsw/ACCESS_LOG.md`. Notebooks 07, 08 and 11 load the experimental controls' 1978 earnings, and notebook 10 loads those of LaLonde's controls. Three scripts also load them: `nsw_new_estimates.py`, `nsw_frw.py` and `nsw_odds_region_run.py`. Notebook 02 rewrites the frozen region files `data/processed/nsw/region_cps.parquet` and `region_placebo_cps.parquet`. Its fixed seeds reproduce them byte for byte, and the later notebooks refuse a region file whose digest differs from the freeze. If a later notebook stops with `RegionDigestError`, restore the files with `git checkout -- data/processed/nsw/`. Seeds, commands and digests are in the report's section "Reproducibility".
+ 
+ ## Repository layout
+ 
+ - `data/raw/nsw/`: the four Dehejia–Wahba files, unchanged, with `SHA256SUMS`.
+ - `data/raw/nsw_lalonde/`: LaLonde's male sample files from the same page, with their own `SHA256SUMS`. Used only by the exploratory notebook 10.
+-- `data/processed/nsw/`: the frozen CPS-SSA-1 region files. Later steps wrote the near-treated sets, the PSID-1 region files and the LaLonde region file (`region_lalonde_cps.parquet`), and these are not frozen.
++- `data/processed/nsw/`: the frozen CPS-SSA-1 region files. Later steps wrote the near-treated sets, the PSID-1 region files, the LaLonde region file (`region_lalonde_cps.parquet`), the subsample region without the 1974 terms (`region_dw_no74_cps.parquet`) and the four second-region files (`region_odds_*.parquet`). These are not frozen.
+ - `src/nsw_causal/`: the loader that withholds outcomes, the estimators, the simulator, the sensitivity model and the verdict rules.
+ - `notebooks/`: the analysis steps, as percent-format `.py` scripts.
+-- `scripts/`: the download, the check of published figures and the simulation runner.
++- `scripts/`: the download, the check of published figures, the simulation runners and the *exploratory* runs after G5.
+ - `tests/`: the test suite.
+ - `reports/nsw/`: the audit, the memo, the freeze, the access log, the blinded statement, the deviations log, the report and the brief.
+ - `reports/nsw/results/`, `reports/nsw/sim/` and `reports/nsw/figures/`: the result files of each step.
+diff --git a/reports/nsw/BRIEF.md b/reports/nsw/BRIEF.md
+index b9d9f53..f4cce64 100644
+--- a/reports/nsw/BRIEF.md
++++ b/reports/nsw/BRIEF.md
+@@ -29,17 +29,21 @@ The survey comparison came close to the lottery's answer for these men. All figu
+ ## How far to trust it
+ 
+ - **Agreement here is not proof.** The survey comparison works only if the survey men and the NSW men differ in nothing that matters beyond the recorded facts. No data can prove that. Without the lottery, nobody could have known that the answer was close.
+-- **The warning signs were real.** A check on 1975 earnings, before the program, did not pass and did not fail. A small hidden difference between the groups would have been enough to make the survey result uncertain in sign.
++- **The warning signs were real.** A check on 1975 earnings, before the program, did not pass and did not fail. A small hidden difference between the groups would have been enough to make the survey result uncertain in sign. A small error in the method's model would do the same. A later, *exploratory* reading of the check is "detected difference" ([report](REPORT.md), "The placebo").
+ - **The answer is narrow.** It covers one year of earnings, for men like the 154 kept. It says nothing about the men left out or about later years.
+ - **A second survey gives a weaker check.** The same method was run on a second survey (PSID-1) after the lottery answer was known. It again came within the tolerance of the lottery answer on its own group of men. Its warning check on 1975 earnings gave no verdict, because too many of its repeated fits failed. That check is withheld, not passed.
+-- **A different sample gives a weaker answer.** After the review, the method was rerun on LaLonde's original, larger group of program men, which lacks 1974 earnings. There the survey method fell about \$1,400 short of that group's lottery answer, more than chance explains, though still inside the margin. The method that compares changes in earnings came within about \$440. This check was added after Lowell's main review, and he approved it separately.
++- **A different sample gives a weaker answer.** After the review, the method was rerun on LaLonde's original, larger group of program men, which lacks 1974 earnings. There the survey method fell about \$1,400 short of that group's lottery answer, more than chance explains, though still inside the margin. The method that compares changes in earnings came within about \$440, with a wide range. So the close answer above is fragile. This does not show that the second method is more reliable. This check was added after Lowell's main review, and he approved it separately.
+ 
+ ## Beside earlier work
+ 
+ Imbens and Xu (2025) studied the same data with a similar design. They kept a slightly different group of men: 163 program men, each paired with one survey man. So their figures describe a different group, and the two studies are set side by side, not subtracted.
+ 
+-- **The same direction.** Most of their survey methods also fell a few hundred dollars short of the lottery's answer for their group. Their lottery answer was about \$1,911.
+-- **The same warning, judged by a different rule.** Their check on 1975 earnings found a gap that was too large to be chance, and they read it as a failure. This project's check found a similar gap. Its rule, set in advance, compared the gap with a margin, so it gave no verdict. Under their rule, this project's check would also fail.
++- **The same direction.** Most of their survey methods also fell a few hundred dollars short of the lottery's answer for their group. Their lottery answer was about \$1,911. They also warn that this sample recovers the lottery's answer unusually well. The close answer here carries the same warning.
++- **The same warning, judged by a different rule.** Their check on 1975 earnings found a gap that was too large to be chance, and they read it as a failure. This project's check found a similar gap. Its rule, set in advance, compared the gap with a margin, so it gave no verdict. Under their rule, this project's check would also fail. The *exploratory* second reading agrees with them.
+ - **The second survey.** Both studies found the survey estimates negative beside a lottery answer near zero. Imbens and Xu say the methods fail there. This project's verdict was "agrees within the margin" only because the margin is wide.
+ 
++## Added later
++
++After the main review, *exploratory* checks were added: other estimates, other ways to measure uncertainty, a second group of men and a simulation of the whole method. None changes the verdicts above. In the simulation, the main method raised a false alarm about 5% of the time where its assumption held ([table](sim/stage6/TABLE.md); [report](REPORT.md), "The whole pipeline under simulation").
++
+ Full details and sources: [the report](REPORT.md).
+diff --git a/reports/nsw/results/odds_region.md b/reports/nsw/results/odds_region.md
+index 4fb5cc8..54117a3 100644
+--- a/reports/nsw/results/odds_region.md
++++ b/reports/nsw/results/odds_region.md
+@@ -26,7 +26,8 @@ changes.
+ - Units: the estimators work in \$1,000s. The tables print 1982 dollars.
+ - Labels: every point, interval, verdict and reading is an *estimate*, and *exploratory*.
+   δ = \$3,400 and δ_P = \$1,000 are frozen
+-  *assumption*s. The digests and the sizes are *closed form*.
++  *assumption*s. The digests are *closed form*. The sizes are *estimate*s.
++  (Corrected by hand on 2026-12-31, plan 9: the run wrote *closed form* for the sizes too.)
+ - Same population (R2): each bias contrast uses the estimate, the benchmark and the bias of one
+   region and one replicate. The placebo uses its own placebo region, whose benchmark is its own.
+   The regions are set side by side and never combined.
+diff --git a/specs/completed/nsw-benchmark-stage6-simulation.md b/specs/completed/nsw-benchmark-stage6-simulation.md
+index ca5537d..091f4af 100644
+--- a/specs/completed/nsw-benchmark-stage6-simulation.md
++++ b/specs/completed/nsw-benchmark-stage6-simulation.md
+@@ -55,7 +55,7 @@ All three scenarios use the 16,437 real covariate rows (DW treated, DW controls
+ 
+ | Name | Form | Role |
+ |---|---|---|
+-| `a` (reference) | frozen scenario (a), unchanged | The frozen overlap (Kish ESS about 1,300), for comparison |
++| `a` (reference) | frozen scenario (a), unchanged | The frozen overlap, for comparison (median Kish ESS 521 in the run, *estimate*; about 1,300 is the closed form figure over all 16,437 rows, without trimming) |
+ | `a_low` | (a) with the selection scaled by k | Sound design for A2 at real overlap: false alarms and coverage |
+ | `e_low` | (e) with the same scaling by k | Hidden confounder U at real overlap: detection |
+ 
+diff --git a/specs/nsw-benchmark-methodology.md b/specs/nsw-benchmark-methodology.md
+index 747b7c8..f723e6d 100644
+--- a/specs/nsw-benchmark-methodology.md
++++ b/specs/nsw-benchmark-methodology.md
+@@ -216,8 +216,8 @@ Only the $Y(0)$ half of exchangeability and one side of positivity are needed. T
+ - **A0, unweighted.** $\hat\nu = $ mean of $Y$ over $K$. A reference for how much adjustment does.
+ - **A1, linear standardization.** Least squares of $Y$ on $\phi(X)$ over $K$; average the fitted values over $T$. Equivalent to weights $w_j = \bar\phi_T^\top(M^\top M)^{-1}\phi_j$, which sum to one, balance $\phi$ exactly and can be negative. These are the regression-estimator (chi-square calibration) weights of survey sampling.
+ - **A2, odds weighting (primary).** Logistic regression by maximum likelihood of treated-versus-comparison on $\phi$, over $T \cup K$. $w_j \propto \hat o(X_j)$, normalized to sum to one. This model is separate from the trimming model on purpose: trimming must be arm-blind, while these weights target the treated men.
+-- **A3, entropy calibration.** Weights that minimize Kullback–Leibler divergence from uniform subject to $\sum_j w_j \phi_j = \bar\phi_T$. The solution is an exponential tilt, $w_j \propto \exp(\lambda^\top\phi_j)$, which is raking to the treated means. If no solution exists, squared terms are dropped in a fixed order ($E_{75}^2$, $E_{74}^2$, education², age²) and each drop is reported.
+-- **A4, augmented.** A1's averaged prediction plus the A2-weighted mean of A1's residuals over $K$. Its error is a product of the outcome-model error and the odds-model error.
++- **A3, exponential tilt (generalized raking).** Weights that minimize Kullback–Leibler divergence from uniform subject to $\sum_j w_j \phi_j = \bar\phi_T$. The solution is an exponential tilt, $w_j \propto \exp(\lambda^\top\phi_j)$, which is generalized raking to the treated means of $\phi$. If no solution exists, squared terms are dropped in a fixed order ($E_{75}^2$, $E_{74}^2$, education², age²) and each drop is reported. After a drop, balance and the "one of two models" protection hold for the reduced basis only. On $R$ and on the PSID-1 region no term was dropped, so the basis is the full $\phi$.
++- **A4, augmented.** A1's averaged prediction plus the A2-weighted mean of A1's residuals over $K$. When both models are wrong, its bias is a product of the outcome-model error and the odds-model error. Its sampling error is first order.
+ - **A5, posterior standardization.** A Bayesian outcome model fit to $K$, with predictions averaged over $T$.
+   - Baseline: $Y \mid X \sim N(a + \beta^\top\tilde\phi(X), \sigma^2)$, with $\tilde\phi$ the standardized basis. Priors, in \$1,000s: $a \sim N(13.65, 9^2)$, $\beta_k \sim N(0, 2.5^2)$, $\sigma \sim \text{HalfNormal}(10)$, chosen by a prior predictive check.
+   - Check: among $K_{\text{near}}$, compare the observed share of zero outcomes with its posterior predictive distribution. If the observed share falls outside the central 90% interval, switch to the one pre-specified alternative.
+@@ -264,7 +264,7 @@ Same region $R$, same replicates.
+ 2. The log-odds on $\phi_D$ are linear. No outcome-model or augmented version of this design was built.
+ 3. $R$ was built with $E_{75}$ among its covariates. So the design conditions on 1975 earnings through the region while differencing them out in the estimator.
+ 4. One pre-period only. The pre-trend check (C8) uses a different region and gets no verdict.
+-5. The two designs are not nested. Under a pure dip, the analyst's ruling was that the levels arms are also biased upward, since they treat a low $E_{75}$ as permanent. So opposite-signed $\hat b$ for the two designs is the pattern expected from stable unmeasured disadvantage, not from the dip alone.
++5. The two designs are not nested. Under a pure dip, the analyst's ruling was that the levels arms are also biased upward, since they treat a low $E_{75}$ as permanent. So opposite-signed $\hat b$ for the two designs is consistent with stable unmeasured disadvantage plus an upward push on the change design, not with the dip alone. Stable disadvantage alone predicts about zero bias for the change design. Both intervals contain zero, so the data do not establish the pattern.
+ 
+ **Evaluation criteria.** Its own $\hat b$, interval and verdict (C5, C7). Simulation scenario (g) is the scenario built to break it. The report sets its $\hat b$ beside the primary arm's and states which side of zero each fell on against the recorded expectations.
+ 
+@@ -279,7 +279,7 @@ Same region $R$, same replicates.
+ **Assumptions and limitations.**
+ 
+ 1. Cross-component assumption 4: the retained NSW men are a valid experiment.
+-2. Chance covariate imbalance between $T$ and $C$ adds variance to $\hat b$ but no bias over the lottery. $\bar Y_C$ and $\hat\nu^{(a)}$ then target slightly different covariate mixes in a given sample.
++2. Chance covariate imbalance between $T$ and $C$ adds variance to $\hat b$ but no bias over the lottery. Given the realized assignment, it is a fixed offset that can be estimated. The claim depends on cross-component assumption 4: the rule that decides whose outcome is observed must be the same in both arms. $\bar Y_C$ and $\hat\nu^{(a)}$ then target slightly different covariate mixes in a given sample.
+ 3. The benchmark is imprecise. Its standard error on $R$ is about \$800 (*estimate*). Tight agreement may be out of reach at this sample size.
+ 4. For A5, $\hat b$ is $\bar Y_C$ minus posterior draws of the control mean, with $\bar Y_C$ held fixed. It is not on the footing of the other arms and gets no verdict.
+ 
+@@ -409,7 +409,7 @@ This applies Zhao, Small and Bhattacharya (2019). The mapping: comparison men ar
+ 
+ ### C10. Simulation validation with predictions
+ 
+-**Problem formulation.** Before real outcomes are seen, show that each arm works where its assumptions hold and fails where they do not, and record whether the analyst could say in advance which is which.
++**Problem formulation.** Before real outcomes are seen, check that each arm behaves as derived under chosen processes, and record whether the analyst could say in advance which is which.
+ 
+ **Procedure.**
+ 
+@@ -438,6 +438,7 @@ This applies Zhao, Small and Bhattacharya (2019). The mapping: comparison men ar
+ 3. Coverage in the loop is for the cheaper interval (C6, limitation 4), not the resampling interval used on real data.
+ 4. The scoring thresholds were set after the predictions and after the simulation results were visible. The "biased" tier counts any bias beyond Monte Carlo error, however small.
+ 5. In scenario (a), A6 is biased upward by construction: $Y(0)$ depends on $E_{75}$ with coefficient 0.5, so parallel trends fails there. The analyst ruled this a property of the scenario, not an arm failure. So no scenario shows A6 working where the levels arms fail.
++6. The simulation shows only that each arm behaved as derived under seven chosen processes. It cannot show that an arm is right on the real data.
+ 6. The verdict rules of C7 were not run inside the simulation. Their error rates are not measured.
+ 
+ **Evaluation criteria.** An arm that fails scenario (a) is fixed before the freeze. On record: 49 scored rows, 40 hits, 4 misses, 5 not scored. The misses: A2 in (d), and A2, A3, A4 in (f), where the analyst predicted bias and none appeared. The weighting arms had bias under 0.08 (\$1,000s) in (a) to (d) and (f), about 1.8 in (e) and about 0.3 in (g). A6's bias ran from 0.13 to 0.40 outside (e) and (g), 2.07 in (e) and 0.72 in (g).
+@@ -458,6 +459,7 @@ This applies Zhao, Small and Bhattacharya (2019). The mapping: comparison men ar
+ 1. Neither check is blinded.
+ 2. Results across regions are set side by side and never subtracted. So "transfer" is judged by whether verdicts and diagnostics repeat, not by a formal test.
+ 3. The full-sample run changes two things at once: the sample and the covariate set.
++4. The record supports "agreement on the Dehejia–Wahba subsample is fragile". It does not support "the change design is more reliable".
+ 
+ **Evaluation criteria.** Verdicts and diagnostics on each sample. See "Results on record".
+ 
+@@ -484,6 +486,8 @@ Context for the reviewer. All values are *estimate*s; $\delta$ and $\delta_P$ ar
+ 
+ Other arms' $\hat b$ on $R$: A0 −\$4,016; A1 −\$737; A3 −\$383; A4 −\$372; A5 −\$1,488 (posterior interval excludes zero; the two-part model was selected by the switch rule). At $\Lambda = 1.25$, $\text{CI}_\Lambda$ on $R$ is [−\$813, \$4,591]. About half of the $r_j$ fall outside $[1/1.25, 1.25]$.
+ 
++The agreement on CPS-SSA-1 carries a warning from Imbens and Xu (2025): this sample is an outlier in how well it recovers the benchmark.
++
+ The blinded statement, written before the benchmark was opened, said that the evidence suggests NSW raised 1978 earnings, and expressed limited confidence in that causal conclusion, citing the placebo and $\Lambda^*$.
+ 
+ ## Open questions for the reviewer
+@@ -508,7 +512,7 @@ The blinded statement, written before the benchmark was opened, said that the ev
+ **Change design (C4)**
+ 
+ 9. Is A6, with odds weights on a basis without 1975 earnings and a region built with them, a fair implementation of conditional difference-in-differences? What do current doubly robust difference-in-differences estimators add here?
+-10. The two designs' $\hat b$ fell on the sides expected from stable unmeasured disadvantage, with both intervals containing zero. Is there a formal way to combine two designs with different assumptions, such as bracketing, rather than reading them side by side?
++10. The two designs' $\hat b$ fell on sides consistent with stable unmeasured disadvantage plus an upward push on the change design, with both intervals containing zero. Is there a formal way to combine two designs with different assumptions, such as bracketing, rather than reading them side by side?
+ 
+ **Benchmark and inference (C5, C6)**
+ 
+@@ -533,7 +537,7 @@ The blinded statement, written before the benchmark was opened, said that the ev
+ 
+ **Simulation (C10)**
+ 
+-20. The simulation does not trim, uses a cheaper interval than the real analysis, and never runs the verdict rules. Which of these gaps most weakens the claim that the pipeline was validated before use?
++20. The simulation does not trim, uses a cheaper interval than the real analysis, and never runs the verdict rules. Which of these gaps most weakens the claim that each arm behaved as derived under seven chosen processes?
+ 21. Is scoring directional predictions against thresholds set after the predictions a meaningful record? What would a proper pre-registered scoring rule look like?
+ 
+ **Transfer (C11) and the whole**
+diff --git a/specs/nsw-refrences.md b/specs/nsw-refrences.md
+index 17e2a49..bdc7503 100644
+--- a/specs/nsw-refrences.md
++++ b/specs/nsw-refrences.md
+@@ -58,7 +58,7 @@ All works below were read on 2026-12-07. Each entry says which version was read,
+ 
+ - Steiner, P. M., and Wong, V. C. (2018). Assessing correspondence between experimental and nonexperimental estimates in within-study comparisons. *Evaluation Review* 42(2), 214–247. https://doi.org/10.1177/0193841X18773807 (Crossref and OpenAlex, PMID 29772913). *confirm*: not read in full. Only the abstract was read. The article is closed: Sage refused the fetch (HTTP 403), PubMed has no PMC copy, OpenAlex and Semantic Scholar list no open copy, and no working paper with the same title was found. The abstract says the article compares distance-based correspondence measures by simulation and recommends one approach that combines significance testing and equivalence testing. The four outcome names and definitions below come from a later paper by the same authors, read in part (pages 13–17): Steiner, P. M., Sheehan, P., and Wong, V. C. (2022), Correspondence measures for assessing replication success, EdWorkingPaper 22-608, version of July 2022, https://doi.org/10.26300/mgf3-c460. That paper credits the correspondence test to Steiner and Wong (2018) and to Tryon and Lewis (2008). It combines a difference test with an equivalence test, which is two one-sided tests against a margin δ_E (equations 5 and 6, page 14). Its equation (8), pages 15–16, gives four outcomes. Equivalence: the difference test is not significant and the equivalence test is significant. Difference: the difference test is significant and the equivalence test is not. Trivial difference: both tests are significant, so the effects differ, but by less than δ_E. Indeterminacy: neither test is significant, so the data show neither a difference nor equivalence. The spec's mapping of the four verdict labels rests on these definitions. It stays *confirm* until the 2018 article itself is read.
+ - Ding, P., and Li, F. (2019). A bracketing relationship between difference-in-differences and lagged-dependent-variable adjustment. *Political Analysis* 27(4), 605–615. https://doi.org/10.1017/pan.2019.25 (Crossref and OpenAlex). Preprint: https://arxiv.org/abs/1903.06286 (v3, 22 June 2019). Read in full: the open-access publisher PDF. The setting has two periods, t and t + 1, and two groups, G = 0 and G = 1. The estimand is the ATT. Section 3 holds the covariates X fixed and drops them from the notation (page 608). Assumption 1 is parallel trends given X. Assumption 2 is ignorability given the lagged outcome Y_t and X (page 607). Proposition 1 (page 608) is a numerical identity without covariates: the two linear lagged-outcome estimates equal (Ȳ1,t+1 − Ȳ0,t+1) − β̂(Ȳ1,t − Ȳ0,t), so they differ from the difference-in-differences estimate only through the slope β̂. Condition 1, stationarity, requires ∂E(Y_t+1 | G = 0, Y_t = y)/∂y < 1 for all y (page 609). Condition 2, stochastic monotonicity, is (a) F_Yt(y | G = 1) ≥ F_Yt(y | G = 0) for all y, so the treated group has smaller lagged outcomes, or (b) the reverse inequality (page 610). Both conditions involve only observed data, and the paper calls them testable (page 610). Theorem 1 (page 610): under Conditions 1 and 2(a), the difference-in-differences effect τ̃_DID is at least the lagged-outcome effect τ̃_LDV, and under Conditions 1 and 2(b) it is at most τ̃_LDV. The ordering holds without Assumption 1 or 2. The two quantities bound the true ATT only if Assumption 1 or Assumption 2 holds. When neither holds, the paper says the bracket does not tell whether the true effect lies inside it (page 610). The direction of the ordering comes from Condition 2, not from the sign of the effect. The abstract's sentence about a true positive effect introduces the linear result of Angrist and Pischke (2009), which the paper extends through Theorem 1 (pages 605–606). Corollary 1 (page 611): the same ordering holds for the inverse-probability-weighting forms, equations (11) and (12).
+-- Wang, S. V., Schneeweiss, S., and the RCT-DUPLICATE Initiative (2023). Emulation of randomized clinical trials with nonrandomized database analyses: results of 32 clinical trials. *JAMA* 329(16), 1376–1385. https://doi.org/10.1001/jama.2023.4221 (Crossref and OpenAlex). Read in full: the article text and Tables 1 and 2 at PMC (PMC10130954), with the formula read from its image there. Supplement 1 was not read. This paper states both agreement measures and the threshold explicitly. The Methods subsection "Predefined Binary Agreement Metrics Between RCT and Database Study Findings" lists three predefined binary metrics. Estimate agreement: the database-study estimate lies within the 95% CI of the trial result. Standardized-difference agreement: |z| < 1.96, with z = (θ̂_RCT − θ̂_RWE)/√(σ̂²_RCT + σ̂²_RWE). Here θ̂ are the two effect estimates, "usually log hazard ratios", and σ̂² are their variances. The denominator adds the two variances and has no covariance term. Note c of Table 1 says that with large samples and α = .05 the null of no difference is rejected whenever |z| > 1.96. PMC lists a correction, "Data Errors", *JAMA* 331(14), 1236, https://doi.org/10.1001/jama.2024.5022. Its text was not read. *confirm*: a fetch-tool summary, read only as a summary, says the correction changes statistical significance agreement (75% becomes 72%) and does not touch the two measures. The paper cites its reference 14 as the source of the predefined metrics: Franklin, J. M., Pawar, A., Martin, D., et al. (2020), Nonrandomized real-world evidence to support regulatory decision making: process for a randomized trial replication project, *Clinical Pharmacology & Therapeutics* 107(4), 817–826, https://doi.org/10.1002/cpt.1633. That paper is closed: OpenAlex and Semantic Scholar list no open copy, and PubMed has no PMC copy. It was not read and is not cited as support.
++- Wang, S. V., Schneeweiss, S., and the RCT-DUPLICATE Initiative (2023). Emulation of randomized clinical trials with nonrandomized database analyses: results of 32 clinical trials. *JAMA* 329(16), 1376–1385. https://doi.org/10.1001/jama.2023.4221 (Crossref and OpenAlex). Read in full: the article text and Tables 1 and 2 at PMC (PMC10130954), with the formula read from its image there. Supplement 1 was not read. This paper states both agreement measures and the threshold explicitly. The Methods subsection "Predefined Binary Agreement Metrics Between RCT and Database Study Findings" lists three predefined binary metrics. Estimate agreement: the database-study estimate lies within the 95% CI of the trial result. Standardized-difference agreement: |z| < 1.96, with z = (θ̂_RCT − θ̂_RWE)/√(σ̂²_RCT + σ̂²_RWE). Here θ̂ are the two effect estimates, "usually log hazard ratios", and σ̂² are their variances. The denominator adds the two variances and has no covariance term. Note c of Table 1 says that with large samples and α = .05 the null of no difference is rejected whenever |z| > 1.96. PMC lists a correction, "Data Errors", *JAMA* 331(14), 1236, https://doi.org/10.1001/jama.2024.5022. Read in full on 2026-12-31 at PMC (https://pmc.ncbi.nlm.nih.gov/articles/PMC11004825/). It corrects the statistical significance agreement of the INSPIRE trial, so the overall share is 72%, not 75%. In the subset with larger design differences, full or partial agreement is 50%, not 56%, and full agreement is 31%, not 38%. It also re-marks three trials in Table 1 (CARMELINA, TECOS and SAVOR-TIMI) as partial significance agreement. It does not mention estimate agreement or standardized-difference agreement, the two measures used here. The paper cites its reference 14 as the source of the predefined metrics: Franklin, J. M., Pawar, A., Martin, D., et al. (2020), Nonrandomized real-world evidence to support regulatory decision making: process for a randomized trial replication project, *Clinical Pharmacology & Therapeutics* 107(4), 817–826, https://doi.org/10.1002/cpt.1633. That paper is closed: OpenAlex and Semantic Scholar list no open copy, and PubMed has no PMC copy. It was not read and is not cited as support.
+ - Franklin, J. M., Patorno, E., Desai, R. J., et al. (2021). Emulating randomized clinical trials with nonrandomized real-world evidence studies: first results from the RCT DUPLICATE initiative. *Circulation* 143(10), 1002–1013. https://doi.org/10.1161/CIRCULATIONAHA.120.051718 (Crossref gives the issue date 9 March 2021, and OpenAlex gives 2020, the online year). Read in full: the NIH author manuscript in PMC (PMC7940583, NIHMS1666246), not the typeset version. The supplement was not read. The Methods subsection "RCT-RWE agreement assessment" names three pre-specified binary metrics and cites its reference 20, the Franklin et al. (2020) paper named in the Wang entry. Estimate agreement is a real-world hazard-ratio estimate within the 95% CI of the trial estimate. The third metric is a hypothesis test on the standardized difference between the two estimates at p < 0.05. The text gives no formula. The legend of Figure 2 states the criterion as a standardized difference below 1.96, and the abstract and Discussion use "<2" and ">2". The Discussion says that with equal variances and no bias, estimate agreement has an 83% chance, and about 5% of emulations would show a standardized difference above 2. For the formula and the 1.96 threshold, cite Wang et al. (2023).
+ - De Bartolomeis, P., Abad, J., Donhauser, K., and Yang, F. (2024). Hidden yet quantifiable: a lower bound for confounding strength using randomized trials. *Proceedings of the 27th International Conference on Artificial Intelligence and Statistics (AISTATS)*, PMLR 238, 1045–1053. https://proceedings.mlr.press/v238/de-bartolomeis24a.html (pages from the PMLR page, title matched in OpenAlex). Preprint: https://arxiv.org/abs/2312.03871 (v4, 19 March 2026). Read in full: the PMLR PDF with its appendix. arXiv v4 was read for Sections 1 to 3, 5 and 6 and Appendix A. Its Section 4 and Appendices B and C were not read. The two versions number some equations differently and state Proposition 3.1 differently, so a citation must name the version. The PMLR PDF prints no page numbers, so the locators below are sections, equations and propositions.
+   - Setting (Section 2). Assumption 2.1, transportability: the conditional effect E[Y(1) − Y(0) | X] is the same in the trial and the observational study. Assumption 2.2, internal validity: in the trial, treatment is independent of (X, U), with P(T = 1) = π in (0, 1). Assumption 2.3, support inclusion: supp(P^rct_X) ⊆ supp(P^os_X). Confounding strength follows Tan's marginal sensitivity model: the odds of treatment given (X, U), divided by the odds given X, lie in [1/Γ, Γ]. The estimand is an ATE over a target covariate distribution, either the trial's or the observational one restricted to the trial's support (Lemma 3.2). The paper does not treat the ATT.

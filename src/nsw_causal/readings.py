@@ -29,7 +29,7 @@ CORRESPONDENCE: dict[tuple[str, ...], str] = {
   (INCONCLUSIVE,): 'indeterminacy',
 }
 
-DELTA_NET = 1.35  # $1,350 net-of-transfer margin (confirm against LaLonde 1986)
+DELTA_NET = 1.35  # $1,350 net-of-transfer margin, half of $2,700 (LaLonde 1986, note 6)
 Z_975 = float(scipy.stats.norm.ppf(0.975))
 
 DIFFERENCE = 'detected difference'

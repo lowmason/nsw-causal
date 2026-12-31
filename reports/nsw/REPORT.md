@@ -2,7 +2,7 @@
 
 Designed and directed by Lowell Mason; implemented with Claude Code. Design decisions, predictions and the blinded statement are Lowell's own.
 
-**Status.** Claude's draft of 2026-12-07, for Lowell's G5 review at Checkpoint L8. It reports spec §8.3 steps 1 to 6 for the CPS-SSA-1 comparison sample. Lowell ruled on the scores of real-data items 1 and 3 at L8 (2026-12-07). The PSID-1 section reports the replication on PSID-1 (spec §8.4). It ran after the unblinding, so it is not blinded. Lowell signed off G5 on 2026-12-07 (see the last line). After the sign-off, Claude added the comparison with Imbens and Xu at Lowell's request: the section "Comparison with Imbens and Xu", with one-line pointers to it on page one, beside the blinded statement and in "Limitations". Lowell reviewed those additions, with the matching text in `BRIEF.md` and the README, and signed them off on 2026-12-07. Later on 2026-12-07, at Lowell's request, Claude added three *exploratory* analyses: "LaLonde's full male sample", "The 2×2 sample decomposition" and, inside the comparison section, "Omitted-variable bias beside Figure B3". Lowell approved the omitted-variable-bias part and the LaLonde section on 2026-12-07. Lowell signed off the 2×2 section with Stage 1 on 2026-12-07. Later on 2026-12-07, Claude added Stage 2's second readings (`specs/nsw-benchmark.md` requirements 5 to 12). Each is a block headed "Second reading (added after the sign-off, *exploratory*)" at the end of the section it qualifies. Their numbers come from `results/second_readings.md`, `results/lower_bound.md` and `results/prediction_rules.md`. The blocks change no frozen verdict or label. Lowell signed off Stage 2 on 2026-12-07. On 2026-12-08, Claude added Stage 3's new estimates (`specs/nsw-benchmark.md` requirements 13 to 17). Each is a block headed "New estimate (added after the sign-off, *exploratory*)" at the end of the section it qualifies. Their numbers come from `results/new_estimates.md` and `results/a5_both.md`. The blocks change no frozen value, verdict or label. Lowell signed off Stage 3 on 2026-12-08. On 2026-12-09, Claude added Stage 4's resampling and sensitivity results (`specs/nsw-benchmark.md` requirements 18 to 20). Each is a block headed "Resampling and sensitivity (added after the sign-off, *exploratory*)" at the end of the section it qualifies. Their numbers come from `results/frw.md`, `results/sharp_bounds.md` and `results/block_calibration.md`. The runs were on 2026-12-08 (requirement 18) and 2026-12-09 (requirements 19 and 20). The blocks change no frozen value, verdict or label. They are Claude's draft for Lowell's review. Lowell has not yet reviewed Stage 4. On 2026-12-13, Claude added Stage 5's second region (`specs/nsw-benchmark.md` requirement 21). Each part is a block headed "Second region (added after the sign-off, *exploratory*)" at the end of the section it qualifies: "The placebo", "Sensitivity analysis", "The benchmark and the verdicts" and "PSID-1". Their numbers come from `results/odds_region.md`. Lowell picked the cut on 2026-12-09, and the run was on 2026-12-13. The blocks change no frozen value, verdict or label. They are Claude's draft for Lowell's review. Lowell has not yet reviewed Stage 5.
+**Status.** Claude's draft of 2026-12-07, for Lowell's G5 review at Checkpoint L8. It reports spec §8.3 steps 1 to 6 for the CPS-SSA-1 comparison sample. Lowell ruled on the scores of real-data items 1 and 3 at L8 (2026-12-07). The PSID-1 section reports the replication on PSID-1 (spec §8.4). It ran after the unblinding, so it is not blinded. Lowell signed off G5 on 2026-12-07 (see the last line). After the sign-off, Claude added the comparison with Imbens and Xu at Lowell's request: the section "Comparison with Imbens and Xu", with one-line pointers to it on page one, beside the blinded statement and in "Limitations". Lowell reviewed those additions, with the matching text in `BRIEF.md` and the README, and signed them off on 2026-12-07. Later on 2026-12-07, at Lowell's request, Claude added three *exploratory* analyses: "LaLonde's full male sample", "The 2×2 sample decomposition" and, inside the comparison section, "Omitted-variable bias beside Figure B3". Lowell approved the omitted-variable-bias part and the LaLonde section on 2026-12-07. Lowell signed off the 2×2 section with Stage 1 on 2026-12-07. Later on 2026-12-07, Claude added Stage 2's second readings (`specs/nsw-benchmark.md` requirements 5 to 12). Each is a block headed "Second reading (added after the sign-off, *exploratory*)" at the end of the section it qualifies. Their numbers come from `results/second_readings.md`, `results/lower_bound.md` and `results/prediction_rules.md`. The blocks change no frozen verdict or label. Lowell signed off Stage 2 on 2026-12-07. On 2026-12-08, Claude added Stage 3's new estimates (`specs/nsw-benchmark.md` requirements 13 to 17). Each is a block headed "New estimate (added after the sign-off, *exploratory*)" at the end of the section it qualifies. Their numbers come from `results/new_estimates.md` and `results/a5_both.md`. The blocks change no frozen value, verdict or label. Lowell signed off Stage 3 on 2026-12-08. On 2026-12-09, Claude added Stage 4's resampling and sensitivity results (`specs/nsw-benchmark.md` requirements 18 to 20). Each is a block headed "Resampling and sensitivity (added after the sign-off, *exploratory*)" at the end of the section it qualifies. Their numbers come from `results/frw.md`, `results/sharp_bounds.md` and `results/block_calibration.md`. The runs were on 2026-12-08 (requirement 18) and 2026-12-09 (requirements 19 and 20). The blocks change no frozen value, verdict or label. Lowell signed off Stage 4 on 2026-12-09. On 2026-12-13, Claude added Stage 5's second region (`specs/nsw-benchmark.md` requirement 21). Each part is a block headed "Second region (added after the sign-off, *exploratory*)" at the end of the section it qualifies: "The placebo", "Sensitivity analysis", "The benchmark and the verdicts" and "PSID-1". Their numbers come from `results/odds_region.md`. Lowell picked the cut on 2026-12-09, and the run was on 2026-12-13. The blocks change no frozen value, verdict or label. Lowell signed off Stage 5 on 2026-12-13. On 2026-12-21, Claude added Stage 6's simulation of the whole pipeline (`specs/nsw-benchmark.md` requirement 24), in the section "The whole pipeline under simulation". Lowell signed off Stage 6 on 2026-12-31. Stage 7 then corrected wording in this report (requirement 25). It changed no number or verdict. It corrected one label, in `results/odds_region.md` (`DEVIATIONS.md`, "After G5", the last row).
 
 **Sources.** Every number of this project comes from a committed file, cited beside it. Imbens and Xu's numbers come from their tutorial, their repository's data files and their paper, cited in the section "Comparison with Imbens and Xu". This report computes no new result. A difference or a ratio of reported numbers is marked "arithmetic". The spec is [`specs/nsw-benchmark-spec.md`](../../specs/nsw-benchmark-spec.md). The freeze is [`DESIGN_FREEZE.md`](DESIGN_FREEZE.md) and the memo is [`DESIGN_MEMO.md`](DESIGN_MEMO.md).
 
@@ -54,9 +54,16 @@ All values in the table are *estimate*s. The verdict rules are *assumption*s.
 - The two verdicts answer two pre-registered questions, one for each identifying assumption. No multiplicity correction is applied (spec §8.2).
 - The other arms get estimates and intervals but no verdict. A5's posterior interval is not on the footing of the shared bootstrap, so A5 never gets a verdict (spec §8.2).
 
-**Beside Imbens and Xu.** These verdicts are this project's own, under its pre-registered rules. The section "Comparison with Imbens and Xu" sets them beside Imbens and Xu's reading of the same data, each study on its own population.
+**Beside Imbens and Xu.** These verdicts are this project's own, under its pre-registered rules. The section "Comparison with Imbens and Xu" sets them beside Imbens and Xu's reading of the same data, each study on its own population. They warn that the Dehejia–Wahba subsample with CPS is unusual in how well it recovers the benchmark. So the agreement above does not show that the method works in general.
 
 **Second reading (added after the sign-off, *exploratory*).** Λ\* above reads the sensitivity of the A2 ATT on R. Λ also absorbs misspecification of the logistic odds model. So a Λ\* near 1 means that the A2 interval is fragile to any departure, not to confounding alone. The lower bound on confounding strength on R is 1.0000, so at this sample size the trial cannot detect confounding on R (*exploratory*, see "Sensitivity analysis"). The placebo on R_P has a second reading, "detected difference" (*exploratory*, see "The placebo"). Other second readings sit at the end of the sections they qualify. None changes a frozen verdict or label in the table above.
+
+**Later additions (*exploratory*).** Four further sets of results sit in the sections they qualify. None changes the table above.
+
+- New estimates are in "Arm A5 under the Bayesian reporting rule", "The benchmark and the verdicts", "A2 beside A6", "PSID-1", "LaLonde's full male sample" and "The 2×2 sample decomposition".
+- Fractional random weights, the sharp bounds and the block calibration are in the blocks headed "Resampling and sensitivity". On R, the sharp Λ\* is 1.0964, beside the frozen 1.0752 (*estimate*s).
+- A second region, built with one cut on the odds scale, is in the blocks headed "Second region".
+- Verdict rates and interval coverage under simulation are in "The whole pipeline under simulation".
 
 ## Regions and who was trimmed
 
@@ -169,11 +176,11 @@ Source: [`results/estimates.md`](results/estimates.md). Region R. The outcome is
 | A0 | unweighted CPS mean | −\$1,978 | [−\$3,087, −\$764] | [−\$3,279, −\$544] | equal weights |
 | A1 | linear outcome model on phi | \$1,300 | [\$84, \$2,534] | [−\$109, \$2,807] | 644.0 |
 | A2 | odds weights on phi (primary) | \$1,925 | [\$655, \$3,340] | [\$371, \$3,553] | 156.2 |
-| A3 | entropy-balancing calibration weights on phi | \$1,654 | [\$434, \$2,947] | [\$173, \$3,215] | 229.6 |
+| A3 | exponential-tilt weights (generalized raking) that balance phi | \$1,654 | [\$434, \$2,947] | [\$173, \$3,215] | 229.6 |
 | A4 | A1 plus the A2-weighted mean of A1 residuals | \$1,665 | [\$400, \$3,026] | [\$137, \$3,231] | A2's weights |
 | A6 | A2 odds weights on phi_D, outcome RE78 − RE75 | \$2,230 | [\$984, \$3,575] | [\$705, \$3,824] | 166.2 |
 
-All values are *estimate*s. A0 to A5 rest on the same identifying assumption, so their agreement is not evidence for it (spec §7.4). A1's implied weights are negative for 36.7% of the CPS men in R (`neg_share` 0.366926).
+All values are *estimate*s. A0 to A5 rest on the same identifying assumption, so their agreement is not evidence for it (spec §7.4). A3 balances the full phi here, because it dropped no squared term. When both of A4's models are wrong, its bias is a product of the two model errors. Its sampling error is first order. A1's implied weights are negative for 36.7% of the CPS men in R (`neg_share` 0.366926).
 
 **The CPS ceiling on RE78** (G4_SUMMARY open point 2, accepted by Lowell at L7). Sources: [`results/re78_audit.md`](results/re78_audit.md), [`results/sensitivity.md`](results/sensitivity.md) ("Memo row 6 check") and [`DESIGN_MEMO.md`](DESIGN_MEMO.md) threat row 6.
 
@@ -388,7 +395,7 @@ All values in the table are *estimate*s, in dollars of RE78 (`sharp_bounds.md:90
 
 - On R, at Λ = 1 the sharp point bounds and CI_Λ equal the frozen ones exactly. At each larger grid Λ they lie inside the frozen ones (`sharp_bounds.md:114`, *exploratory*).
 - **What is guaranteed here.** Dorn and Guo's sharpness and coverage results are their Theorems 3 and 4. They need their Condition 2: a bounded conditional density of the outcome that is positive near both quantiles. RE78 has a point mass at zero, which breaks Condition 2. So on R only the Λ = 1 equality and the nesting inside the frozen bounds are guaranteed, and both are algebraic. It is not shown that the sharp bounds are sharp for RE78, or that the sharp CI_Λ covers the identified set (*assumption*, `sharp_bounds.md:78`).
-- **The correction.** Their correction, "Correction", *Journal of the American Statistical Association* 119(548), 3188, is unread (*confirm*). It is not known whether it changes the estimator, the quantile model or the tie rule. Nothing here relies on it (`sharp_bounds.md:80`).
+- **The correction.** Their correction, "Correction", *Journal of the American Statistical Association* 119(548), 3188, was read on 2026-12-31. It changes only the description of two simulation designs on page 2653, not the estimator, the quantile model or the tie rule. So nothing here changes (`sharp_bounds.md:80`).
 - **The solver.** HiGHS solves the quantile and the sharp-bound linear programs (LPs) with presolve off. When that first solve is not optimal, the run solves the LP once more with presolve on, and it stops if that solve is not optimal either. The run did not record whether any LP needed the retry (`sharp_bounds.md:17–21`).
 - **The search.** The sharp CI_Λ need not be monotone in Λ, because the quantile models are refit at a new τ for each Λ. So on R the sharp Λ\* comes from a bisection between the frozen Λ\*, 1.0752, and 1.25, the first grid Λ whose sharp CI_Λ holds 0 (`sharp_bounds.md:73`, *exploratory*). This bracket departs from plan G7, whose search starts at Λ = 1 (plan 6, D6). The sharp Λ_b and the R8 bounds use the bracket of plan G7.
 - On R, the run also checked 10 evenly spaced Λ below the sharp Λ\* and 10 below the sharp Λ_b (`sharp_bounds.md:116`, *exploratory*). Below the sharp Λ\*, no checked Λ has 0 in the sharp CI_Λ. Below the sharp Λ_b, no checked Λ has sharp point bounds that hold the retained control mean, \$4,871.65 (`benchmark.md:26`).
@@ -474,16 +481,16 @@ The two benchmarks differ by \$46. The bootstrap SD of the benchmark is \$802. T
 - "inconsistent, agrees within δ" is trivial difference.
 - "inconclusive" is indeterminacy.
 
-The outcome names come from Steiner and Wong (2018) (*confirm*: only its abstract was read, see `specs/nsw-refrences.md`). They are named here as the source of the labels, not as support. On R, A2 and A6 both map to equivalence (*exploratory*).
+The outcome names come from Steiner and Wong (2018) (Table 1, page 227, read in full on 2026-12-31, see `specs/nsw-refrences.md`). They are named here as the source of the labels, not as support. On R, A2 and A6 both map to equivalence (*exploratory*). This report differs from their advice in two ways. First, they read a trivial difference as a failure to replicate the experiment (page 228), and they give the difference test priority (page 241). This report keeps both parts of the frozen verdict: the bias differs from zero, and it is within δ. Only A2 on R_L has this label. Second, they recommend a margin of 0.1 standard deviations or less (page 241). The margins here are in dollars. δ and the net-of-transfer margin come from program cost, and each is more than twice 0.1 standard deviations of 1978 earnings (arithmetic from LaLonde 1986, Table 3, page 608). The sign-preserving margin comes from the benchmark. A wider margin makes the equivalence label easier to reach. So "equivalence" here means only that the bias is within the dollar margin.
 
 **Three readings beside δ (R6).** Each margin takes the place of δ in the frozen rule, with the same 90% and 95% intervals of b̂.
 
-- The net-of-transfer margin is \$1,350 (*confirm*). It is half of LaLonde's \$2,700 cost with wages treated as a transfer. The \$2,700 was not checked against LaLonde (1986).
+- The net-of-transfer margin is \$1,350. It is half of LaLonde's \$2,700 cost with wages treated as a transfer. The \$2,700 is in note 6 of LaLonde (1986), page 605, in 1982 dollars, for the trainees outside the AFDC group (read on 2026-12-31).
 - The sign-preserving margin is the size of the benchmark point on the same region: \$2,037 on R (*estimate*, *exploratory*).
 - Two agreement measures follow Wang et al. (2023). The first asks whether the effect estimate lies inside the benchmark's 95% interval. The second asks whether the standardized difference is below 1.96 in size.
 - Wang et al. divide the difference of two independent estimates by the root of their summed variances. Here the standardized difference is b̂ over the SD of its joint replicates. The estimate and the benchmark share the treated men, so the measure is an adaptation, not the authors' test.
 
-| Region | Arm | Frozen verdict (\$3,400) | At \$1,350 (*confirm*) | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Label |
+| Region | Arm | Frozen verdict (\$3,400) | At \$1,350 | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Label |
 |---|---|---|---|---|---|---|---|---|
 | R | A2 | agrees within δ | agrees within δ | agrees within δ | yes | −0.19 (2,000) | yes | *exploratory* |
 | R | A6 | agrees within δ | agrees within δ | agrees within δ | yes | 0.34 (2,000) | yes | *exploratory* |
@@ -494,7 +501,7 @@ On R, A2 and A6 agree with the benchmark under every reading (*exploratory*).
 
 The run reused the frozen bootstrap: 2,000 stratified replicates with seed 20261209 (*assumption*s). Before it wrote, it reproduced the stored A2 and A6 columns in each replicate (`new_estimates.md`, "Checks before any file was written"). These results get intervals and failed counts, and no verdict (plan 5, D2).
 
-**The bias with the controls as pseudo-treated (R13).** The comparison men are reweighted to the experimental controls' covariates by A2's odds weights on phi. The pseudo-treated b̂ is the controls' mean RE78 minus that weighted mean. The gap is the pseudo-treated weighted mean minus the frozen A2 weighted mean, from the two fits. The gap measures chance imbalance between the two experimental arms. In each replicate, b̂ of A2 = pseudo-treated b̂ + gap.
+**The bias with the controls as pseudo-treated (R13).** The comparison men are reweighted to the experimental controls' covariates by A2's odds weights on phi. The pseudo-treated b̂ is the controls' mean RE78 minus that weighted mean. The gap is the pseudo-treated weighted mean minus the frozen A2 weighted mean, from the two fits. The gap measures chance imbalance between the two experimental arms. Over the lottery, chance imbalance adds no bias. Given the realized assignment, it is a fixed offset, and the gap estimates it. Both statements need the rule that decides whose earnings are observed to be the same in both arms (*assumption*). In each replicate, b̂ of A2 = pseudo-treated b̂ + gap.
 
 **An adjusted benchmark that keeps the cancellation (R14).** `bench_or` is the treated mean minus the controls' least-squares outcome model on phi, averaged over the treated men's covariates. So the treated mean still cancels in a bias contrast. `bench_or` is not `bench_adj`, the regression-adjusted benchmark in the table above. `bench_adj` is the pooled regression of RE78 on [1, A, phi] among the NSW men (plan 2, G9), a check only. Requirement 14 rejects `bench_adj` for bias contrasts, because it breaks the cancellation. The form of `bench_or` is used on its algebra, with no citation. A replicate in which the controls' regression is singular counts as failed for `bench_or`.
 
@@ -531,13 +538,13 @@ Every number in this block is on R_O and is *exploratory*. Each bias contrast us
 
 **The verdicts and readings on R_O (R5, R6).** The margins and measures are those of the second reading above. The sign-preserving margin on R_O is \$1,092, the size of the benchmark point there (*estimate*, *exploratory*). The standardized difference is an adaptation, because the bias and the benchmark share the treated men.
 
-| Region | Arm | Failed replicates | Verdict at \$3,400 (frozen rule) | R5 label | At \$1,350 (*confirm*) | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference | Below 1.96 | Label |
+| Region | Arm | Failed replicates | Verdict at \$3,400 (frozen rule) | R5 label | At \$1,350 | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference | Below 1.96 | Label |
 |---|---|---|---|---|---|---|---|---|---|---|
 | R_O | A2 | 4 | agrees within δ | equivalence | inconclusive | inconclusive | yes | −0.71 | yes | *exploratory* |
 | R_O | A6 | 4 | agrees within δ | equivalence | agrees within δ | inconclusive | yes | −0.11 | yes | *exploratory* |
 
 - On R_O, A2 and A6 agree within δ under the frozen rule, and both map to equivalence (*exploratory*).
-- On R_O, A2 turns "inconclusive" at \$1,350 (*confirm*). A6 still agrees within δ there (*exploratory*).
+- On R_O, A2 turns "inconclusive" at \$1,350. A6 still agrees within δ there (*exploratory*).
 - On R_O, both turn "inconclusive" at the sign margin, \$1,092 (*exploratory*).
 - Frozen counterpart: on R, A2 and A6 agree with the benchmark under every reading (see the second reading above).
 
@@ -594,7 +601,7 @@ Sources: [`results/benchmark.md`](results/benchmark.md), [`results/prediction_sc
 
 **What this implies about the dip and about stable differences.**
 
-- A dip would push A6 up. Stable level differences would move the levels arms but cancel in A6. The point values fit that pattern.
+- A dip would push A6 up. Stable level differences would move the levels arms but cancel in A6, so alone they predict about zero bias for A6. The point values are consistent with stable differences plus an upward push on A6, for example a dip. They are also consistent with no bias in either arm.
 - Both b̂ lie within about \$200 of zero, and both 95% intervals are over \$2,000 wide (arithmetic). So these data do not detect a dip effect or a stable-difference effect at this sample size.
 - A6's pre-trend check on R_P (−\$465, 95% interval contains 0) is on another region. It is not part of this contrast.
 
@@ -636,7 +643,7 @@ Sources: [`results/benchmark.md`](results/benchmark.md), [`results/prediction_sc
 
 The readings of the doubly robust A6 use the margins and measures of "The benchmark and the verdicts". The R5 label is the correspondence label.
 
-| Region | Arm | Failed replicates | Verdict at \$3,400 | R5 label | At \$1,350 (*confirm*) | Sign margin | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Pre-trend gate (R11) | Label |
+| Region | Arm | Failed replicates | Verdict at \$3,400 | R5 label | At \$1,350 | Sign margin | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Pre-trend gate (R11) | Label |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | R | doubly robust A6 | 0 | agrees within δ | equivalence | agrees within δ | \$2,037.30 | agrees within δ | yes | 0.13 (2,000) | yes | pre-trend interval contains zero | *exploratory* |
 | R_P | doubly robust A6 | 0 | agrees within δ | equivalence | agrees within δ | \$1,740.83 | agrees within δ | yes | 0.22 (2,000) | yes | pre-trend interval contains zero | *exploratory* |
@@ -659,7 +666,7 @@ The scenarios (memo, "Simulation scenarios", *assumption*s):
 - (f) comparison outcomes capped at 26.2.
 - (g) a transitory shock to RE75.
 
-The simulation does not trim (plan 1 F5). Each cell gives the Monte Carlo bias (*estimate*, \$1,000s), the coverage of the 95% interval (*estimate*), Lowell's prediction and its score. The mean truth ATT is about 2.0 in every scenario (*simulated truth*). Prediction codes: U = approximately unbiased, + = biased upward, − = biased downward, ? = biased, direction uncertain.
+The simulation shows how each arm behaved under seven chosen processes. It cannot show that an arm is right on the real data. It does not trim (plan 1 F5). Each cell gives the Monte Carlo bias (*estimate*, \$1,000s), the coverage of the 95% interval (*estimate*), Lowell's prediction and its score. The mean truth ATT is about 2.0 in every scenario (*simulated truth*). Prediction codes: U = approximately unbiased, + = biased upward, − = biased downward, ? = biased, direction uncertain.
 
 | Arm | (a) | (b) | (c) | (d) | (e) | (f) | (g) |
 |---|---|---|---|---|---|---|---|
@@ -699,12 +706,12 @@ Source: [`TABLE.md`](sim/stage6/TABLE.md), built from the phase 2 files in `repo
 - **A2 is nearly unbiased where it should be.** Monte Carlo bias is \$18 in `a` (MC SE \$14) and \$48 in `a_low` at q = 0.5 (MC SE \$17). Under rule D4, `a` counts as zero bias and `a_low` does not.
 - **A6 is biased in every scenario, as a known biased arm.** The bias is \$322 in `a`, \$365 in `a_low` at q = 0.5, and \$2,549 in `e_low`. A2 in `e_low` is biased by \$2,317 (*estimate*). That is the hidden-confounder case.
 - **Coverage of the simulated truth, percentile interval, nominal 0.95.** A2 covers 0.953 in `a` and 0.946 in `a_low` at q = 0.5 (MC SE about 0.007). A6 covers 0.884 and 0.899, below nominal, because the arm is biased. In `e_low` both arms cover almost never (0.003 and 0.001). The studentized and BCa intervals tell the same story.
-- **Verdicts at the frozen margin (percentile interval).** In `a`, A2 says "agrees within delta" 95.0% of the time, which is correct. The other 5.0% are false alarms ("inconsistent + agrees"). In `a_low` at q = 0.5, A2's bias is nonzero by D4, so "inconsistent + agrees" is the correct outcome. A2 gives it 5.5% of the time and "agrees within delta" 94.5% (MC SE 0.7 points). The rule detects A2's \$48 bias rarely. Read as the sound design (spec: for `a_low` A2, "inconsistent" is a false alarm), the same 5.5% is A2's false-alarm rate in `a_low` at q = 0.5 (percentile interval, frozen margin). The table marks "inconsistent + agrees" as correct there only because D4 counts the \$48 bias as nonzero. So the same 5.5% reads as a hit under one reading and as a false alarm under the other. A6 gives the correct "inconsistent + agrees" 12.2% of the time in `a_low` and 11.0% in `a`. In `e_low`, the correct outcome is "inconsistent + agrees" at the frozen margin. A2 gives it 68.8% of the time and A6 52.1%. For `e_low` A2 and A6, the other outcomes are "inconsistent" alone (30.9% and 47.8%) and a few missed detections, "agrees within delta" alone (0.3% and 0.1%). The biases (\$2,317 and \$2,549) are inside \$3,400. It is the 90% interval that is not contained in the margin. The detection rate, as the spec defines it, is the rate of "inconsistent" alone or with "agrees": 99.7% for A2 and 99.9% for A6 in `e_low` (frozen margin, percentile interval).
+- **Verdicts at the frozen margin (percentile interval).** In `a`, A2 says "agrees within delta" 95.0% of the time, which is correct. The other 5.0% are false alarms ("inconsistent + agrees"). In `a_low` at q = 0.5, A2 says "agrees within delta" 94.5% of the time. The other 5.5% ("inconsistent + agrees", MC SE 0.7 points) is its false-alarm rate, because A2 is the sound design there (Lowell's ruling, 2026-12-31). `TABLE.md` marks that outcome "[correct]" in this cell. The mark follows rule D4, which counts A2's \$48 bias as nonzero. It is not the headline reading. A6 gives the correct "inconsistent + agrees" 12.2% of the time in `a_low` and 11.0% in `a`. In `e_low`, the correct outcome is "inconsistent + agrees" at the frozen margin. A2 gives it 68.8% of the time and A6 52.1%. For `e_low` A2 and A6, the other outcomes are "inconsistent" alone (30.9% and 47.8%) and a few missed detections, "agrees within delta" alone (0.3% and 0.1%). The biases (\$2,317 and \$2,549) are inside \$3,400. It is the 90% interval that is not contained in the margin. The detection rate, as the spec defines it, is the rate of "inconsistent" alone or with "agrees": 99.7% for A2 and 99.9% for A6 in `e_low` (frozen margin, percentile interval).
 - **Verdicts at the other margins (percentile interval, *estimate*).** At the net \$1,350 margin, A2 in `a_low` at q = 0.5 says "agrees within delta" 61.0% of the time, "inconsistent" 5.5% and "inconclusive" 33.5%. In `e_low` at the net margin, A2 says "inconsistent" 99.7% of the time and A6 99.9%. At the sign-preserving margin, A2 in `a_low` at q = 0.5 says "agrees within delta" 86.7%, "inconsistent" 2.6%, "inconsistent + agrees" 2.9% and "inconclusive" 7.8%. In `e_low` at that margin, A2 says "inconsistent" 85.5% and A6 90.4%, and "inconsistent + agrees" 14.2% and 9.5%. The RCT-DUPLICATE readings are in `TABLE.md`.
-- **CI_Λ passes the Λ = 1 test.** In `a_low` at q = 0.5, the coverage at Λ = 1 is 0.946 (MC SE 0.007), above the threshold 0.95 minus twice its MC SE, 0.936. At Λ = 1.25 and above, CI_Λ covers in every replication of `a`, `a_low` and in `e_low` from Λ = 2. In `e_low`, CI_Λ covers 0.249 at Λ = 1.25 and 0.836 at Λ = 1.5. U is Normal there, so no finite Λ satisfies the model, and those rows are descriptive.
+- **CI_Λ passes its coverage test at Λ = 1, the only Λ with a pass rule.** At Λ = 1, CI_Λ is the percentile interval of A2, so the test repeats that interval's coverage. It does not show that CI_Λ reaches 95% coverage when there is confounding of a size Λ above 1, so CI_Λ could be too narrow there. `a_low` has no confounding, so its full coverage from Λ = 1.25 does not answer this. Lowell ruled on 2026-12-31 that this evidence discharges the open item of requirement 24. In `a_low` at q = 0.5, the coverage at Λ = 1 is 0.946 (MC SE 0.007), above the threshold 0.95 minus twice its MC SE, 0.936. At Λ = 1.25 and above, CI_Λ covers in every replication of `a`, `a_low` and in `e_low` from Λ = 2. In `e_low`, CI_Λ covers 0.249 at Λ = 1.25 and 0.836 at Λ = 1.5. U is Normal there, so no finite Λ satisfies the model, and those rows are descriptive.
 - **The q grid.** In `a_low`, the A2 percentile coverage is 0.949, 0.946 and 0.945 at q = 0.25, 0.5 and 0.75. The A2 bias is \$77, \$48 and \$25. The region keeps more men as q rises (median 168, 176 and 182 treated), and the bias falls as q rises.
 
-**Two points noted at sign-off.** First, the "Realized overlap" block in `TABLE.md` gives each statistic's distribution over replications, with every replication's values in the phase 2 files. Whether a per-replication table is also wanted is open. Second, the choices k = 1.5, the freeze BART setting, B = 999 and 1,000 replications were answered by Claude on Lowell's delegation (plan D6). Lowell confirmed them on 2026-12-31.
+**Two points noted at sign-off.** First, the "Realized overlap" block in `TABLE.md` gives each statistic's distribution over replications. Every replication's values are in the phase 2 files, so no separate table is printed. Second, the choices k = 1.5, the freeze BART setting, B = 999 and 1,000 replications were answered by Claude on Lowell's delegation (plan D6). Lowell confirmed them on 2026-12-31. He also ruled that `e_low` keeps k = 1.5, with the limit on its overlap stated above.
 
 **What this cannot show** (R24, critique C33). The rates hold for these three processes and this overlap only. The region is not redrawn inside each bootstrap replicate, so the intervals treat the trimmed region as fixed. The placebo verdict, the A6 pre-trend gate and the A0, A1, A3, A4 and A5 verdicts are not simulated.
 
@@ -799,7 +806,7 @@ The b̂ line is the retained control mean on R_psid minus each control-mean draw
 
 **Three readings beside δ (R6).** The margins and measures are those of "The benchmark and the verdicts". The sign-preserving margin on R_psid is \$128, the size of the benchmark point there (*estimate*, *exploratory*).
 
-| Region | Arm | Frozen verdict (\$3,400) | At \$1,350 (*confirm*) | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Label |
+| Region | Arm | Frozen verdict (\$3,400) | At \$1,350 | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Label |
 |---|---|---|---|---|---|---|---|---|
 | R_psid | A2 | agrees within δ | inconclusive | inconclusive | yes | −0.77 (1,997) | yes | *exploratory* |
 | R_psid | A6 | agrees within δ | inconclusive | inconclusive | yes | 0.25 (1,997) | yes | *exploratory* |
@@ -855,12 +862,12 @@ The b̂ line is the retained control mean on R_psid minus each control-mean draw
 - On R_psid, `bench_or` is −\$93.65 and the pooled `bench_adj` is \$11.93 (*estimate*s, *exploratory*). The run checked that the two differ (`new_estimates.md`, assert 4).
 - These rows on R_psid get intervals and no verdict, except the readings of the doubly robust A6 below (*exploratory*, plan 5, D2).
 
-| Region | Arm | Failed replicates | Verdict at \$3,400 | R5 label | At \$1,350 (*confirm*) | Sign margin | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Pre-trend gate (R11) | Label |
+| Region | Arm | Failed replicates | Verdict at \$3,400 | R5 label | At \$1,350 | Sign margin | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Pre-trend gate (R11) | Label |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | R_psid | doubly robust A6 | 3 | agrees within δ | equivalence | inconclusive | \$128.37 | inconclusive | yes | 0.01 (1,997) | yes | not supported by the pre-trend (44 of 2,000 pre-trend replicates failed on R_P,psid, G10 limit 20) | *exploratory* |
 
 - On R_psid, the doubly robust A6 failed in 3 of 2,000 replicates, below the G10 limit of 20. So it gets its readings (*exploratory*).
-- On R_psid, it agrees within δ. It turns "inconclusive" at \$1,350 (*confirm*) and at the sign margin, \$128.37 (*exploratory*).
+- On R_psid, it agrees within δ. It turns "inconclusive" at \$1,350 and at the sign margin, \$128.37 (*exploratory*).
 - **Pre-trend gate (R11).** On R_psid, the gate reads the pre-trend contrast on R_P,psid (`psid.md:176`). Its 90% interval excludes zero (see "Pre-trend gate on A6 (R11)" above). So the doubly robust A6 on R_psid reads "not supported by the pre-trend" (*exploratory*).
 - The pre-trend run on R_P,psid failed in 44 of 2,000 replicates, above the G10 limit of 20 (*exploratory*). The gate is applied with this count beside it (plan 4, D5).
 
@@ -951,7 +958,7 @@ All values in the table are *estimate*s, in dollars of RE78 (`sharp_bounds.md:10
 | R_psid | 3 | \$1,980.62 | \$2,934.31 | \$15,276.83 | \$12,817.47 | [−\$13,137.62, \$5,721.01] | [−\$9,812.62, \$4,698.04] | yes / yes | frozen CI_Λ as recorded, other values *exploratory* |
 
 - On R_psid, at Λ = 1 the sharp point bounds and CI_Λ equal the frozen ones exactly. At each larger grid Λ they lie inside the frozen ones (`sharp_bounds.md:114`, *exploratory*).
-- The caveats of "Sensitivity analysis" hold on R_psid too. Only the Λ = 1 equality and the nesting are guaranteed, because RE78's point mass at zero breaks Dorn and Guo's Condition 2. Their correction is unread (*confirm*). The run did not record whether any LP needed the HiGHS presolve retry.
+- The caveats of "Sensitivity analysis" hold on R_psid too. Only the Λ = 1 equality and the nesting are guaranteed, because RE78's point mass at zero breaks Dorn and Guo's Condition 2. Their correction, read on 2026-12-31, changes only the description of two simulation designs. The run did not record whether any LP needed the HiGHS presolve retry.
 
 **Block calibration on R_psid (R20).** All values in the table are *estimate*s, *exploratory*, over the 857 retained comparison men on R_psid, and they have no unit (`block_calibration.md:78–85`, count at `:40`). On R_psid, the frozen Λ\* is 1.0000, as recorded (`psid.md:300`). The sharp Λ\* is 1.0000, *exploratory* (`sharp_bounds.md:67`).
 
@@ -991,13 +998,13 @@ Every number in this block names its region, R_O,psid or R_O,P,psid, and is *exp
 
 **Verdicts and readings on R_O,psid (R5, R6).** The sign-preserving margin on R_O,psid is \$1,347, the size of the benchmark point there (*estimate*, *exploratory*).
 
-| Region | Arm | Failed replicates | Verdict at \$3,400 (frozen rule) | R5 label | At \$1,350 (*confirm*) | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference | Below 1.96 | Label |
+| Region | Arm | Failed replicates | Verdict at \$3,400 (frozen rule) | R5 label | At \$1,350 | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference | Below 1.96 | Label |
 |---|---|---|---|---|---|---|---|---|---|---|
 | R_O,psid | A2 | 4 | agrees within δ | equivalence | inconclusive | inconclusive | yes | 0.57 | yes | *exploratory* |
 | R_O,psid | A6 | 4 | agrees within δ | equivalence | inconclusive | inconclusive | yes | 1.55 | yes | *exploratory* |
 
 - On R_O,psid, A2 and A6 agree within δ under the frozen rule, and both map to equivalence (*exploratory*).
-- On R_O,psid, both turn "inconclusive" at \$1,350 (*confirm*) and at the sign margin, \$1,347 (*exploratory*).
+- On R_O,psid, both turn "inconclusive" at \$1,350 and at the sign margin, \$1,347 (*exploratory*).
 - Frozen counterpart: on R_psid, both verdicts agree within δ and turn "inconclusive" at the two narrower margins (see the second reading above).
 
 **Bracketing on R_O,psid (R10).**
@@ -1075,21 +1082,22 @@ No replicate failed for either arm.
 
 - On R_L, A2 misses its benchmark. The 95% interval of b̂ excludes zero, so the verdict is "inconsistent". The 90% interval also lies inside ±\$3,400, so "agrees within δ" holds too. Because δ is wide, an estimate can agree within δ and still be detectably biased.
 - A6, which compares changes in earnings from 1975, comes within \$438 of the benchmark, and its interval contains zero.
-- The weights balance the recorded covariates, so the miss is not a balance failure. With one year of earnings history, levels weighting does not recover the benchmark here. Differencing does better. This fits spec §5.1's reason for needing two years of history. The run does not isolate the cause (*assumption*).
+- The weights balance the recorded covariates, so the miss is not a balance failure. With one year of earnings history, levels weighting does not recover the benchmark here. This is consistent with spec §5.1's reason for needing two years of history. The run does not isolate the cause (*assumption*).
+- The record supports "agreement on the Dehejia–Wahba subsample is fragile". It does not support "the change design is more reliable". A6's agreement here comes with a 95% interval about \$1,900 wide (arithmetic) and a wide δ.
 - Side by side, not subtracted: on R, A2 agreed within δ and its b̂ interval contained zero. On R_L it does not contain zero. The verdict depends on the sample definition, as spec §5.1 warned.
 
 **Second reading (added after the sign-off, *exploratory*).** Source: [`second_readings.md`](results/second_readings.md) (`specs/nsw-benchmark.md` requirements 6, 10 and 11). Every number in this block is on R_L and is *exploratory*. The verdicts in the table above stay as recorded.
 
 **Three readings beside δ (R6).** The margins and measures are those of "The benchmark and the verdicts". The sign-preserving margin on R_L is \$1,004, the size of the benchmark point there (*estimate*, *exploratory*).
 
-| Region | Arm | Verdict at \$3,400 (as recorded) | At \$1,350 (*confirm*) | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Label |
+| Region | Arm | Verdict at \$3,400 (as recorded) | At \$1,350 | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Label |
 |---|---|---|---|---|---|---|---|---|
 | R_L | A2 | inconsistent, agrees within δ | inconsistent | inconsistent | no | −3.02 (2,000) | no | *exploratory* |
 | R_L | A6 | agrees within δ | agrees within δ | inconclusive | yes | −0.88 (2,000) | yes | *exploratory* |
 
 - On R_L, no reading of A2 shows agreement (*exploratory*). At both narrower margins, the verdict is "inconsistent" alone.
-- On R_L, A6 agrees within \$1,350 (*confirm*) and is "inconclusive" at the sign margin (*exploratory*).
-- Correspondence labels (R5): on R_L, A2 maps to trivial difference and A6 to equivalence (*exploratory*).
+- On R_L, A6 agrees within \$1,350 and is "inconclusive" at the sign margin (*exploratory*).
+- Correspondence labels (R5): on R_L, A2 maps to trivial difference and A6 to equivalence (*exploratory*). Steiner and Wong read a trivial difference as a failure to replicate the experiment (see "Correspondence labels (R5)" in the section "The benchmark and the verdicts").
 
 **Bracketing (R10).**
 
@@ -1117,11 +1125,11 @@ No replicate failed for either arm.
 - On R_L, b̂ of A2, −\$1,424.52, equals the pseudo-treated b̂, −\$1,267.45, plus the gap, −\$157.07, on the printed cents (*estimate*s, *exploratory*, `new_estimates.md`, identity table).
 - These rows on R_L get intervals and no verdict, except the readings of the doubly robust A6 below (*exploratory*, plan 5, D2).
 
-| Region | Arm | Failed replicates | Verdict at \$3,400 | R5 label | At \$1,350 (*confirm*) | Sign margin | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Pre-trend gate (R11) | Label |
+| Region | Arm | Failed replicates | Verdict at \$3,400 | R5 label | At \$1,350 | Sign margin | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Pre-trend gate (R11) | Label |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | R_L | doubly robust A6 | 0 | agrees within δ | equivalence | agrees within δ | \$1,003.61 | inconclusive | yes | −1.01 (2,000) | yes | no pre-trend contrast | *exploratory* |
 
-- On R_L, the doubly robust A6 agrees within δ and within \$1,350 (*confirm*). It is "inconclusive" at the sign margin, \$1,003.61 (*exploratory*).
+- On R_L, the doubly robust A6 agrees within δ and within \$1,350. It is "inconclusive" at the sign margin, \$1,003.61 (*exploratory*).
 - R_L has no pre-trend contrast, so the gate (R11) does not apply on R_L.
 
 ### Resampling and sensitivity (added after the sign-off, *exploratory*)
@@ -1143,7 +1151,7 @@ All values in the table are *estimate*s, in dollars of RE78 (`frw.md:143–147`)
 
 ## The 2×2 sample decomposition (added after the sign-off)
 
-Source: [`results/dw_no74.md`](results/dw_no74.md), [`results/lalonde.md`](results/lalonde.md) and [`results/early_assignment.md`](results/early_assignment.md), and the frozen A2 and A6 rows of [`results/benchmark.md`](results/benchmark.md) (lines 59–60). The new run is logged in `DEVIATIONS.md` ("After G5", the last row). It is requirement 22 of `specs/nsw-benchmark.md`. Every number in this section is *exploratory*, except cell 1, which is the frozen run. Dollars are *estimate*s, and counts are *closed form*.
+Source: [`results/dw_no74.md`](results/dw_no74.md), [`results/lalonde.md`](results/lalonde.md) and [`results/early_assignment.md`](results/early_assignment.md), and the frozen A2 and A6 rows of [`results/benchmark.md`](results/benchmark.md) (lines 59–60). The new run is logged in `DEVIATIONS.md` ("After G5", the 2026-12-07 row on the Dehejia–Wahba subsample). It is requirement 22 of `specs/nsw-benchmark.md`. Every number in this section is *exploratory*, except cell 1, which is the frozen run. Dollars are *estimate*s, and counts are *closed form*.
 
 **The three cells.** Cell 2 is new: the Dehejia–Wahba subsample (185 treated men, 260 controls) with CPS-SSA-1, with the 1974 terms dropped from phi, phi_D and the BART covariates. Its region R_N is built as R_L was built. Only A2 and A6 run, with no placebo. All other settings follow the freeze.
 
@@ -1168,12 +1176,12 @@ Each benchmark and each b̂ uses its own region (same-population rule). A positi
 
 **Three readings beside δ (R6).** The margins and measures are those of "The benchmark and the verdicts". The sign-preserving margin on R_N is \$2,073, the size of the benchmark point there (*estimate*, *exploratory*).
 
-| Region | Arm | Verdict at \$3,400 (as recorded) | At \$1,350 (*confirm*) | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Label |
+| Region | Arm | Verdict at \$3,400 (as recorded) | At \$1,350 | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Label |
 |---|---|---|---|---|---|---|---|---|
 | R_N | A2 | agrees within δ | inconclusive | agrees within δ | yes | −0.87 (2,000) | yes | *exploratory* |
 | R_N | A6 | agrees within δ | inconclusive | agrees within δ | yes | 1.51 (2,000) | yes | *exploratory* |
 
-- On R_N, both verdicts turn "inconclusive" at \$1,350 (*confirm*) and stay "agrees within δ" at the sign margin (*exploratory*).
+- On R_N, both verdicts turn "inconclusive" at \$1,350 and stay "agrees within δ" at the sign margin (*exploratory*).
 - Correspondence labels (R5): on R_N, A2 and A6 both map to equivalence (*exploratory*).
 
 **Bracketing (R10).**
@@ -1202,11 +1210,11 @@ R_N has no pre-trend run, so the pre-trend gate (R11) does not apply on R_N.
 - On R_N, b̂ of A2, −\$507.09, equals the pseudo-treated b̂, −\$484.82, plus the gap, −\$22.27, on the printed cents (*estimate*s, *exploratory*, `new_estimates.md`, identity table).
 - These rows on R_N get intervals and no verdict, except the readings of the doubly robust A6 below (*exploratory*, plan 5, D2).
 
-| Region | Arm | Failed replicates | Verdict at \$3,400 | R5 label | At \$1,350 (*confirm*) | Sign margin | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Pre-trend gate (R11) | Label |
+| Region | Arm | Failed replicates | Verdict at \$3,400 | R5 label | At \$1,350 | Sign margin | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Pre-trend gate (R11) | Label |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | R_N | doubly robust A6 | 0 | agrees within δ | equivalence | inconclusive | \$2,073.17 | agrees within δ | yes | 1.41 (2,000) | yes | no pre-trend contrast | *exploratory* |
 
-- On R_N, the doubly robust A6 agrees within δ and at the sign margin, \$2,073.17. It turns "inconclusive" at \$1,350 (*confirm*) (*exploratory*).
+- On R_N, the doubly robust A6 agrees within δ and at the sign margin, \$2,073.17. It turns "inconclusive" at \$1,350 (*exploratory*).
 - R_N has no pre-trend run, so the gate (R11) does not apply on R_N.
 
 ## Comparison with Imbens and Xu (spec line 362)
@@ -1293,7 +1301,7 @@ Sources: [`psid.md`](results/psid.md), Tables B1 and B2. The b̂ column is this 
 
 Each statement below holds inside each project's own population.
 
-- **CPS-SSA-1, outcome RE78.** The four paired adjusted estimates fall below their benchmark in both projects: by \$160 to \$568 in Imbens and Xu's sample (arithmetic), and with b̂ from −\$737 to −\$112 on R. This fits spec §5.1's expectation of downward bias in the levels arms. Two of Imbens and Xu's unpaired estimates, nearest-neighbor matching and DML-ElasticNet, lie above their benchmark. No interval here excludes zero, so neither project establishes the sign.
+- **CPS-SSA-1, outcome RE78.** The four paired adjusted estimates fall below their benchmark in both projects: by \$160 to \$568 in Imbens and Xu's sample (arithmetic), and with b̂ from −\$737 to −\$112 on R. This is consistent with spec §5.1's expectation of downward bias in the levels arms. Two of Imbens and Xu's unpaired estimates, nearest-neighbor matching and DML-ElasticNet, lie above their benchmark. No interval here excludes zero, so neither project establishes the sign. Imbens and Xu add a warning about this sample. The Dehejia–Wahba subsample with CPS "appears to be an outlier in its ability to recover experimental benchmarks" (paper, just before "Validation Through Placebo Analyses"). This project's agreement on R carries the same warning.
 - **CPS-SSA-1 placebo.** In both projects the experimental contrast is near zero, and its interval contains zero. The weighted contrasts are negative, and their intervals exclude zero.
 - **PSID-1.** In both projects the benchmark's interval contains zero, and every levels estimate is negative. All ten of Imbens and Xu's trimmed PSID estimates lie below their benchmark, and so do this project's A1 to A4. The weighted placebo contrast is negative, and its interval excludes zero.
 
@@ -1393,6 +1401,8 @@ Each row was committed before its run. "After G5" now has fifteen rows. None cha
 
 Stage 5 added one row, *exploratory*: the R21 cut and the second region on the offset-corrected odds scale (requirement 21), on CPS-SSA-1 and PSID-1. The row is dated 2026-12-09. It records Lowell's pick of the density ratio 85.083. It was committed in `a70c441`, before the two outcome loads of 2026-12-13 by `scripts/nsw_odds_region_run.py`. "After G5" now has sixteen rows. None changes a frozen value, a region file or a verdict above.
 
+Stage 6 added one row, *exploratory*: the simulation of the whole pipeline (requirement 24). The row is dated 2026-12-15. It was committed before the pilots and made no outcome load. Stage 7 added one row: the wording corrections of requirement 25 and Lowell's rulings of 2026-12-31 on how two Stage 6 results are read. It made no outcome load. "After G5" now has eighteen rows. None changes a frozen value, a region file or a verdict above.
+
 ## Limitations
 
 **What the checks cannot establish (done-means 5).**
@@ -1425,6 +1435,8 @@ These facts support a positive effect if the assumption holds. They cannot show 
 - The A5 ATT is *exploratory*, and no prior sensitivity run was made for A5.
 
 **Second reading (added after the sign-off, *exploratory*).** The facts above read Λ\* = 1.0752 on R. Λ also absorbs misspecification of the logistic odds model. So a Λ\* near 1 means that the A2 interval is fragile to any departure, not to confounding alone. The lower bound on confounding strength is 1.0000 on R and 1.0000 on R_psid (*exploratory*, see "Sensitivity analysis" and "PSID-1"). So at these sample sizes the trial cannot detect confounding. A bound of 1 does not show that A2 is unconfounded.
+
+**Later additions (*exploratory*).** The list "Later additions" on page one names the sections that hold the new estimates, the resampling and sharp-bound results, the second region and the simulation. The limits of each are stated in its own block. On R, the sharp Λ\* is 1.0964 and the frozen Λ\* is 1.0752 (*estimate*s), so both are near 1.
 
 ## Reproducibility (done-means 7)
 
@@ -1503,6 +1515,10 @@ Check the raw files with `(cd data/raw/nsw && shasum -a 256 -c SHA256SUMS)`. Eac
 | After G5, *exploratory*: R21 candidate cuts on the offset-corrected odds scale, from covariates only, with BART seeds 20261207 and 20261208 (no outcome load) | `uv run python scripts/nsw_odds_region.py candidates` | `689be8c` | [`results/odds_region_candidates.md`](results/odds_region_candidates.md) |
 | After G5, *exploratory*: R21, the regions R_O, R_O,psid, R_O,P and R_O,P,psid built at the picked density ratio 85.083, with BART seeds 20261207 and 20261208, from covariates only (no outcome load) | `uv run python scripts/nsw_odds_region.py build` | `a70c441` | [`results/odds_region_build.md`](results/odds_region_build.md), `data/processed/nsw/region_odds_*.parquet` |
 | After G5, *exploratory*: R21, the frozen arms A2 and A6, the benchmark, the placebo and readings R5 to R11 on R_O, R_O,psid, R_O,P and R_O,P,psid, with 2,000 stratified replicates and seed 20261209 (outcome loads `treated, control, cps` and `treated, control, psid`) | `uv run python scripts/nsw_odds_region_run.py` | `225b06b` | [`results/odds_region.md`](results/odds_region.md), `results/boot_odds_*.parquet` |
+| After G5, *exploratory*: R24, pilot for the overlap factor k at the freeze BART setting (no outcome load) | `uv run python scripts/nsw_sim_pipeline.py pilot-k --settings 2000/2000/4 --workers 8 --out reports/nsw/sim/stage6/pilot_k_freeze` | `f2990ce` | [`sim/stage6/pilot_k_freeze.md`](sim/stage6/pilot_k_freeze.md) |
+| After G5, *exploratory*: R24 phase 1, trimming in each replication (no outcome load) | `uv run python scripts/nsw_sim_pipeline.py phase1 --scenarios a,a_low,e_low --workers 8 --out reports/nsw/sim/stage6/phase1` | `855761c` | [`sim/stage6/phase1.md`](sim/stage6/phase1.md), [`phase1_manifest.txt`](sim/stage6/phase1_manifest.txt) (the part files are not in git) |
+| After G5, *exploratory*: R24 phase 2, arms, intervals and verdicts (no outcome load) | `uv run python scripts/nsw_sim_pipeline.py phase2 --scenarios a,a_low,e_low --workers 8 --phase1 reports/nsw/sim/stage6/phase1 --out reports/nsw/sim/stage6` | `5b690cf` | [`sim/stage6/phase2.md`](sim/stage6/phase2.md), `sim/stage6/phase2_*.parquet` |
+| After G5, *exploratory*: R24 table (no outcome load) | `uv run python scripts/nsw_sim_pipeline_table.py` | in the table header | [`sim/stage6/TABLE.md`](sim/stage6/TABLE.md) |
 
 TABLE.md gives the full command, seed and head of each simulation run.
 
@@ -1513,10 +1529,11 @@ TABLE.md gives the full command, seed and head of each simulation run.
 - A5 Normal fit 20261210, its control mean 20261211, the predictive check and switch 20261212.
 - A5 two-part fit 20261213, its control mean and ATT 20261214.
 - Simulation: root seed 20261206.
+- After G5, *exploratory*: 20261215 (A5 unequal-variance two-part fit) and 20261216 (its control mean), 20261217 (fractional random weights), 20261218 (Monte Carlo SE of the agreement rule) and 20261219 (root seed of the whole-pipeline simulation and its k pilot).
 
 **Tests.** `uv run pytest`, `uv run ruff format --check .` and `uv run ruff check .`.
 
-**Access log.** [`ACCESS_LOG.md`](ACCESS_LOG.md) has 15 `granted` rows: one G0 row, seven G4 rows, three G5 rows and four rows after G5 (*closed form*, a count of rows). The four after G5 are the omitted-variable-bias run (`treated, cps`), the LaLonde run (`cps`, then `lalonde treated, lalonde control`) and the run on the Dehejia–Wahba subsample without the 1974 terms (`treated, control, cps`). Only the G0 row, the two step-6 rows, the PSID-1 row and the last row (the subsample run) name the Dehejia–Wahba `control` sample. The LaLonde row names LaLonde's own controls.
+**Access log.** [`ACCESS_LOG.md`](ACCESS_LOG.md) has 15 `granted` rows: one G0 row, seven G4 rows, three G5 rows and four rows after G5 (*closed form*, a count of rows). The four after G5 are the omitted-variable-bias run (`treated, cps`), the LaLonde run (`cps`, then `lalonde treated, lalonde control`) and the run on the Dehejia–Wahba subsample without the 1974 terms (`treated, control, cps`). Of these 15 rows, only the G0 row, the two step-6 rows, the PSID-1 row and the 15th row (the subsample run) name the Dehejia–Wahba `control` sample. The LaLonde row names LaLonde's own controls.
 
 Stage 2 added two rows for the R8 lower bound on R and R_psid, both at head `673481e`: `treated, cps` (purpose `After G5 R8 lower bound cps`) and `treated, psid` (purpose `After G5 R8 lower bound psid`), so the log now has 17 `granted` rows (*exploratory*, a count of rows).
 
@@ -1524,7 +1541,7 @@ Stage 3 added five rows on 2026-12-08. Three, at head `05da363`, serve requireme
 
 Stage 4 added five rows. Three, on 2026-12-08 at head `56a6abb`, serve requirement 18, with purpose `post-G5 exploratory fractional-random-weight bootstrap (R18)`: `treated, control, cps`, `treated, control, psid` and `lalonde treated, lalonde control`. Two, on 2026-12-09 at head `20ca59d`, serve requirement 19, with purpose `post-G5 exploratory sharp bounds (R19)`: `treated, cps` and `treated, psid`. Requirement 20 loaded no outcome and added no row. The rows `treated, control, cps` and `treated, control, psid` also name the Dehejia–Wahba `control` sample. So the log now has 27 `granted` rows (*closed form*, a count of rows, for *exploratory* runs).
 
-Stage 5 added two rows on 2026-12-13 at head `225b06b`. Both serve requirement 21: `treated, control, cps` (purpose `After G5 R21 second region R_O`) and `treated, control, psid` (purpose `After G5 R21 second region R_O,psid`). Both rows also name the Dehejia–Wahba `control` sample. So the log now has 29 `granted` rows (*closed form*, a count of rows, for *exploratory* runs).
+Stage 5 added two rows on 2026-12-13 at head `225b06b`. Both serve requirement 21: `treated, control, cps` (purpose `After G5 R21 second region R_O`) and `treated, control, psid` (purpose `After G5 R21 second region R_O,psid`). Both rows also name the Dehejia–Wahba `control` sample. So the log now has 29 `granted` rows (*closed form*, a count of rows, for *exploratory* runs). Stages 6 and 7 loaded no outcome and added no row.
 
 G5 signed off (Lowell, 2026-12-07)
 

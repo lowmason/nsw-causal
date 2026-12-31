@@ -35,7 +35,7 @@ The critique also confirms the parts that hold: the identification formula, the 
 
 5. **Correspondence-test vocabulary.** The report maps the four verdict labels to the four outcomes of Steiner and Wong's correspondence test and cites that framework: "agrees within δ" is equivalence, "inconsistent" is difference, "inconsistent, and agrees" is trivial difference, and "inconclusive" is indeterminacy. (critique C16, Q14)
 6. **Three readings beside δ.** For arms A2 and A6 on each of the three samples, the report gives the verdict under each reading below, beside the frozen verdict at δ = \$3,400. (chosen, Lowell 2026-12-07)
-   - The net-of-transfer margin: \$1,350, half of LaLonde's \$2,700 cost with wages treated as a transfer (*confirm* against LaLonde 1986).
+   - The net-of-transfer margin: \$1,350, half of LaLonde's \$2,700 cost with wages treated as a transfer (LaLonde 1986, note 6, page 605, 1982 dollars, read on 2026-12-31).
    - The sign-preserving margin: the size of the benchmark point estimate on the same region.
    - The two RCT-DUPLICATE measures: the effect estimate lies inside the benchmark's 95% interval, and the standardized difference is below 1.96 in size. The standardized difference is the bias estimate divided by the standard deviation of its joint replicates. This is an adaptation, because the two estimates share the treated men, and the report says so.
 

@@ -785,7 +785,7 @@ def _r15_section(
     "A6's odds weights on phi_D plus a least-squares regression of RE78 − RE75 on phi_D among "
     'the comparison men, beside the frozen A6. The doubly robust A6 gets the readings of a '
     'verdict arm (plan 5, D2): the verdict at \\$3,400 and its R5 label, the verdicts at the '
-    'net-of-transfer margin of \\$1,350 (*confirm*) and at the sign-preserving margin (the size '
+    'net-of-transfer margin of \\$1,350 and at the sign-preserving margin (the size '
     "of the benchmark point), the effect inside the benchmark's 95% interval, the adapted "
     'standardized difference with its finite replicates, and the pre-trend gate (R11). The '
     'pre-trend records: R from `pretrend.md:20` (computed on R_P), R_psid from `psid.md:176` '

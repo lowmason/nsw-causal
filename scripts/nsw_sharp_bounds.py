@@ -863,8 +863,9 @@ def notes_section() -> str:
     'Λ below each sharp Λ\\* and Λ_b (plan 6, Review Focus 5). A checked Λ that accepted would '
     'have stopped the run.',
     'Their correction, "Correction", *Journal of the American Statistical Association* '
-    '119(548), 3188 (entry part (d)), is unread (*confirm*). It is not known whether it changes '
-    'the estimator, the quantile model or the tie rule. Nothing here relies on it.',
+    '119(548), 3188 (entry part (d)), was read on 2026-12-31. It changes only the description of '
+    'two simulation designs on page 2653, not the estimator, the quantile model or the tie rule. '
+    'So nothing here changes.',
   )
   return '\n'.join(['## What the sharp bounds guarantee here', '', *(f'- {b}' for b in bullets)])
 
@@ -1027,7 +1028,7 @@ is requirement 19 of `specs/nsw-benchmark.md`.
   their eq. (33): the total odds weight and the odds-weighted fitted quantile of RE78
   (`sharp.sharp_bounds`). The quantile model is an unweighted linear quantile regression of RE78
   on phi among the comparison men, at τ = 1/(1 + Λ) for ν⁻ and at τ = Λ/(1 + Λ) for ν⁺.
-- Correction: their "Correction", *JASA* 119(548), 3188 (entry part (d)), is unread (*confirm*).
+- Correction: their "Correction", *JASA* 119(548), 3188 (entry part (d)), read on 2026-12-31.
 - Solver: HiGHS solves both the quantile LP and the sharp-bound LP with presolve off. When that
   first solve is not optimal, `sharp._highs` solves the LP once more with presolve on, and the
   run stops if that solve is not optimal either.

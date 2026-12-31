@@ -216,8 +216,8 @@ Only the $Y(0)$ half of exchangeability and one side of positivity are needed. T
 - **A0, unweighted.** $\hat\nu = $ mean of $Y$ over $K$. A reference for how much adjustment does.
 - **A1, linear standardization.** Least squares of $Y$ on $\phi(X)$ over $K$; average the fitted values over $T$. Equivalent to weights $w_j = \bar\phi_T^\top(M^\top M)^{-1}\phi_j$, which sum to one, balance $\phi$ exactly and can be negative. These are the regression-estimator (chi-square calibration) weights of survey sampling.
 - **A2, odds weighting (primary).** Logistic regression by maximum likelihood of treated-versus-comparison on $\phi$, over $T \cup K$. $w_j \propto \hat o(X_j)$, normalized to sum to one. This model is separate from the trimming model on purpose: trimming must be arm-blind, while these weights target the treated men.
-- **A3, entropy calibration.** Weights that minimize Kullback–Leibler divergence from uniform subject to $\sum_j w_j \phi_j = \bar\phi_T$. The solution is an exponential tilt, $w_j \propto \exp(\lambda^\top\phi_j)$, which is raking to the treated means. If no solution exists, squared terms are dropped in a fixed order ($E_{75}^2$, $E_{74}^2$, education², age²) and each drop is reported.
-- **A4, augmented.** A1's averaged prediction plus the A2-weighted mean of A1's residuals over $K$. Its error is a product of the outcome-model error and the odds-model error.
+- **A3, exponential tilt (generalized raking).** Weights that minimize Kullback–Leibler divergence from uniform subject to $\sum_j w_j \phi_j = \bar\phi_T$. The solution is an exponential tilt, $w_j \propto \exp(\lambda^\top\phi_j)$, which is generalized raking to the treated means of $\phi$. If no solution exists, squared terms are dropped in a fixed order ($E_{75}^2$, $E_{74}^2$, education², age²) and each drop is reported. After a drop, balance and the "one of two models" protection hold for the reduced basis only. On $R$ and on the PSID-1 region no term was dropped, so the basis is the full $\phi$.
+- **A4, augmented.** A1's averaged prediction plus the A2-weighted mean of A1's residuals over $K$. When both models are wrong, its bias is a product of the outcome-model error and the odds-model error. Its sampling error is first order.
 - **A5, posterior standardization.** A Bayesian outcome model fit to $K$, with predictions averaged over $T$.
   - Baseline: $Y \mid X \sim N(a + \beta^\top\tilde\phi(X), \sigma^2)$, with $\tilde\phi$ the standardized basis. Priors, in \$1,000s: $a \sim N(13.65, 9^2)$, $\beta_k \sim N(0, 2.5^2)$, $\sigma \sim \text{HalfNormal}(10)$, chosen by a prior predictive check.
   - Check: among $K_{\text{near}}$, compare the observed share of zero outcomes with its posterior predictive distribution. If the observed share falls outside the central 90% interval, switch to the one pre-specified alternative.
@@ -264,7 +264,7 @@ Same region $R$, same replicates.
 2. The log-odds on $\phi_D$ are linear. No outcome-model or augmented version of this design was built.
 3. $R$ was built with $E_{75}$ among its covariates. So the design conditions on 1975 earnings through the region while differencing them out in the estimator.
 4. One pre-period only. The pre-trend check (C8) uses a different region and gets no verdict.
-5. The two designs are not nested. Under a pure dip, the analyst's ruling was that the levels arms are also biased upward, since they treat a low $E_{75}$ as permanent. So opposite-signed $\hat b$ for the two designs is the pattern expected from stable unmeasured disadvantage, not from the dip alone.
+5. The two designs are not nested. Under a pure dip, the analyst's ruling was that the levels arms are also biased upward, since they treat a low $E_{75}$ as permanent. So opposite-signed $\hat b$ for the two designs is consistent with stable unmeasured disadvantage plus an upward push on the change design, not with the dip alone. Stable disadvantage alone predicts about zero bias for the change design. Both intervals contain zero, so the data do not establish the pattern.
 
 **Evaluation criteria.** Its own $\hat b$, interval and verdict (C5, C7). Simulation scenario (g) is the scenario built to break it. The report sets its $\hat b$ beside the primary arm's and states which side of zero each fell on against the recorded expectations.
 
@@ -279,7 +279,7 @@ Same region $R$, same replicates.
 **Assumptions and limitations.**
 
 1. Cross-component assumption 4: the retained NSW men are a valid experiment.
-2. Chance covariate imbalance between $T$ and $C$ adds variance to $\hat b$ but no bias over the lottery. $\bar Y_C$ and $\hat\nu^{(a)}$ then target slightly different covariate mixes in a given sample.
+2. Chance covariate imbalance between $T$ and $C$ adds variance to $\hat b$ but no bias over the lottery. Given the realized assignment, it is a fixed offset that can be estimated. The claim depends on cross-component assumption 4: the rule that decides whose outcome is observed must be the same in both arms. $\bar Y_C$ and $\hat\nu^{(a)}$ then target slightly different covariate mixes in a given sample.
 3. The benchmark is imprecise. Its standard error on $R$ is about \$800 (*estimate*). Tight agreement may be out of reach at this sample size.
 4. For A5, $\hat b$ is $\bar Y_C$ minus posterior draws of the control mean, with $\bar Y_C$ held fixed. It is not on the footing of the other arms and gets no verdict.
 
@@ -409,7 +409,7 @@ This applies Zhao, Small and Bhattacharya (2019). The mapping: comparison men ar
 
 ### C10. Simulation validation with predictions
 
-**Problem formulation.** Before real outcomes are seen, show that each arm works where its assumptions hold and fails where they do not, and record whether the analyst could say in advance which is which.
+**Problem formulation.** Before real outcomes are seen, check that each arm behaves as derived under chosen processes, and record whether the analyst could say in advance which is which.
 
 **Procedure.**
 
@@ -438,6 +438,7 @@ This applies Zhao, Small and Bhattacharya (2019). The mapping: comparison men ar
 3. Coverage in the loop is for the cheaper interval (C6, limitation 4), not the resampling interval used on real data.
 4. The scoring thresholds were set after the predictions and after the simulation results were visible. The "biased" tier counts any bias beyond Monte Carlo error, however small.
 5. In scenario (a), A6 is biased upward by construction: $Y(0)$ depends on $E_{75}$ with coefficient 0.5, so parallel trends fails there. The analyst ruled this a property of the scenario, not an arm failure. So no scenario shows A6 working where the levels arms fail.
+6. The simulation shows only that each arm behaved as derived under seven chosen processes. It cannot show that an arm is right on the real data.
 6. The verdict rules of C7 were not run inside the simulation. Their error rates are not measured.
 
 **Evaluation criteria.** An arm that fails scenario (a) is fixed before the freeze. On record: 49 scored rows, 40 hits, 4 misses, 5 not scored. The misses: A2 in (d), and A2, A3, A4 in (f), where the analyst predicted bias and none appeared. The weighting arms had bias under 0.08 (\$1,000s) in (a) to (d) and (f), about 1.8 in (e) and about 0.3 in (g). A6's bias ran from 0.13 to 0.40 outside (e) and (g), 2.07 in (e) and 0.72 in (g).
@@ -458,6 +459,7 @@ This applies Zhao, Small and Bhattacharya (2019). The mapping: comparison men ar
 1. Neither check is blinded.
 2. Results across regions are set side by side and never subtracted. So "transfer" is judged by whether verdicts and diagnostics repeat, not by a formal test.
 3. The full-sample run changes two things at once: the sample and the covariate set.
+4. The record supports "agreement on the Dehejia–Wahba subsample is fragile". It does not support "the change design is more reliable".
 
 **Evaluation criteria.** Verdicts and diagnostics on each sample. See "Results on record".
 
@@ -484,6 +486,8 @@ Context for the reviewer. All values are *estimate*s; $\delta$ and $\delta_P$ ar
 
 Other arms' $\hat b$ on $R$: A0 −\$4,016; A1 −\$737; A3 −\$383; A4 −\$372; A5 −\$1,488 (posterior interval excludes zero; the two-part model was selected by the switch rule). At $\Lambda = 1.25$, $\text{CI}_\Lambda$ on $R$ is [−\$813, \$4,591]. About half of the $r_j$ fall outside $[1/1.25, 1.25]$.
 
+The agreement on CPS-SSA-1 carries a warning from Imbens and Xu (2025): this sample is an outlier in how well it recovers the benchmark.
+
 The blinded statement, written before the benchmark was opened, said that the evidence suggests NSW raised 1978 earnings, and expressed limited confidence in that causal conclusion, citing the placebo and $\Lambda^*$.
 
 ## Open questions for the reviewer
@@ -508,7 +512,7 @@ The blinded statement, written before the benchmark was opened, said that the ev
 **Change design (C4)**
 
 9. Is A6, with odds weights on a basis without 1975 earnings and a region built with them, a fair implementation of conditional difference-in-differences? What do current doubly robust difference-in-differences estimators add here?
-10. The two designs' $\hat b$ fell on the sides expected from stable unmeasured disadvantage, with both intervals containing zero. Is there a formal way to combine two designs with different assumptions, such as bracketing, rather than reading them side by side?
+10. The two designs' $\hat b$ fell on sides consistent with stable unmeasured disadvantage plus an upward push on the change design, with both intervals containing zero. Is there a formal way to combine two designs with different assumptions, such as bracketing, rather than reading them side by side?
 
 **Benchmark and inference (C5, C6)**
 
@@ -533,7 +537,7 @@ The blinded statement, written before the benchmark was opened, said that the ev
 
 **Simulation (C10)**
 
-20. The simulation does not trim, uses a cheaper interval than the real analysis, and never runs the verdict rules. Which of these gaps most weakens the claim that the pipeline was validated before use?
+20. The simulation does not trim, uses a cheaper interval than the real analysis, and never runs the verdict rules. Which of these gaps most weakens the claim that each arm behaved as derived under seven chosen processes?
 21. Is scoring directional predictions against thresholds set after the predictions a meaningful record? What would a proper pre-registered scoring rule look like?
 
 **Transfer (C11) and the whole**

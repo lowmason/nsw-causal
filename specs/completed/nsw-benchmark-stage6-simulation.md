@@ -55,7 +55,7 @@ All three scenarios use the 16,437 real covariate rows (DW treated, DW controls 
 
 | Name | Form | Role |
 |---|---|---|
-| `a` (reference) | frozen scenario (a), unchanged | The frozen overlap (Kish ESS about 1,300), for comparison |
+| `a` (reference) | frozen scenario (a), unchanged | The frozen overlap, for comparison (median Kish ESS 521 in the run, *estimate*; about 1,300 is the closed form figure over all 16,437 rows, without trimming) |
 | `a_low` | (a) with the selection scaled by k | Sound design for A2 at real overlap: false alarms and coverage |
 | `e_low` | (e) with the same scaling by k | Hidden confounder U at real overlap: detection |
 

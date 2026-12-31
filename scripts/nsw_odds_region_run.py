@@ -554,7 +554,7 @@ changes.
   fails in more than {MAX_FAILED} replicates. This holds on every new region, the PSID-1 placebo
   included.
 - The net-of-transfer margin of \\$1,350 is half of LaLonde's \\$2,700 cost with wages treated
-  as a transfer (*confirm* against LaLonde 1986). The sign-preserving margin is the size of the
+  as a transfer (LaLonde 1986, note 6, page 605). The sign-preserving margin is the size of the
   benchmark point estimate on the same region.
 - The standardized difference is the bias point over the standard deviation of its joint
   replicates (ddof 1, finite draws only). It adapts the RCT-DUPLICATE measure: the bias and the
@@ -683,7 +683,7 @@ def _readings_section(runs: Mapping[str, MainRun], bias: Mapping[str, pl.DataFra
   return (
     f'## {SECTION_HEADINGS[3]}\n\n'
     "The frozen verdict at δ = \\$3,400 (spec §8.2) and, beside it, R5's correspondence label "
-    "and R6's three readings: the verdict at the net-of-transfer margin \\$1,350 (*confirm*), the "
+    "and R6's three readings: the verdict at the net-of-transfer margin \\$1,350, the "
     'verdict at the sign-preserving margin, and the two RCT-DUPLICATE measures: the ATT inside '
     "the benchmark's 95% interval, and the adapted standardized difference below 1.96 in size. "
     'The standardized difference is an adaptation because the bias and the benchmark share the '
