@@ -14,7 +14,7 @@
 
 1. The cause of the rise is measured, by two readings whose rules are fixed before the run  (Tasks 1-3)
    Check: a results file states how many dollars of the rise come from each of three parts (who works, typical earnings, spread of earnings), and the three add to the total. It also states, for each model, how far its predicted mean earnings lie from what similar CPS men earned.
-   Needs you: none (method approved, D1 to D7)
+   Needs you: have the code reviewed before the outcome load (D11)
 2. The report gives the cause in place of "the cause was not examined"  (Task 4)
    Check: the A5 section states the finding, labeled *exploratory*, and the table of verdicts on page one is unchanged.
    Needs you: read the new A5 text and sign it off.
@@ -30,6 +30,8 @@ None. Lowell took the default on every item on 2026-12-31 (D1 to D8).
 - A row in `reports/nsw/DEVIATIONS.md` ("After G5") is committed before the outcome load. The load appends one line to `reports/nsw/ACCESS_LOG.md`.
 - Every new number carries *exploratory*, one of *estimate*, *closed form*, *assumption*, and the region name R. A5 gets no verdict (`specs/nsw-benchmark-spec.md` §8.2).
 - Do not edit `DESIGN_FREEZE.md`, `DESIGN_MEMO.md`, `BLINDED_STATEMENT.md`, any region file, any existing results file, any notebook, any existing script, or any existing module in `src/nsw_causal/`.
+- Send repository content to no outside service except the Codex session that executes this plan (D9). Leave the deferred items on Codex reviews unticked.
+- The script runs once. No review finding and no failed check is a reason to rerun it. Stop and ask Lowell.
 - No individual's earnings are printed or stored. Outputs are averages, shares and totals. No parquet is written.
 - `jax_enable_x64` stays off. Estimators work in \$1,000s. The results file prints dollars.
 - The results file stamps the branch SHA, so the branch merges with a merge commit, never a squash or a rebase.
@@ -55,6 +57,9 @@ None. Lowell took the default on every item on 2026-12-31 (D1 to D8).
 - **D6** (owner, plan review, 2026-12-31): one logged outcome load, the CPS men only. Applied in: Task 2.
 - **D7** (owner, plan review, 2026-12-31): the work stops for Lowell when the participation part exceeds \$50 in size. Applied in: Task 3.
 - **D8** (owner, plan review, 2026-12-31): the copy patch for `CLAUDE.md` is approved. Applied in: Task 4.
+- **D9** (owner, handoff, 2026-12-31): a fresh Codex Astra session executes this plan. Repository content may go to OpenAI for this plan only. The deferred Codex reviews of earlier work stay on hold. Applied in: Global Constraints.
+- **D10** (owner, handoff, 2026-12-31): the credit names Codex. The README, the brief and the report keep their credit line and add after it: "The A5 shift analysis (plan 10) was implemented with OpenAI Codex." The deviation row and the report's status paragraph say so too. Applied in: Tasks 2 and 4.
+- **D11** (owner, handoff, 2026-12-31): Lowell's Claude session reviews Tasks 1 and 2 before the outcome load. Applied in: Task 2.
 
 ---
 
@@ -286,7 +291,7 @@ Expected: all pass.
 
 - [ ] **Step 5: Append the deviation row**
 
-Columns as in the table. It states: the date of the run; the question; the two models with their recorded seeds (20261213, 20261214 and 20261215, 20261216) and no new seed; the split and the rule "more than half"; the calibration with A2 weights and its six rows; the ceiling \$25,564; one load `cps` with the purpose above; the timing "After G5, all outcomes open, before the load, after the \$1,478 shift was seen"; the reason (deferred item, § 5-nsw-benchmark, asked by Lowell on 2026-12-31); the label *exploratory*.
+Columns as in the table. It states: the date of the run; the question; the two models with their recorded seeds (20261213, 20261214 and 20261215, 20261216) and no new seed; the split and the rule "more than half"; the calibration with A2 weights and its six rows; the ceiling \$25,564; one load `cps` with the purpose above; the timing "After G5, all outcomes open, before the load, after the \$1,478 shift was seen"; the reason (deferred item, § 5-nsw-benchmark, asked by Lowell on 2026-12-31); that Codex implemented it (D10); the label *exploratory*.
 
 - [ ] **Step 6: Commit**
 
@@ -294,6 +299,10 @@ Columns as in the table. It states: the date of the run; the question; the two m
 git add scripts/nsw_a5_shift.py tests/test_a5_shift.py reports/nsw/DEVIATIONS.md
 git commit -m "feat(a5): script for the A5 shift on R, logged before its outcome load"
 ```
+
+- [ ] **Step 7: Stop for the review before the load (D11)**
+
+Tell Lowell that Tasks 1 and 2 are ready, with the commit range. Lowell has it reviewed in a Claude session. Do not start Task 3 until Lowell says to go on. Fix what the review finds, test first, and commit.
 
 ### Task 3: The run
 
@@ -331,8 +340,9 @@ git commit -m "results(a5): the cause of the control-mean shift on R (explorator
 ### Task 4: The report, the README and the project instructions
 
 **Files:**
-- Modify: `reports/nsw/REPORT.md` (lines 5, 301, 1402, 1520 and 1554 at the time of planning)
-- Modify: `README.md` (the "New estimates" bullet)
+- Modify: `reports/nsw/REPORT.md` (lines 3, 5, 301, 1414, 1520 and 1554 at the time of planning)
+- Modify: `README.md` (the credit line, and the "New estimates" bullet)
+- Modify: `reports/nsw/BRIEF.md` (the credit line only)
 - Modify: `CLAUDE.md` (by `specs/plans/10-copy.patch` only)
 - Test: `tests/test_a5_shift.py`
 
@@ -346,6 +356,10 @@ def test_report_cites_the_split():
     report = (ROOT / 'reports/nsw/REPORT.md').read_text()
     assert 'the cause was not examined' not in report
     assert '[`a5_shift.md`](results/a5_shift.md)' in report
+    for name in ('README.md', 'reports/nsw/BRIEF.md', 'reports/nsw/REPORT.md'):
+        text = (ROOT / name).read_text()
+        assert 'implemented with Claude Code' in text
+        assert 'The A5 shift analysis (plan 10) was implemented with OpenAI Codex.' in text
     log = (ROOT / 'reports/nsw/ACCESS_LOG.md').read_text()
     assert '| cps | post-G5 exploratory A5 shift on R | granted |' in log
 ```
@@ -357,12 +371,14 @@ Expected: FAIL on the first assert.
 
 - In "Three caveats on the check", replace the caveat "The control mean rose, and the cause was not examined." with one named "Where the rise comes from." It gives the dollars of each part, the named part or "no single part", the two gaps from the observed CPS mean, the dollars of the rise that CPS earnings cannot check, and the ceiling row, each cited to a line of `a5_shift.md`, labeled *estimate* and *exploratory*, on R.
 - Keep the sentence at the "Reading of the check" that the constant-variance retransformation accounts for none of the −\$1,488. If the new numbers contradict it, stop and ask Lowell.
-- "Status" (line 5): one sentence with the date and the file, and "It changes no frozen value, verdict or label." Do not write that Lowell signed it off.
-- "Deviations": one sentence for the new row.
+- "Status" (line 5): one sentence with the date and the file, that Codex implemented the analysis, and "It changes no frozen value, verdict or label." Do not write that Lowell signed it off.
+- "Deviations": one sentence for the new row, at the end of the section, where the text counts the rows of "After G5" (nineteen at planning). Give the new count, taken from the table.
 - "Commands and runs": one row with the command, the run's SHA and the file.
 - "Access log": one paragraph for the added `cps` row, ending with the count of `granted` rows, taken from the log itself (29 at planning, so 30 expected).
 
-- [ ] **Step 3: Edit `README.md`**
+- [ ] **Step 3: Edit the credit and `README.md`**
+
+In `README.md`, `reports/nsw/BRIEF.md` and `REPORT.md`, keep the credit line and add after it, word for word: "The A5 shift analysis (plan 10) was implemented with OpenAI Codex."
 
 Add to the "New estimates" bullet that the report also gives the cause of the A5 shift. The README already sends readers to the report for script commands, so it needs no command line.
 
@@ -378,9 +394,9 @@ Expected: all pass (1,609 tests before this plan, plus the new ones).
 Run: `git diff --stat nsw-design-freeze-v1 -- reports/nsw/DESIGN_FREEZE.md reports/nsw/DESIGN_MEMO.md data/processed/nsw/region_cps.parquet`
 Expected: no output.
 
-- [ ] **Step 6: Commit, then ask Lowell to sign off the new text**
+- [ ] **Step 6: Commit. After the final review and its fixes, ask Lowell to sign off the new text**
 
 ```bash
-git add reports/nsw/REPORT.md README.md CLAUDE.md tests/test_a5_shift.py
+git add reports/nsw/REPORT.md reports/nsw/BRIEF.md README.md CLAUDE.md tests/test_a5_shift.py
 git commit -m "docs(report): the cause of the A5 shift on R (exploratory)"
 ```
