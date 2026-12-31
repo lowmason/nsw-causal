@@ -26,7 +26,8 @@ changes.
 - Units: the estimators work in \$1,000s. The tables print 1982 dollars.
 - Labels: every point, interval, verdict and reading is an *estimate*, and *exploratory*.
   δ = \$3,400 and δ_P = \$1,000 are frozen
-  *assumption*s. The digests and the sizes are *closed form*.
+  *assumption*s. The digests are *closed form*. The sizes are *estimate*s.
+  (Corrected by hand on 2026-12-31, plan 9: the run wrote *closed form* for the sizes too.)
 - Same population (R2): each bias contrast uses the estimate, the benchmark and the bias of one
   region and one replicate. The placebo uses its own placebo region, whose benchmark is its own.
   The regions are set side by side and never combined.

@@ -29,17 +29,21 @@ The survey comparison came close to the lottery's answer for these men. All figu
 ## How far to trust it
 
 - **Agreement here is not proof.** The survey comparison works only if the survey men and the NSW men differ in nothing that matters beyond the recorded facts. No data can prove that. Without the lottery, nobody could have known that the answer was close.
-- **The warning signs were real.** A check on 1975 earnings, before the program, did not pass and did not fail. A small hidden difference between the groups would have been enough to make the survey result uncertain in sign.
+- **The warning signs were real.** A check on 1975 earnings, before the program, did not pass and did not fail. A small hidden difference between the groups would have been enough to make the survey result uncertain in sign. A small error in the method's model would do the same. A later, *exploratory* reading of the check is "detected difference" ([report](REPORT.md), "The placebo").
 - **The answer is narrow.** It covers one year of earnings, for men like the 154 kept. It says nothing about the men left out or about later years.
 - **A second survey gives a weaker check.** The same method was run on a second survey (PSID-1) after the lottery answer was known. It again came within the tolerance of the lottery answer on its own group of men. Its warning check on 1975 earnings gave no verdict, because too many of its repeated fits failed. That check is withheld, not passed.
-- **A different sample gives a weaker answer.** After the review, the method was rerun on LaLonde's original, larger group of program men, which lacks 1974 earnings. There the survey method fell about \$1,400 short of that group's lottery answer, more than chance explains, though still inside the margin. The method that compares changes in earnings came within about \$440. This check was added after Lowell's main review, and he approved it separately.
+- **A different sample gives a weaker answer.** After the review, the method was rerun on LaLonde's original, larger group of program men, which lacks 1974 earnings. There the survey method fell about \$1,400 short of that group's lottery answer, more than chance explains, though still inside the margin. The method that compares changes in earnings came within about \$440, with a wide range. So the close answer above is fragile. This does not show that the second method is more reliable. This check was added after Lowell's main review, and he approved it separately.
 
 ## Beside earlier work
 
 Imbens and Xu (2025) studied the same data with a similar design. They kept a slightly different group of men: 163 program men, each paired with one survey man. So their figures describe a different group, and the two studies are set side by side, not subtracted.
 
-- **The same direction.** Most of their survey methods also fell a few hundred dollars short of the lottery's answer for their group. Their lottery answer was about \$1,911.
-- **The same warning, judged by a different rule.** Their check on 1975 earnings found a gap that was too large to be chance, and they read it as a failure. This project's check found a similar gap. Its rule, set in advance, compared the gap with a margin, so it gave no verdict. Under their rule, this project's check would also fail.
+- **The same direction.** Most of their survey methods also fell a few hundred dollars short of the lottery's answer for their group. Their lottery answer was about \$1,911. They also warn that this sample recovers the lottery's answer unusually well. The close answer here carries the same warning.
+- **The same warning, judged by a different rule.** Their check on 1975 earnings found a gap that was too large to be chance, and they read it as a failure. This project's check found a similar gap. Its rule, set in advance, compared the gap with a margin, so it gave no verdict. Under their rule, this project's check would also fail. The *exploratory* second reading agrees with them.
 - **The second survey.** Both studies found the survey estimates negative beside a lottery answer near zero. Imbens and Xu say the methods fail there. This project's verdict was "agrees within the margin" only because the margin is wide.
+
+## Added later
+
+After the main review, *exploratory* checks were added: other estimates, other ways to measure uncertainty, a second group of men and a simulation of the whole method. None changes the verdicts above. In the simulation, the main method raised a false alarm about 5% of the time where its assumption held ([table](sim/stage6/TABLE.md); [report](REPORT.md), "The whole pipeline under simulation").
 
 Full details and sources: [the report](REPORT.md).
