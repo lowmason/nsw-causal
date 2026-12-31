@@ -14,23 +14,16 @@
 
 1. The cause of the rise is measured, by two readings whose rules are fixed before the run  (Tasks 1-3)
    Check: a results file states how many dollars of the rise come from each of three parts (who works, typical earnings, spread of earnings), and the three add to the total. It also states, for each model, how far its predicted mean earnings lie from what similar CPS men earned.
-   Needs you: approve the method in items 1 to 7 before the outcome load
+   Needs you: none (method approved, D1 to D7)
 2. The report gives the cause in place of "the cause was not examined"  (Task 4)
    Check: the A5 section states the finding, labeled *exploratory*, and the table of verdicts on page one is unchanged.
-   Needs you: read the new A5 text and sign it off. Approve the copy patch that adds one line to the project instructions.
+   Needs you: read the new A5 text and sign it off.
 
 **Scope:** in: region R, the two two-part models already fitted, one logged load of the CPS men's 1978 earnings · out: R_psid, the Normal baseline, any new prior or third model, any verdict, any change to a frozen value or an earlier results file
 
 ## Open for plan review
 
-1. How is the rise split? Default: by an average over every order of swapping the three parts from one model to the other (the Shapley split), because one fixed order would give an answer that depends on the order. Other choice: one fixed order, simpler to explain. (Task 1)
-2. When is one part named the cause? Default: when it carries more than half of the rise. Otherwise the text says that no single part does. Other choice: report the three amounts and name nothing. (Task 1)
-3. What do the predictions get compared with? Default: the retained CPS men, weighted by the A2 odds weights so that they resemble the treated men. The controls are not used, because agreement with them mixes model error with confounding. Other choice: the 142 near-treated CPS men, a smaller unweighted set. The weighted CPS men still differ somewhat from the treated men, so their earnings can check only part of the rise. The file states how much they check and how much they cannot. (Tasks 1 and 2)
-4. Is the earnings ceiling checked? Default: yes. 4,145 of the 15,992 CPS men sit at the maximum of \$25,564.70 (*estimate*, on record), and neither model knows about a ceiling. The run compares the predicted and the observed share at or above it. This is a check of a possible reason, not a finding. Other choice: leave it out. (Task 1)
-5. Are the fits new? Default: no. Both use the recorded seeds, and the run stops unless both control means reproduce at six digits. No new random seed is needed. Other choice: add other seeds. (Task 2)
-6. Which outcomes are loaded? Default: the CPS men only, in one logged load. The treated men's earnings are not needed. (Task 2)
-
-7. How large may the participation part be? Default: up to \$50 in size. The two models share that part exactly, so anything above simulation noise points to an error, and the work stops for you. Other choice: another limit. (Task 3)
+None. Lowell took the default on every item on 2026-12-31 (D1 to D8).
 
 ## Global Constraints
 
@@ -54,7 +47,14 @@
 
 ## Decisions
 
-None.
+- **D1** (owner, plan review, 2026-12-31): the rise is split by the average over every order of swapping the three parts (Shapley). Applied in: Task 1.
+- **D2** (owner, plan review, 2026-12-31): a part is named the cause only when it carries more than half of the rise. Applied in: Task 1.
+- **D3** (owner, plan review, 2026-12-31): predictions are compared with the retained CPS men under the A2 odds weights, and the file states how much of the rise they cannot check. Applied in: Tasks 1 and 2.
+- **D4** (owner, plan review, 2026-12-31): the predicted and observed shares at or above the earnings ceiling are compared. This checks a possible reason and is not a finding. Applied in: Task 1.
+- **D5** (owner, plan review, 2026-12-31): both fits use the recorded seeds, with no new seed, and the run stops unless both control means reproduce at six digits. Applied in: Task 2.
+- **D6** (owner, plan review, 2026-12-31): one logged outcome load, the CPS men only. Applied in: Task 2.
+- **D7** (owner, plan review, 2026-12-31): the work stops for Lowell when the participation part exceeds \$50 in size. Applied in: Task 3.
+- **D8** (owner, plan review, 2026-12-31): the copy patch for `CLAUDE.md` is approved. Applied in: Task 4.
 
 ---
 
@@ -319,7 +319,7 @@ Expected: every check passes and the file is written. The two fits took 36 s and
 
 Run: `git status --short`
 Expected: only `reports/nsw/ACCESS_LOG.md` and `reports/nsw/results/a5_shift.md`.
-Read the file. The parts add to the total. The participation part is under \$50 in size (open item 7). If it is not, stop and report it to Lowell before Task 4.
+Read the file. The parts add to the total. The participation part is under \$50 in size (D7). If it is not, stop and report it to Lowell before Task 4.
 
 - [ ] **Step 4: Commit**
 
