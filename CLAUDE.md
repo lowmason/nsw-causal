@@ -79,7 +79,7 @@ After G5, *exploratory* analyses were added, logged in `DEVIATIONS.md` ("After G
 - The omitted-variable-bias analysis beside Imbens and Xu's Figure B3 (spec §9, optional): `notebooks/nsw_09_ovb_re75.py`, `results/ovb_re75.md`, and the rerun of their steps in `scripts/nsw_ix_figb3_rerun.R` and `scripts/nsw_ix_ovb_check.py`. REPORT subsection "Omitted-variable bias beside Figure B3".
 - LaLonde's full male sample with CPS-SSA-1 (spec §10, stretch): raw files in `data/raw/nsw_lalonde/`, `notebooks/nsw_10_lalonde.py`, `results/lalonde.md`, region `data/processed/nsw/region_lalonde_cps.parquet`. REPORT section "LaLonde's full male sample".
 
-The later ones follow `specs/nsw-benchmark.md` (requirements R1 to R26) in the stages of `specs/nsw-benchmark-roadmap.md`. Lowell signed off Stages 1 to 6, the last on 2026-12-31:
+The later ones follow `specs/nsw-benchmark.md` (requirements R1 to R26) in the stages of `specs/nsw-benchmark-roadmap.md`. Lowell signed off Stages 1 to 7, the last on 2026-12-31:
 
 - Stage 1: the Dehejia–Wahba subsample without the 1974 terms (`notebooks/nsw_11_dw_no74.py`), and the finding that the raw files do not identify the early assignees (`scripts/nsw_early_assignment_check.py`).
 - Stage 2: second readings, the lower bound on confounding strength and the two prediction rules.
@@ -87,6 +87,6 @@ The later ones follow `specs/nsw-benchmark.md` (requirements R1 to R26) in the s
 - Stage 4: fractional random weights, sharp bounds and block calibration.
 - Stage 5: the second region on the odds scale (`region_odds_*.parquet`).
 - Stage 6: the simulation of the whole pipeline (`reports/nsw/sim/stage6/`). Its phase 1 part files are not in git.
-- Stage 7: wording corrections (plan 9). The roadmap records its state.
+- Stage 7: wording corrections (plan 9). The roadmap holds the completion audit of R1 to R26.
 
 Any further analysis is post-G5: log it in `DEVIATIONS.md` before its outcome load, label its results *exploratory*, and leave the frozen files and region files unchanged. Open items are in `specs/deferred_items.md`.

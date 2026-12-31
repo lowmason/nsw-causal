@@ -116,6 +116,7 @@ Questions answered by Lowell on 2026-12-07 (defaults approved): Q1, the R21 cut 
 
       > Stage 7: COMPLETE (2026-12-31) — implemented by plan 9 (specs/plans/completed/9-nsw-benchmark.md).
       > Next: resume the roadmap.
+      > Signed off by Lowell on 2026-12-31 (R4).
 
 ## Stage-spec stamp
 
@@ -127,3 +128,44 @@ Every stage spec's Rollout note, and every stage plan header, carries:
 ## Completion
 
 When every stage is ticked, re-run the gap rubric over R1–R26 of `specs/nsw-benchmark.md`, with a path:line or test name for each verdict and the stage plan that built it. Each unmet requirement becomes a new stage or a written deferral.
+
+### Completion audit (2026-12-31)
+
+Run by Claude after Lowell signed off Stage 7. **No requirement is unmet:** 23 are implemented as specified, and 3 are implemented differently by a plan decision that Lowell approved. So the audit adds no stage and no deferral.
+
+| Req | Verdict | Evidence | Plan | Note |
+|---|---|---|---|---|
+| R1 | implemented-as-specified | `reports/nsw/DEVIATIONS.md`, "After G5" (19 rows); `reports/nsw/ACCESS_LOG.md` | all | Each row for a run that loads outcomes was committed before its load (commit times against log times). |
+| R2 | implemented-as-specified | `tests/test_region_stat.py:62`; `reports/nsw/results/new_estimates.md:173` | 3 to 7 | The benchmark is recomputed on R_P. |
+| R3 | implemented-as-specified | `specs/nsw-refrences.md:59` | 4 to 6, 9 | No entry carries *confirm*. The report names none of the unread leads. |
+| R4 | implemented-as-specified | `git diff nsw-design-freeze-v1` on `DESIGN_MEMO.md` is empty; `BLINDED_STATEMENT.md` has one commit; the sign-off lines above | all |  |
+| R5 | implemented-as-specified | `reports/nsw/REPORT.md:477`; `tests/test_readings.py:40` | 4 |  |
+| R6 | implemented-as-specified | `reports/nsw/REPORT.md:486`; `tests/test_readings.py:32`; `tests/test_second_readings.py:68` | 4 | The smallest margin for equivalence was added on 2026-12-31. |
+| R7 | implemented-differently | `reports/nsw/REPORT.md:125`, `:845`; `tests/test_readings.py:69`; `tests/test_second_readings.py:50` | 4 | Spec: each placebo interval gets a second reading. Built: the PSID-1 placebo on R_P,psid gets none, because its verdict is withheld (plan 4, D4). |
+| R8 | implemented-differently | `src/nsw_causal/lower_bound.py:125`; `tests/test_lower_bound.py:151`; `reports/nsw/results/lower_bound.md:42` | 4 | Spec: from the existing replicates. Built: the A2 refit is repeated with the same seed and checked against them, with two outcome loads (plan 4, D2 and D3). |
+| R9 | implemented-as-specified | `reports/nsw/REPORT.md:59`, `:354`, `:832` | 4 |  |
+| R10 | implemented-as-specified | `reports/nsw/REPORT.md:613`; `tests/test_readings.py:79` | 4 | The caveat follows Lowell's ruling of 2026-12-07. |
+| R11 | implemented-as-specified | `reports/nsw/REPORT.md:618`, `:839`; `tests/test_readings.py:84` | 4 |  |
+| R12 | implemented-as-specified | `reports/nsw/results/prediction_rules.md:21`; `tests/test_scoring.py:33`, `:42` | 4 | 40 of 49 under the two-tier rule, 37 of 49 under the first. |
+| R13 | implemented-as-specified | `src/nsw_causal/benchmarks.py:39`; `tests/test_benchmarks.py:69`; `reports/nsw/REPORT.md:506` | 5 |  |
+| R14 | implemented-as-specified | `src/nsw_causal/benchmarks.py:21`; `tests/test_benchmarks.py:36`; `reports/nsw/REPORT.md:508` | 5 |  |
+| R15 | implemented-as-specified | `src/nsw_causal/dr.py:30`; `tests/test_dr.py:22`; `reports/nsw/REPORT.md:625` | 5 |  |
+| R16 | implemented-as-specified | `reports/nsw/results/new_estimates.md:173`; `reports/nsw/REPORT.md:632` | 5 |  |
+| R17 | implemented-as-specified | `reports/nsw/results/a5_both.md:50`, `:63`, `:74`; `tests/test_a5_het.py:68`, `:222` | 5 | The retransformation does not explain the −\$1,488. The cause of the further −\$1,478 shift is an open deferred item. |
+| R18 | implemented-differently | `src/nsw_causal/frw.py:42`; `tests/test_frw_run.py:343`; `reports/nsw/results/frw.md:91`, `:159` | 6 | Spec: all arms. Built: A5 is left out, because its interval is a posterior (plan 6, D1). |
+| R19 | implemented-as-specified | `src/nsw_causal/sharp.py:166`; `tests/test_sharp.py:212`, `:217`; `reports/nsw/results/sharp_bounds.md:62` | 6 |  |
+| R20 | implemented-as-specified | `src/nsw_causal/block_calibration.py:119`; `tests/test_block_calibration.py:110`; `reports/nsw/results/block_calibration.md:87` | 6 |  |
+| R21 | implemented-as-specified | `src/nsw_causal/odds_region.py:147`; `tests/test_odds_region.py:39`; `reports/nsw/results/odds_region.md:72` | 7 | The frozen region files are unchanged. |
+| R22 | implemented-as-specified | `reports/nsw/REPORT.md:1160`; `reports/nsw/results/dw_no74.md:63`; `tests/test_sampledef.py:171` | 3 |  |
+| R23 | implemented-as-specified | `reports/nsw/results/early_assignment.md:3`; `tests/test_sampledef.py:92`; `reports/nsw/REPORT.md:1181` | 3 | The files do not identify the men, so the requirement is dropped, as it allows. |
+| R24 | implemented-as-specified | `reports/nsw/sim/stage6/TABLE.md:55`, `:177`, `:244`, `:278`; `tests/test_simpipe_table.py:376`; `reports/nsw/REPORT.md:705` | 8 | The sensitivity-interval coverage is shown at Λ = 1 only. Lowell ruled on 2026-12-31 that this discharges the open item. `e_low` runs at about twice the real effective sample size. |
+| R25 | implemented-as-specified | `reports/nsw/REPORT.md:57`, `:183`, `:506`, `:607`, `:672`, `:1092`, `:1314`; `specs/nsw-benchmark-methodology.md:219`, `:220`, `:267`, `:282`, `:441`, `:462`, `:489` | 9 |  |
+| R26 | implemented-as-specified | `specs/deferred_items.md`, § 4-nsw-benchmark, first item | 4 | Open by design: it waits for a run with unopened outcomes. |
+
+The Verification section of `specs/nsw-benchmark.md` has 12 bullets. Three need a note:
+
+- **Fractional-random-weight agreement on CPS-SSA-1: not met in full.** 86 of the 88 endpoint checks hold (`reports/nsw/results/frw.md:177`). The two that fail are the 90% upper ends of the benchmark and of the adjusted benchmark on R. Plan 6, D7 records such a miss as a finding and not as a stop, and the report states it (`reports/nsw/REPORT.md:219`). Lowell signed off Stage 4 with it.
+- **Every added number carries *exploratory* and names its region: sampled, not checked in full.** Each stage review read its own report blocks. This audit read the blocks that it cites.
+- **Coverage of the sensitivity interval:** see R24 above.
+
+This audit did not rerun any analysis that loads outcomes.
