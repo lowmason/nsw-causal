@@ -23,6 +23,7 @@ PURPOSE = 'post-G5 exploratory A5 shift on R'
 LOADS = (('cps',),)
 RECORD = {'two_part': '6359.69', 'two_part_het': '7837.81'}
 A2_MEAN_RECORD = '4983.53'
+A2_SD_RECORD = '466.369'  # estimates.md, line 49
 TOP_MEN = 15
 MODELS = {'two_part': 'Frozen', 'two_part_het': 'Unequal'}
 PART_NAMES = {
@@ -105,7 +106,7 @@ def reading(parts: dict[str, float], frozen_gap: float, het_gap: float) -> str:
   else:
     first = (
       f'Of the three parts, {PART_NAMES[cause]} accounts for '
-      f'{parts[cause] / total:.0%} of the change.'
+      f'{parts[cause] / total:.1%} of the change.'
     )
   if abs(het_gap) < abs(frozen_gap):
     comparison = 'closer to'
@@ -117,7 +118,8 @@ def reading(parts: dict[str, float], frozen_gap: float, het_gap: float) -> str:
   return (
     f'{first} The unequal-variance prediction is {comparison} the observed CPS mean '
     f'(absolute gaps of {both.money(abs(het_gap))} for unequal variance and '
-    f'{both.money(abs(frozen_gap))} for frozen variance).\n\n'
+    f'{both.money(abs(frozen_gap))} for frozen variance). The observed mean has a bootstrap SD '
+    f'of \\${A2_SD_RECORD}, so neither gap is exact.\n\n'
     f'The prediction changes by {both.money(checked)} on the weighted CPS men. '
     f'The remaining {both.money(total - checked)} comes from evaluating the change '
     "at the treated men's covariates. The CPS men's earnings cannot check that part."
@@ -242,7 +244,7 @@ def _calibration_tables(calibration, contrasts) -> str:
       'The control mean minus the observed CPS mean equals the sum of the two terms in '
       'brackets. The first compares predictions at different covariates. The second is the '
       'prediction gap on the weighted CPS men. Change subtracts Frozen from Unequal. '
-      'The observed CPS mean has a bootstrap SD of \\$466.369 (`estimates.md`, line 49).',
+      f'The observed CPS mean has a bootstrap SD of \\${A2_SD_RECORD} (`estimates.md`, line 49).',
       both._table(
         [
           'Model',

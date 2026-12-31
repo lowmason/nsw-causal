@@ -256,6 +256,8 @@ def test_records_are_the_printed_values(script):
   assert script.RECORD == {'two_part': '6359.69', 'two_part_het': '7837.81'}
   assert script.A2_MEAN_RECORD == '4983.53'
   assert script.TOP_MEN == 15
+  a2_row = (RESULTS / 'estimates.md').read_text().splitlines()[48]
+  assert a2_row.startswith('| A2 |') and f'| {script.A2_SD_RECORD} |' in a2_row
   assert script.OUTPUT == RESULTS / 'a5_shift.md'
 
 
@@ -470,7 +472,7 @@ def test_reading_text(script):
   text = script.reading(
     {'participation': 1.0, 'amount': 577.0, 'variance': 900.0}, frozen_gap=1400.0, het_gap=2000.0
   )
-  assert 'the spread of earnings' in text and '61%' in text
+  assert 'the spread of earnings' in text and '60.9% of the change' in text
   assert 'further from' in text
   assert r'\$600' in text and r'\$878' in text
   text = script.reading(
@@ -481,6 +483,18 @@ def test_reading_text(script):
   text = script.reading({'participation': 0.0, 'amount': 0.0, 'variance': 0.0}, 3.0, -3.0)
   assert 'No single part' in text and 'equally far' in text and '%' not in text
   assert r'−\$6' in text and r'\$6' in text
+
+
+def test_reading_shows_a_share_just_above_half(script):
+  text = script.reading({'participation': 0.0, 'amount': 499.0, 'variance': 501.0}, 5.0, 6.0)
+  assert 'the spread of earnings accounts for 50.1% of the change' in text
+
+
+def test_reading_gives_the_sd_beside_the_gaps(script):
+  text = script.reading({'participation': 0.0, 'amount': -13.0, 'variance': 25.0}, 165.0, 162.0)
+  gaps = text.split('\n\n')[0]
+  assert 'closer to' in gaps
+  assert r'bootstrap SD of \$466.369' in gaps and 'neither gap is exact' in gaps
 
 
 def test_main_keeps_the_two_terms_separate(script, main_setup, monkeypatch):
@@ -532,7 +546,7 @@ def test_zero_rise_and_treated_averages(script):
 
 def test_reading_of_a_fall_in_participation(script):
   text = script.reading({'participation': -80.0, 'amount': -20.0, 'variance': 0.0}, 5.0, -65.0)
-  assert 'who works' in text and '80%' in text and 'further from' in text
+  assert 'who works' in text and '80.0% of the change' in text and 'further from' in text
   assert r'−\$70' in text and r'−\$30' in text
 
 
