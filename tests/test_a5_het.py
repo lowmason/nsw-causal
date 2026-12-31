@@ -686,6 +686,18 @@ def test_render_reports_every_model_with_no_verdict(script):
   assert 'log 0.4941' in text and 'Normal(0, 0.05)' in text
 
 
+def test_render_cites_the_prior_gate_beside_its_figures(script, monkeypatch):
+  monkeypatch.setattr(script, '_raw_digests', lambda root: [])
+  text = script.render(_runs(script), 'abc1234', [], written='2026-12-08')
+  prior = next(line for line in text.splitlines() if 'a5_het.a5_two_part_het_model' in line)
+  assert r'\$564,000 (*estimate*, [`a5_het_prior.md`](a5_het_prior.md)).' in prior
+  assert prior in (RESULTS / 'a5_both.md').read_text().splitlines()
+  deviations = (RESULTS.parent / 'DEVIATIONS.md').read_text().splitlines()
+  row = next(line for line in deviations if 'A5 under both outcome models' in line)
+  assert r'\$564,000 ([`a5_het_prior.md`](results/a5_het_prior.md)).' in row
+  assert (RESULTS / 'a5_het_prior.md').is_file()
+
+
 def _record_cells_of(script, runs):
   """A `record_cells` that returns this run's own values for each record, as printed."""
 

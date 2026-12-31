@@ -601,7 +601,7 @@ region: R (CPS-SSA-1) or R_psid (PSID-1).
     'predictive check on the covariates of R (1,000 draws, seed 20261206): its tail is no heavier '
     "than the frozen two-part prior's. The 99th percentile of earnings is \\$79,900 in the median "
     'draw against \\$81,300, and \\$413,000 in the 95th-percentile draw against \\$564,000 '
-    '(*estimate*).\n'
+    '(*estimate*, [`a5_het_prior.md`](a5_het_prior.md)).\n'
     '- Estimand: the control mean E[Y(0) | treated, in the region], over the population of treated '
     "men like the region's retained treated men, RE78 in 1982 dollars. Each posterior draw carries "
     'its own Dirichlet(1, ..., 1) weights over the treated men (`a5.a5_control_mean`).\n'
