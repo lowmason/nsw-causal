@@ -481,7 +481,7 @@ The two benchmarks differ by \$46. The bootstrap SD of the benchmark is \$802. T
 - "inconsistent, agrees within δ" is trivial difference.
 - "inconclusive" is indeterminacy.
 
-The outcome names come from Steiner and Wong (2018) (Table 1, page 227, read in full on 2026-12-31, see `specs/nsw-refrences.md`). They are named here as the source of the labels, not as support. On R, A2 and A6 both map to equivalence (*exploratory*).
+The outcome names come from Steiner and Wong (2018) (Table 1, page 227, read in full on 2026-12-31, see `specs/nsw-refrences.md`). They are named here as the source of the labels, not as support. On R, A2 and A6 both map to equivalence (*exploratory*). This report differs from their advice in two ways. First, they read a trivial difference as a failure to replicate the experiment (page 228), and they give the difference test priority (page 241). This report keeps both parts of the frozen verdict: the bias differs from zero, and it is within δ. Only A2 on R_L has this label. Second, they recommend a margin of 0.1 standard deviations or less (page 241). The margins here are in dollars. δ and the net-of-transfer margin come from program cost, and the sign-preserving margin comes from the benchmark. So "equivalence" here means only that the bias is within the dollar margin.
 
 **Three readings beside δ (R6).** Each margin takes the place of δ in the frozen rule, with the same 90% and 95% intervals of b̂.
 
@@ -1097,7 +1097,7 @@ No replicate failed for either arm.
 
 - On R_L, no reading of A2 shows agreement (*exploratory*). At both narrower margins, the verdict is "inconsistent" alone.
 - On R_L, A6 agrees within \$1,350 and is "inconclusive" at the sign margin (*exploratory*).
-- Correspondence labels (R5): on R_L, A2 maps to trivial difference and A6 to equivalence (*exploratory*).
+- Correspondence labels (R5): on R_L, A2 maps to trivial difference and A6 to equivalence (*exploratory*). Steiner and Wong read a trivial difference as a failure to replicate the experiment (see "Correspondence labels (R5)" in the section "The benchmark and the verdicts").
 
 **Bracketing (R10).**
 
