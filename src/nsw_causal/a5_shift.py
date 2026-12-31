@@ -76,11 +76,15 @@ def largest_men_share(per_man: np.ndarray, k: int) -> float:
 
 
 def cause_reading(parts: Mapping[str, float]) -> str | None:
-  """Name a part only if it accounts for more than half of the signed change."""
+  """Name the part with the largest share of the signed change, if that is more than half.
+
+  Two parts can both exceed half when the third goes against the change.
+  """
   total = sum(parts.values())
   if total == 0:
     return None
-  return next((name for name, value in parts.items() if value / total > 0.5), None)
+  largest = max(parts, key=lambda name: parts[name] / total)
+  return largest if parts[largest] / total > 0.5 else None
 
 
 @dataclass(frozen=True)

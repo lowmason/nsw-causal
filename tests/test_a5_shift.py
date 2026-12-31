@@ -172,6 +172,14 @@ def test_reading_names_a_cause_only_above_half():
   assert cause_reading({'participation': 0.0, 'amount': -0.8, 'variance': -0.2}) == 'amount'
 
 
+@pytest.mark.parametrize('sign', [1, -1])
+def test_reading_names_the_larger_of_two_parts_above_half(sign):
+  # A part against the change lets the other two both exceed half: 50.4% and 52.3% here.
+  parts = {'participation': -40.0 * sign, 'amount': 745.0 * sign, 'variance': 773.0 * sign}
+  assert cause_reading(parts) == 'variance'
+  assert cause_reading(dict(reversed(parts.items()))) == 'variance'
+
+
 def test_largest_men_share():
   assert largest_men_share(np.array([4.0, 3.0, 2.0, 1.0]), 1) == pytest.approx(0.4)
   assert largest_men_share(np.array([2.0, -1.0, 4.0, 1.0]), 2) == pytest.approx(1.0)
