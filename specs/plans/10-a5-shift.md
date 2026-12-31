@@ -58,7 +58,7 @@ None. Lowell took the default on every item on 2026-12-31 (D1 to D8).
 - **D7** (owner, plan review, 2026-12-31): the work stops for Lowell when the participation part exceeds \$50 in size. Applied in: Task 3.
 - **D8** (owner, plan review, 2026-12-31): the copy patch for `CLAUDE.md` is approved. Applied in: Task 4.
 - **D9** (owner, handoff, 2026-12-31): a fresh Codex Astra session executes this plan. Repository content may go to OpenAI for this plan only. The deferred Codex reviews of earlier work stay on hold. Applied in: Global Constraints.
-- **D10** (owner, handoff, 2026-12-31): the credit names Codex. The README, the brief and the report keep their credit line and add after it: "The A5 shift analysis (plan 10) was implemented with OpenAI Codex." The deviation row and the report's status paragraph say so too. Applied in: Tasks 2 and 4.
+- **D10** (owner, handoff, 2026-12-31): the credit names Codex. The one-page brief and the report keep their credit line and add after it: "The A5 shift analysis (plan 10) was implemented with OpenAI Codex." The deviation row and the report's status paragraph say so too. The README gets no credit text: Lowell removed that line on 2026-12-13 (`79843fa`). Applied in: Tasks 2 and 4.
 - **D11** (owner, handoff, 2026-12-31): Lowell's Claude session reviews Tasks 1 and 2 before the outcome load. Applied in: Task 2.
 
 ---
@@ -341,7 +341,7 @@ git commit -m "results(a5): the cause of the control-mean shift on R (explorator
 
 **Files:**
 - Modify: `reports/nsw/REPORT.md` (lines 3, 5, 301, 1414, 1520 and 1554 at the time of planning)
-- Modify: `README.md` (the credit line, and the "New estimates" bullet)
+- Modify: `README.md` (the "New estimates" bullet only)
 - Modify: `reports/nsw/BRIEF.md` (the credit line only)
 - Modify: `CLAUDE.md` (by `specs/plans/10-copy.patch` only)
 - Test: `tests/test_a5_shift.py`
@@ -356,7 +356,7 @@ def test_report_cites_the_split():
     report = (ROOT / 'reports/nsw/REPORT.md').read_text()
     assert 'the cause was not examined' not in report
     assert '[`a5_shift.md`](results/a5_shift.md)' in report
-    for name in ('README.md', 'reports/nsw/BRIEF.md', 'reports/nsw/REPORT.md'):
+    for name in ('reports/nsw/BRIEF.md', 'reports/nsw/REPORT.md'):
         text = (ROOT / name).read_text()
         assert 'implemented with Claude Code' in text
         assert 'The A5 shift analysis (plan 10) was implemented with OpenAI Codex.' in text
@@ -378,7 +378,7 @@ Expected: FAIL on the first assert.
 
 - [ ] **Step 3: Edit the credit and `README.md`**
 
-In `README.md`, `reports/nsw/BRIEF.md` and `REPORT.md`, keep the credit line and add after it, word for word: "The A5 shift analysis (plan 10) was implemented with OpenAI Codex."
+In `reports/nsw/BRIEF.md` and `REPORT.md`, keep the credit line and add after it, word for word: "The A5 shift analysis (plan 10) was implemented with OpenAI Codex."
 
 Add to the "New estimates" bullet that the report also gives the cause of the A5 shift. The README already sends readers to the report for script commands, so it needs no command line.
 
