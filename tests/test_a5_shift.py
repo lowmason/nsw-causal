@@ -560,7 +560,9 @@ def test_reading_text(script):
     rise=1478.0,
   )
   assert 'No single part' in text and 'closer to' in text
-  assert r'\$1,500' in text and r'−\$22' in text
+  assert r'predictions change by \$1,500.00' in text and r'remainder of −\$22.00' in text
+  assert 'observed CPS mean cancels' in text
+  assert 'no independent confirmation' in text
   text = script.reading({'participation': 0.0, 'amount': 0.0, 'variance': 0.0}, 3.0, -3.0, rise=0.0)
   assert 'No single part' in text and 'equally far' in text and '%' not in text
   assert r'−\$6' in text and r'\$6' in text
@@ -606,7 +608,26 @@ def test_main_keeps_the_two_terms_separate(script, main_setup, monkeypatch):
   assert r'| Unequal | \$2,854.28 | \$1,878.12 | \$976.16 |' in text
   assert r'| Change | \$1,478.12 | \$878.12 | \$600.00 |' in text
   reading = text.split('## Reading')[1].split('## Checks')[0]
-  assert r'\$600' in reading and r'\$878' in reading
+  assert r'predictions change by \$600.00' in reading and r'remainder of \$878.12' in reading
+  assert 'two covariate distributions' in reading
+  assert 'weighted aggregate alone cannot assess' in reading
+  assert 'lack of overlap' in reading
+
+
+def test_report_limits_in_sample_calibration_and_participation(script, main_setup):
+  script.main()
+  text = script.OUTPUT.read_text()
+  calibration = text.split("## Each model beside the CPS men's earnings")[1].split('## Reading')[0]
+  assert 'same CPS men used to fit' in calibration
+  assert 'omit sampling variation in the observed' in calibration
+  assert 'ceiling gap can reflect sampling variation' in calibration
+  assert 'cannot establish misfit' in calibration
+  reading = text.split('## Reading')[1].split('## Checks')[0]
+  assert 'unmeasured confounding' in reading
+  assert 'same participation likelihood and prior' in reading
+  assert 'finite-run diagnostic' in reading
+  assert 'should be near zero' not in reading
+  assert 'gauges Monte Carlo error' not in reading
 
 
 def test_x64_stops_before_the_load(script, main_setup, monkeypatch):

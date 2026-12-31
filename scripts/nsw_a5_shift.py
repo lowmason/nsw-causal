@@ -119,8 +119,7 @@ def reading(parts: dict[str, float], frozen_gap: float, het_gap: float, *, rise:
       first = 'No single part accounts for more than half of the change.'
   else:
     first = (
-      f'Of the three parts, {PART_NAMES[cause]} accounts for '
-      f'{_share(parts[cause] / rise)} of the change.'
+      f'The change in {PART_NAMES[cause]} accounts for {_share(parts[cause] / rise)} of the change.'
     )
   if abs(het_gap) < abs(frozen_gap):
     comparison = 'closer to'
@@ -128,15 +127,19 @@ def reading(parts: dict[str, float], frozen_gap: float, het_gap: float, *, rise:
     comparison = 'further from'
   else:
     comparison = 'equally far from'
-  checked = het_gap - frozen_gap
+  cps_change = het_gap - frozen_gap
   return (
     f'{first} The unequal-variance prediction is {comparison} the observed CPS mean '
-    f'(absolute gaps of {both.money(abs(het_gap))} for unequal variance and '
-    f'{both.money(abs(frozen_gap))} for frozen variance). The observed mean has a bootstrap SD '
+    f'(absolute gaps of {_dollars(abs(het_gap))} for unequal variance and '
+    f'{_dollars(abs(frozen_gap))} for frozen variance). The observed mean has a bootstrap SD '
     f'of \\${A2_SD_RECORD}, so neither gap is exact.\n\n'
-    f'The prediction changes by {both.money(checked)} on the weighted CPS men. '
-    f'The remaining {both.money(rise - checked)} comes from evaluating the change '
-    "at the treated men's covariates. The CPS men's earnings cannot check that part."
+    f'The weighted CPS predictions change by {_dollars(cps_change)}. When we subtract '
+    'the signed gaps, the observed CPS mean cancels. This difference gives no independent '
+    'confirmation of the shift.\n\n'
+    f'The remainder of {_dollars(rise - cps_change)} measures how much the prediction '
+    'change differs between the two covariate distributions (treated minus weighted CPS). '
+    'The weighted aggregate alone cannot assess this remainder. A nonzero remainder '
+    'need not indicate a lack of overlap.'
   )
 
 
@@ -291,15 +294,18 @@ def _calibration_tables(calibration, contrasts) -> str:
   return '\n\n'.join(
     [
       "## Each model beside the CPS men's earnings",
-      'We use the A2 odds weights on the retained CPS men. Worker rows restrict both sides '
+      'We use A2 odds weights on the same CPS men used to fit the models. '
+      'Worker rows restrict both sides '
       'to men with positive earnings and rescale their weights to sum to one. Log earnings '
       'use thousands of dollars. The observed variance row averages squared residuals '
       'around each draw’s fitted log mean. The bounds give the central 90% interval for '
-      'the weighted prediction across draws.',
+      'the weighted prediction across draws. They omit sampling variation in the observed '
+      'CPS quantities.',
       f'The ceiling is {both.money(shift.CEILING * SCALE)}, just below the recorded maximum '
-      'so that men at the maximum count (`re78_audit.md`, line 30).',
+      'so that men at the maximum count (`re78_audit.md`, line 30). A ceiling gap can reflect '
+      'sampling variation. On its own it cannot establish misfit or explain the shift.',
       both._table(['Model', 'Quantity', 'Observed', 'Predicted', '5%', '95%'], rows),
-      'The control mean minus the observed CPS mean equals the sum of the two terms in '
+      'The equal-weight treated prediction minus the observed CPS mean equals the sum in '
       'brackets. The first compares predictions at different covariates. The second is the '
       'prediction gap on the weighted CPS men. Change subtracts Frozen from Unequal. '
       f'The observed CPS mean has a bootstrap SD of \\${A2_SD_RECORD} (`estimates.md`, line 49).',
@@ -378,11 +384,11 @@ def main(settings: both.Settings = DEFAULT_SETTINGS) -> None:
       '## Reading',
       reading(means, contrasts['Frozen'][2], contrasts['Unequal'][2], rise=rise),
       'The split describes how two fitted models differ. It measures no causal effect. '
-      'Both models use the same participation likelihood and prior, so the participation '
-      'part should be near zero (*closed form*). Its size gauges Monte Carlo error.',
-      'The calibration checks the outcome model on the CPS men used to fit it. It says '
-      'nothing about unmeasured confounding. A gap at the ceiling shows a misfit there. '
-      'It cannot establish that the ceiling caused the rise.',
+      'Calibration cannot assess unmeasured confounding.',
+      'Both models use the same participation likelihood and prior. We therefore use the '
+      'participation contribution as a finite-run diagnostic. Its size depends on the '
+      'retained draws and their pairing. The shared model gives no guarantee that this '
+      'dollar contribution has a finite posterior mean.',
       '## Checks before the file was written',
       _checks(),
     ]
