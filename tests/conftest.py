@@ -11,7 +11,10 @@ import subprocess
 from pathlib import Path
 
 import numpy as np
+import polars as pl
 import pytest
+
+from nsw_causal.nsw import SAMPLE_DTYPE
 
 REAL_RAW_DIR = Path(__file__).resolve().parents[1] / 'data' / 'raw' / 'nsw'
 
@@ -86,3 +89,44 @@ def fake_root(tmp_path: Path) -> Path:
   git(tmp_path, 'add', 'data')
   git(tmp_path, 'commit', '--quiet', '-m', 'fixture data')
   return tmp_path
+
+
+def synthetic_covariates(n: int, seed: int = 7) -> pl.DataFrame:
+  """A loader-schema frame: about 15% NSW-like rows, the rest CPS-like. Earnings in dollars.
+
+  `sample`, `s`, `a` and `row` are filled as the loader fills them. The simulator must ignore them.
+  """
+  rng = np.random.default_rng(seed)
+  nsw = rng.uniform(size=n) < 0.15
+  age = np.where(nsw, rng.integers(17, 41, n), rng.integers(16, 56, n)).astype(float)
+  educ = np.where(nsw, rng.integers(5, 13, n), rng.integers(0, 19, n)).astype(float)
+  zero74 = rng.uniform(size=n) < np.where(nsw, 0.7, 0.12)
+  zero75 = rng.uniform(size=n) < np.where(nsw, 0.6, 0.10)
+  earn74 = np.where(nsw, rng.lognormal(np.log(4000), 0.8, n), rng.lognormal(np.log(14_000), 0.6, n))
+  earn75 = np.where(nsw, rng.lognormal(np.log(3000), 0.8, n), rng.lognormal(np.log(13_600), 0.6, n))
+  re74 = np.where(zero74, 0.0, np.minimum(earn74, 25_862.0))
+  re75 = np.where(zero75, 0.0, np.minimum(earn75, 25_244.0))
+  sample = np.where(nsw, 'treated', 'cps')
+  return pl.DataFrame(
+    {
+      'sample': sample,
+      's': nsw.astype(np.int8),
+      'a': nsw.astype(np.int8),
+      'age': age,
+      'educ': educ,
+      'black': (rng.uniform(size=n) < np.where(nsw, 0.8, 0.07)).astype(np.int8),
+      'hisp': (rng.uniform(size=n) < np.where(nsw, 0.1, 0.07)).astype(np.int8),
+      'married': (rng.uniform(size=n) < np.where(nsw, 0.15, 0.7)).astype(np.int8),
+      'nodegree': (educ < 12).astype(np.int8),
+      're74': re74,
+      're75': re75,
+      'u74': zero74.astype(np.int8),
+      'u75': zero75.astype(np.int8),
+      'row': np.arange(n, dtype=np.uint32),
+    }
+  ).with_columns(pl.col('sample').cast(SAMPLE_DTYPE))
+
+
+@pytest.fixture(scope='module')
+def frame3000() -> pl.DataFrame:
+  return synthetic_covariates(3000)

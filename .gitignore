@@ -19,3 +19,7 @@ specs/pdfs/
 
 # Dry runs of the R21 run script (plan 7, Task 5): synthetic outcomes, never committed
 reports/nsw/results/odds_region.dry.md
+
+# Stage 6 simulation: phase 1 files and part files stay out of git (a manifest is committed)
+reports/nsw/sim/stage6/phase1/
+reports/nsw/sim/stage6/*/parts/
