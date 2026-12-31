@@ -292,6 +292,53 @@ def test_pretrend_runs_on_the_placebo_region(no_loader):
   assert '| R_O | R_O,P |' in section and 'built without re75' in section
 
 
+def _stored_boot(name):
+  path = RESULTS / f'boot_odds_{name}.parquet'
+  return json.loads(pl.read_parquet_metadata(path)['point']), pl.read_parquet(path)
+
+
+def _table_rows(section):
+  return [line for line in section.splitlines() if line.startswith('|')]
+
+
+def test_stored_bootstraps_reproduce_odds_region_tables(no_loader, monkeypatch):
+  monkeypatch.delattr(nsw, 'load_covariates')
+  monkeypatch.delattr(nsw, 'log_access')
+  runs, summaries, bias = {}, {}, {}
+  for region, placebo in script.MAIN_REGIONS.items():
+    point, draws = _stored_boot(region)
+    pre_point, pre_draws = _stored_boot(f'pretrend_{region}')
+    placebo_point, placebo_draws = _stored_boot(placebo)
+    runs[region] = script.MainRun(
+      region=region,
+      frame=pl.DataFrame(),
+      y=np.empty(0),
+      point=point,
+      draws=draws,
+      pretrend_point=pre_point,
+      pretrend_draws=pre_draws,
+      placebo_point=placebo_point,
+      placebo_draws=placebo_draws,
+      seconds=0.0,
+    )
+    summaries[region] = script.summarize_boot(point, draws, script.SUMMARY_COLUMNS)
+    pre = script.summarize_boot(pre_point, pre_draws, ['pretrend']).row(0, named=True)
+    bias[region] = script.bias_rows(point, draws, (pre['lo90'], pre['hi90']))
+
+  # Compare the printed precision and all labels, independently of the surrounding prose.
+  report = (RESULTS / 'odds_region.md').read_text()
+  saved = {part.splitlines()[0]: _table_rows(part) for part in report.split('\n## ')[1:]}
+  for section in (
+    script._estimates_section(summaries),
+    script._readings_section(runs, bias),
+    script._bracketing_section(runs),
+    script._pretrend_section(runs, bias),
+    script._placebo_section(runs),
+  ):
+    heading = section.splitlines()[0].removeprefix('## ')
+    assert _table_rows(section) == saved[heading], heading
+
+
 def _reps_and_draws(ybar_shift: float = 0.0, failed: tuple[int, ...] = (1,)):
   """Four replicates, replicate 1 failed, with step-3 draws that the refits reproduce."""
   odds = [np.array([1.0, 2.0, 3.0]), np.array([2.0, 2.0, 1.0]), np.array([1.0, 1.0, 4.0])]
