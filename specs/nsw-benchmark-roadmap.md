@@ -105,7 +105,7 @@ Questions answered by Lowell on 2026-12-07 (defaults approved): Q1, the R21 cut 
       > Next: resume the roadmap.
       > Signed off by Lowell on 2026-12-31 (R4), with his confirmation of plan 8 D6.
 
-- [ ] Stage 7: Wording corrections
+- [x] Stage 7: Wording corrections
       Objective: Correct the listed sentences in the report and the description.
       Spec: R25; Q2; the *confirm* works, Verification line 104 and `BRIEF.md`/README pointer items of the deferred items of `specs/deferred_items.md` § 4-nsw-benchmark — 2026-12-07 (plan 4, Handoff; Resolved at resume, 2026-12-08); the first item of `specs/deferred_items.md` § 5-nsw-benchmark — 2026-12-08 (plan 5, Handoff; Resolved at resume, 2026-12-08); the items of `specs/deferred_items.md` § 6-nsw-benchmark — 2026-12-09 (plan 6, Handoff; Resolved at resume, 2026-12-09); the third item of `specs/deferred_items.md` § 7-nsw-benchmark — 2026-12-13 (plan 7, Handoff; Resolved at resume, 2026-12-13)
       Gap closed: R25
@@ -113,6 +113,9 @@ Questions answered by Lowell on 2026-12-07 (defaults approved): Q1, the R21 cut 
       Produces: the corrected report and description
       Exit: each listed sentence is corrected where it stands; the reference list has no work left at *confirm*
       ROUTING: writing-plans
+
+      > Stage 7: COMPLETE (2026-12-31) — implemented by plan 9 (specs/plans/completed/9-nsw-benchmark.md).
+      > Next: resume the roadmap.
 
 ## Stage-spec stamp
 

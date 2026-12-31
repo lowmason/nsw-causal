@@ -1,5 +1,7 @@
 # Stage 7: Wording Corrections Implementation Plan
 
+**Status: COMPLETE (2026-12-31)** — executed via executing-plans; deferred items in specs/deferred_items.md, or specs/completed/deferred_items.md once archived
+
 > **For agentic workers:** REQUIRED SUB-SKILL: implement this plan task-by-task via executing-plans (inline, recommended at the handoff) — or subagent-driven-development if Lowell chooses it. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 > Roadmap: specs/nsw-benchmark-roadmap.md, Stage 7 — on plan completion, tick the
@@ -77,12 +79,12 @@
 - Consumes: `render(rows, phase1_meta, header) -> str`, unchanged signature.
 - Produces: the sentence "read as a false alarm" in `TABLE.md`, which Task 2's report text describes. `correct_outcome` and every mark stay as they are.
 
-- [ ] **Step 1: Check the inputs**
+- [x] **Step 1: Check the inputs**
 
 Run: `find reports/nsw/sim/stage6/phase1 -name 'meta-*.parquet' | wc -l`
 Expected: 120. If it is 0, this is a fresh worktree: copy the `phase1` folder of a checkout that has it to the same path here (it stays gitignored). Do not pass `--phase1` instead: it writes an absolute path into the table. If no checkout has the folder, stop. Do not rerun phase 1 (about 35 hours).
 
-- [ ] **Step 2: Change the test's two assertions**
+- [x] **Step 2: Change the test's two assertions**
 
 ```python
   assert 'the headline reading is the role column' in bias
@@ -92,12 +94,12 @@ Expected: 120. If it is 0, this is a fresh worktree: copy the `phase1` folder of
 
 These replace the two assertions at lines 559 and 560.
 
-- [ ] **Step 3: Run it to see it fail**
+- [x] **Step 3: Run it to see it fail**
 
 Run: `uv run pytest tests/test_simpipe_table.py::test_render_a2_roles_and_q_grid -v`
 Expected: FAIL on the first new assertion.
 
-- [ ] **Step 4: Replace the last sentences of the paragraph in `render`**
+- [x] **Step 4: Replace the last sentences of the paragraph in `render`**
 
 The text from "For a sound design" to "verdict rates." becomes:
 
@@ -115,12 +117,12 @@ git add src/nsw_causal/simpipe_table.py tests/test_simpipe_table.py
 git commit -m "docs(sim6): the table reads A2's 5.5% as a false alarm (plan 9, D2)"
 ```
 
-- [ ] **Step 5: Rebuild the table and check the diff**
+- [x] **Step 5: Rebuild the table and check the diff**
 
 Run: `uv run python scripts/nsw_sim_pipeline_table.py --out reports/nsw/sim/stage6/TABLE.md && git diff --numstat reports/nsw/sim/stage6/TABLE.md`
 Expected: `2	2	reports/nsw/sim/stage6/TABLE.md` (the Git SHA line and the paragraph). Any changed table row means stop.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add reports/nsw/sim/stage6/TABLE.md
@@ -136,12 +138,14 @@ git commit -m "docs(sim6): TABLE.md rebuilt with the false-alarm reading"
 - Consumes: Task 1's table text.
 - Produces: the DEVIATIONS row of 2026-12-31, the last row of "After G5". Task 4 edits `REPORT.md` after this patch.
 
-- [ ] **Step 1: Check and apply**
+- [x] **Step 1: Check and apply**
+
+> Deviation: the review after Task 3 found four wording errors in the applied text. `472e543` fixes them. The main one is the limit of the Λ = 1 test: CI_Λ could be too narrow above Λ = 1, not too wide.
 
 Run: `git apply --check specs/plans/9-copy-report.patch && git apply specs/plans/9-copy-report.patch`
 Expected: no output. If it fails, stop: re-cut the patch and get Lowell's approval.
 
-- [ ] **Step 2: Check the wording and the counts**
+- [x] **Step 2: Check the wording and the counts**
 
 Run: `grep -cE 'has not yet reviewed|Differencing does better|fit that pattern|Read as the sound design' reports/nsw/REPORT.md`
 Expected: `0`
@@ -152,7 +156,7 @@ Expected: `18`, the count that the report states.
 Run: `grep -c granted reports/nsw/ACCESS_LOG.md`
 Expected: `29`
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add reports/nsw/REPORT.md reports/nsw/DEVIATIONS.md
@@ -168,12 +172,12 @@ git commit -m "docs(report): wording corrections of requirement 25 and Stage 6 r
 - Consumes: the report section names after Task 2.
 - Produces: the reference list with the JAMA correction read. Task 4 edits the same file after this patch.
 
-- [ ] **Step 1: Check and apply**
+- [x] **Step 1: Check and apply**
 
 Run: `git apply --check specs/plans/9-copy-docs.patch && git apply specs/plans/9-copy-docs.patch`
 Expected: no output. If it fails, stop, as in Task 2.
 
-- [ ] **Step 2: Check the corrected phrases**
+- [x] **Step 2: Check the corrected phrases**
 
 Run: `grep -cE 'the pattern expected|validated before use|Its error is a product|which is raking to' specs/nsw-benchmark-methodology.md`
 Expected: `0`
@@ -181,7 +185,7 @@ Expected: `0`
 Run: `for s in "The 2×2 sample decomposition" "The whole pipeline under simulation" "LaLonde's full male sample"; do grep -c "^##* $s" reports/nsw/REPORT.md; done`
 Expected: `1` three times, so each section that the README names exists.
 
-- [ ] **Step 3: Run the checks and commit**
+- [x] **Step 3: Run the checks and commit**
 
 Run: `uv run pytest -n 8 -q && uv run ruff format --check . && uv run ruff check .`
 Expected: all pass.
@@ -204,11 +208,13 @@ Gated: starts when Lowell gives the location of the files. Sources that have not
 - Consumes: the files as Tasks 2 and 3 left them.
 - Produces: none for later tasks.
 
-- [ ] **Step 1: Keep the copies out of git**
+- [x] **Step 1: Keep the copies out of git**
+
+> Deviation: the copies are in `specs/pdfs/` of the main checkout, inside the repository folder. Git ignores that folder, and no PDF was committed.
 
 Read the files where Lowell put them, outside the repository. Run `git status --short` and expect no PDF. Never commit one.
 
-- [ ] **Step 2: Read each source against its claim**
+- [x] **Step 2: Read each source against its claim**
 
 | Source | Claim to check |
 |---|---|
@@ -216,15 +222,17 @@ Read the files where Lowell put them, outside the repository. Run `git status --
 | LaLonde (1986), note 6 in the AER version | The net-of-transfer cost per trainee is \$2,700, and in which year's dollars |
 | Correction to Dorn and Guo (2023) | Whether it changes the estimator, the quantile model or the tie rule, parts (a) to (c) of their entry in `specs/nsw-refrences.md` |
 
-- [ ] **Step 3: Stop if a source disagrees**
+- [x] **Step 3: Stop if a source disagrees**
 
 Stop and ask Lowell when the \$2,700 or its dollar year differs, when an outcome is defined differently, or when the correction touches a formula used in `src/nsw_causal/sharp.py`. Those are analysis changes, not wording. Do not edit around them.
 
-- [ ] **Step 4: Update the reference entry of each source read**
+- [x] **Step 4: Update the reference entry of each source read**
 
 Replace its *confirm* text with the date, what was read, and the page or note that supports the claim.
 
-- [ ] **Step 5: Clear only the marks that rest on that source**
+- [x] **Step 5: Clear only the marks that rest on that source**
+
+> Deviation: in `sharp_bounds.md` the hand-edit note shares an existing line, because the report cites that file by line number. The last row of `DEVIATIONS.md` also records the removed marks.
 
 Find them with `grep -rn 'confirm\*' reports/nsw/REPORT.md reports/nsw/results scripts src tests specs/nsw-benchmark.md`.
 - LaLonde: each `\$1,350 (*confirm*)`, and the `confirm against LaLonde` notes.
@@ -233,7 +241,7 @@ Find them with `grep -rn 'confirm\*' reports/nsw/REPORT.md reports/nsw/results s
 
 Add one line to the header of each results file edited by hand: `Edited by hand on <date> (plan 9): *confirm* removed after the source was read. No number changed.`
 
-- [ ] **Step 6: Check what is left**
+- [x] **Step 6: Check what is left**
 
 Run: `grep -n 'confirm\*' reports/nsw/REPORT.md`
 Expected, when all three sources were read: only Dehejia (2005), the two printed discrepancies of Imbens and Xu, and the Figure B3 readings.
@@ -241,9 +249,15 @@ Expected, when all three sources were read: only Dehejia (2005), the two printed
 Run: `uv run pytest -n 8 -q && uv run ruff format --check . && uv run ruff check .`
 Expected: all pass.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
+
+> Deviation: Lowell then asked for a note on two differences from Steiner and Wong (`77abf2e`). The final review corrected its wording.
 
 ```bash
 git add specs/nsw-refrences.md specs/nsw-benchmark.md reports/nsw src scripts tests
 git commit -m "docs(refs): unread sources read and their confirm marks cleared (plan 9)"
 ```
+
+## Handoff to later stages
+
+None: last stage.
