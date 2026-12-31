@@ -3,6 +3,7 @@
 import warnings
 from dataclasses import astuple, replace
 from pathlib import Path
+from statistics import NormalDist
 from types import SimpleNamespace
 
 import numpy as np
@@ -223,6 +224,29 @@ def test_calibration_matches_the_truth_it_was_drawn_from():
   ]
   for r in rows.values():
     assert r.predicted == pytest.approx(r.observed, rel=0.03, abs=0.005)
+
+
+def test_calibration_weights_all_six_predictions():
+  # One draw. The identity basis gives work probabilities 1/5, 1/2 and 4/5.
+  draws = PartDraws(
+    np.log([[0.25, 1.0, 4.0]]), np.array([[0.0, 1.0, 3.0]]), np.log([[0.25, 0.5, 1.0]])
+  )
+  y = np.array([0.0, 2.0, 10.0])
+  rows = calibration(draws, np.eye(3), y, np.array([0.1, 0.3, 0.6]), ceiling=np.exp(2))
+
+  # Worker weights are 1/3 and 2/3. The log ceiling is 2 SDs above the first
+  # worker's log mean and 1 SD below the second's.
+  first, second, third = np.exp([1 / 32, 1 + 1 / 8, 3 + 1 / 2])
+  normal = NormalDist()
+  expected = [
+    0.65,
+    (1 + 2 * 3) / 3,
+    (0.25 + 2 * 1) / 3,
+    (second + 2 * third) / 3,
+    (normal.cdf(-2) + 2 * normal.cdf(1)) / 3,
+    0.02 * first + 0.15 * second + 0.48 * third,
+  ]
+  assert [row.predicted for row in rows] == pytest.approx(expected)
 
 
 def test_calibration_handles_zero_earners(pair):
@@ -507,6 +531,33 @@ def test_main_checks_the_log_before_fitting(script, main_setup):
   with pytest.raises(AssertionError, match='ACCESS_LOG'):
     script.main()
   assert main_setup.calls == [('load', ('cps',), script.PURPOSE)]
+  assert not script.OUTPUT.exists()
+
+
+@pytest.mark.parametrize(
+  ('fault', 'message'),
+  [
+    ('append', r'ACCESS_LOG\.md gained 2 rows'),
+    ('head', r'ACCESS_LOG\.md changed during fitting'),
+  ],
+)
+def test_main_rechecks_the_log_after_fitting(script, main_setup, monkeypatch, fault, message):
+  fit = script.both._fit
+
+  def change(model, *args):
+    result = fit(model, *args)
+    if model == 'two_part_het':
+      log = main_setup.log
+      if fault == 'append':
+        with log.open('a') as handle:
+          handle.write(main_setup.row + '\n')
+      else:
+        log.write_text(log.read_text().replace('abc1234', 'def5678'))
+    return result
+
+  monkeypatch.setattr(script.both, '_fit', change)
+  with pytest.raises(AssertionError, match=message):
+    script.main()
   assert not script.OUTPUT.exists()
 
 
