@@ -165,24 +165,42 @@ def test_split_shares_a_three_way_interaction_equally():
 
 
 def test_reading_names_a_cause_only_above_half():
-  assert cause_reading({'participation': 0.0, 'amount': 0.4, 'variance': 0.6}) == 'variance'
-  assert cause_reading({'participation': 0.0, 'amount': 0.5, 'variance': 0.5}) is None
-  assert cause_reading({'participation': 0.0, 'amount': 0.0, 'variance': 0.0}) is None
-  assert cause_reading({'participation': 0.0, 'amount': -0.2, 'variance': 1.2}) == 'variance'
-  assert cause_reading({'participation': 0.0, 'amount': -0.8, 'variance': -0.2}) == 'amount'
+  assert (
+    cause_reading({'participation': 0.0, 'amount': 0.4, 'variance': 0.6}, rise=1.0) == 'variance'
+  )
+  assert cause_reading({'participation': 0.0, 'amount': 0.5, 'variance': 0.5}, rise=1.0) is None
+  assert cause_reading({'participation': 0.0, 'amount': 0.0, 'variance': 0.0}, rise=0.0) is None
+  assert (
+    cause_reading({'participation': 0.0, 'amount': -0.2, 'variance': 1.2}, rise=1.0) == 'variance'
+  )
+  assert (
+    cause_reading({'participation': 0.0, 'amount': -0.8, 'variance': -0.2}, rise=-1.0) == 'amount'
+  )
 
 
 @pytest.mark.parametrize('sign', [1, -1])
 def test_reading_names_the_larger_of_two_parts_above_half(sign):
   # A part against the change lets the other two both exceed half: 50.4% and 52.3% here.
   parts = {'participation': -40.0 * sign, 'amount': 745.0 * sign, 'variance': 773.0 * sign}
-  assert cause_reading(parts) == 'variance'
-  assert cause_reading(dict(reversed(parts.items()))) == 'variance'
+  assert cause_reading(parts, rise=1478.0 * sign) == 'variance'
+  assert cause_reading(dict(reversed(parts.items())), rise=1478.0 * sign) == 'variance'
+
+
+@pytest.mark.parametrize('sign', [1, -1])
+def test_equal_largest_shares_above_half_are_unnamed(script, sign):
+  parts = {'participation': -40.0 * sign, 'amount': 759.0 * sign, 'variance': 759.0 * sign}
+  assert cause_reading(parts, rise=1478.0 * sign) is None
+  assert cause_reading(dict(reversed(parts.items())), rise=1478.0 * sign) is None
+  text = script.reading(parts, 0.0, 0.0, rise=1478.0 * sign)
+  assert 'tie' in text and 'above half' in text and 'No single part' in text
+  assert 'accounts for' not in text
 
 
 def test_largest_men_share():
-  assert largest_men_share(np.array([4.0, 3.0, 2.0, 1.0]), 1) == pytest.approx(0.4)
-  assert largest_men_share(np.array([2.0, -1.0, 4.0, 1.0]), 2) == pytest.approx(1.0)
+  assert largest_men_share(np.array([4.0, 3.0, 2.0, 1.0]), 1, rise=2.5) == pytest.approx(0.4)
+  assert largest_men_share(np.array([2.0, -1.0, 4.0, 1.0]), 2, rise=1.5) == pytest.approx(1.0)
+  assert largest_men_share(np.array([1.0, -0.992]), 1, rise=0.004) is None
+  assert largest_men_share(np.array([1.0, -0.988]), 1, rise=0.006) == pytest.approx(1 / 0.012)
 
 
 def test_calibration_matches_the_truth_it_was_drawn_from():
@@ -492,28 +510,47 @@ def test_main_checks_each_draw_and_man(script, main_setup, monkeypatch, fault):
 
 def test_reading_text(script):
   text = script.reading(
-    {'participation': 1.0, 'amount': 577.0, 'variance': 900.0}, frozen_gap=1400.0, het_gap=2000.0
+    {'participation': 1.0, 'amount': 577.0, 'variance': 900.0},
+    frozen_gap=1400.0,
+    het_gap=2000.0,
+    rise=1478.0,
   )
   assert 'the spread of earnings' in text and '60.9% of the change' in text
   assert 'further from' in text
   assert r'\$600' in text and r'\$878' in text
   text = script.reading(
-    {'participation': 0.0, 'amount': 739.0, 'variance': 739.0}, frozen_gap=-1400.0, het_gap=100.0
+    {'participation': 0.0, 'amount': 739.0, 'variance': 739.0},
+    frozen_gap=-1400.0,
+    het_gap=100.0,
+    rise=1478.0,
   )
   assert 'No single part' in text and 'closer to' in text
   assert r'\$1,500' in text and r'−\$22' in text
-  text = script.reading({'participation': 0.0, 'amount': 0.0, 'variance': 0.0}, 3.0, -3.0)
+  text = script.reading({'participation': 0.0, 'amount': 0.0, 'variance': 0.0}, 3.0, -3.0, rise=0.0)
   assert 'No single part' in text and 'equally far' in text and '%' not in text
   assert r'−\$6' in text and r'\$6' in text
 
 
 def test_reading_shows_a_share_just_above_half(script):
-  text = script.reading({'participation': 0.0, 'amount': 499.0, 'variance': 501.0}, 5.0, 6.0)
+  text = script.reading(
+    {'participation': 0.0, 'amount': 499.0, 'variance': 501.0}, 5.0, 6.0, rise=1000.0
+  )
   assert 'the spread of earnings accounts for 50.1% of the change' in text
 
 
+def test_reading_uses_the_endpoint_change_before_rounding(script):
+  # Summing the parts gives 99.996, which would put variance just above half.
+  parts = {'participation': 0.0, 'amount': 49.996, 'variance': 50.0}
+  assert cause_reading(parts, rise=100.0) is None
+  assert 'No single part' in script.reading(parts, 0.0, 0.0, rise=100.0)
+  text = script.reading(parts, 0.0, 0.0, rise=99.996)
+  assert 'the spread of earnings accounts for >50.0%' in text
+
+
 def test_reading_gives_the_sd_beside_the_gaps(script):
-  text = script.reading({'participation': 0.0, 'amount': -13.0, 'variance': 25.0}, 165.0, 162.0)
+  text = script.reading(
+    {'participation': 0.0, 'amount': -13.0, 'variance': 25.0}, 165.0, 162.0, rise=12.0
+  )
   gaps = text.split('\n\n')[0]
   assert 'closer to' in gaps
   assert r'bootstrap SD of \$466.369' in gaps and 'neither gap is exact' in gaps
@@ -544,7 +581,8 @@ def test_x64_stops_before_the_load(script, main_setup, monkeypatch):
   assert not main_setup.calls and not script.OUTPUT.exists()
 
 
-def test_zero_rise_and_treated_averages(script):
+@pytest.mark.parametrize('rise', [0.0, 0.004, -0.004])
+def test_zero_rise_and_treated_averages(script, rise):
   data = _region(script.both, 154)
   # The two equally sized groups have P(work) = 1/2 and 3/4, variance = 1 and 4.
   d = PartDraws(
@@ -552,22 +590,51 @@ def test_zero_rise_and_treated_averages(script):
     np.tile([1.0, 2.0], (8, 1)),
     np.tile([0.0, np.log(2.0)], (8, 1)),
   )
-  zeros = np.zeros((8, 154))
+  total = np.full((8, 154), rise)
+  offset = np.full_like(total, 15.0)
+  parts = {'participation': total, 'amount': offset, 'variance': -offset}
   with np.errstate(divide='raise', invalid='raise'):
     text = script._split_tables(
       data,
       dict.fromkeys(script.MODELS, d),
-      dict.fromkeys(PARTS, zeros),
-      zeros,
+      parts,
+      total,
       script.both.Settings(1, 2, 4),
+      rise=rise,
     )
   assert text.count('undefined') == 5
+  assert r'| amount | \$15.00 | undefined |' in text
+  assert r'| variance | −\$15.00 | undefined |' in text
+  assert r'| Total | \$0.00 | undefined |' in text
   for model in ('Frozen', 'Unequal'):
     assert f'| {model} | 0.625 | 2.000 | 2.500 |' in text
 
 
+def test_main_suppresses_attribution_when_only_the_parts_round_to_a_cent(
+  script, main_setup, monkeypatch
+):
+  # Endpoint change $0.004. A discrepancy of $0.003 is inside the addition tolerance.
+  main_setup.means = {'two_part': 6.0, 'two_part_het': 6.000004}
+  monkeypatch.setattr(script, 'RECORD', dict.fromkeys(script.MODELS, '6000'))
+
+  def slightly_off(cells):
+    parts = split(cells)
+    parts['variance'] += 0.000003  # thousands
+    return parts
+
+  monkeypatch.setattr(script.shift, 'split', slightly_off)
+  script.main()
+  text = script.OUTPUT.read_text()
+  assert text.count('undefined') == 5
+  reading = text.split('## Reading')[1].split('## Checks')[0]
+  assert 'rounds to zero' in reading and '%' not in reading
+  assert 'accounts for' not in reading
+
+
 def test_reading_of_a_fall_in_participation(script):
-  text = script.reading({'participation': -80.0, 'amount': -20.0, 'variance': 0.0}, 5.0, -65.0)
+  text = script.reading(
+    {'participation': -80.0, 'amount': -20.0, 'variance': 0.0}, 5.0, -65.0, rise=-100.0
+  )
   assert 'who works' in text and '80.0% of the change' in text and 'further from' in text
   assert r'−\$70' in text and r'−\$30' in text
 

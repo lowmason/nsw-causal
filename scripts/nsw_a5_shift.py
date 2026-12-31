@@ -97,16 +97,29 @@ def _contrasts(fits, calibration, observed: float, rise: float) -> dict[str, np.
   return rows
 
 
-def reading(parts: dict[str, float], frozen_gap: float, het_gap: float) -> str:
+def _share(value: float | None) -> str:
+  if value is None:
+    return 'undefined'
+  text = f'{value:.1%}'
+  if text == '50.0%' and value != 0.5:
+    return ('>' if value > 0.5 else '<') + text
+  return text
+
+
+def reading(parts: dict[str, float], frozen_gap: float, het_gap: float, *, rise: float) -> str:
   """Use signed changes for attribution and absolute gaps for closeness, all in dollars."""
-  total = sum(parts.values())
-  cause = shift.cause_reading(parts)
-  if cause is None:
-    first = 'No single part accounts for more than half of the change.'
+  cause = shift.cause_reading(parts, rise=rise)
+  if shift.zero_at_cents(rise):
+    first = 'No single part is named because the change rounds to zero cents.'
+  elif cause is None:
+    if any(value / rise > 0.5 for value in parts.values()):
+      first = 'Two parts tie for the largest share above half. No single part is named.'
+    else:
+      first = 'No single part accounts for more than half of the change.'
   else:
     first = (
       f'Of the three parts, {PART_NAMES[cause]} accounts for '
-      f'{parts[cause] / total:.1%} of the change.'
+      f'{_share(parts[cause] / rise)} of the change.'
     )
   if abs(het_gap) < abs(frozen_gap):
     comparison = 'closer to'
@@ -121,13 +134,13 @@ def reading(parts: dict[str, float], frozen_gap: float, het_gap: float) -> str:
     f'{both.money(abs(frozen_gap))} for frozen variance). The observed mean has a bootstrap SD '
     f'of \\${A2_SD_RECORD}, so neither gap is exact.\n\n'
     f'The prediction changes by {both.money(checked)} on the weighted CPS men. '
-    f'The remaining {both.money(total - checked)} comes from evaluating the change '
+    f'The remaining {both.money(rise - checked)} comes from evaluating the change '
     "at the treated men's covariates. The CPS men's earnings cannot check that part."
   )
 
 
 def _dollars(value: float) -> str:
-  sign = '−' if round(value, 2) < 0 else ''
+  sign = '−' if round(float(value), 2) < 0 else ''
   return f'{sign}\\${abs(value):,.2f}'
 
 
@@ -165,18 +178,17 @@ def _header(settings: both.Settings, log_row: str, raw: list[str], region_digest
   )
 
 
-def _split_tables(data, draws, parts, total, settings) -> str:
-  rise = total.mean()
+def _split_tables(data, draws, parts, total, settings, *, rise: float) -> str:
   rows = []
   for name, values in {**parts, 'Total': total}.items():
     by_chain = values.reshape(settings.num_chains, settings.num_samples, -1).mean(axis=(1, 2))
-    share = f'{values.mean() / rise:.1%}' if rise else 'undefined'
+    share = _share(None if shift.zero_at_cents(rise) else values.mean() / rise)
     rows.append(
       [name, _dollars(values.mean()), share, _dollars(by_chain.min()), _dollars(by_chain.max())]
     )
 
   per_man = total.mean(axis=0)
-  largest = f'{shift.largest_men_share(per_man, TOP_MEN):.1%}' if per_man.sum() else 'undefined'
+  largest = _share(shift.largest_men_share(per_man, TOP_MEN, rise=rise))
   no_earnings = (
     data.frame.select(pl.col('re74').eq(0).and_(pl.col('re75').eq(0)))
     .to_series()
@@ -305,19 +317,20 @@ def main(settings: both.Settings = DEFAULT_SETTINGS) -> None:
 
   draws = {model: shift.part_draws(fit) for model, fit in fits.items()}
   parts, total = _split(fits, draws, data.phi_t)
+  rise = float(total.mean())
   means = {name: float(values.mean()) for name, values in parts.items()}
   calibration = {
     model: shift.calibration(d, data.phi_c, y_c, weights) for model, d in draws.items()
   }
-  contrasts = _contrasts(fits, calibration, observed, sum(means.values()))
+  contrasts = _contrasts(fits, calibration, observed, rise)
 
   text = '\n\n'.join(
     [
       _header(settings, log_row, raw, digests[both.REGIONS['R'].region_file]),
-      _split_tables(data, draws, parts, total, settings),
+      _split_tables(data, draws, parts, total, settings, rise=rise),
       _calibration_tables(calibration, contrasts),
       '## Reading',
-      reading(means, contrasts['Frozen'][2], contrasts['Unequal'][2]),
+      reading(means, contrasts['Frozen'][2], contrasts['Unequal'][2], rise=rise),
       'The split describes how two fitted models differ. It measures no causal effect. '
       'Both models use the same participation likelihood and prior, so the participation '
       'part should be near zero (*closed form*). Its size gauges Monte Carlo error.',

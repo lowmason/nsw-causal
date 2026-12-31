@@ -1,4 +1,4 @@
-"""Exploratory A5 shift on R (plan 10). All earnings here are in thousands of dollars."""
+"""Exploratory A5 shift on R (plan 10). Fits use $1,000s. Share rules use dollars."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -70,21 +70,28 @@ def split(cells: Cells) -> dict[str, np.ndarray]:
   return parts
 
 
-def largest_men_share(per_man: np.ndarray, k: int) -> float:
-  """Share of a nonzero total due to the k largest individual changes."""
-  return float(np.sort(per_man)[-k:].sum() / per_man.sum())
+def zero_at_cents(rise: float) -> bool:
+  """Use the same dollar precision for the share rule and the displayed change."""
+  return round(float(rise), 2) == 0
 
 
-def cause_reading(parts: Mapping[str, float]) -> str | None:
-  """Name the part with the largest share of the signed change, if that is more than half.
+def largest_men_share(per_man: np.ndarray, k: int, *, rise: float) -> float | None:
+  """Share of the endpoint change due to the k largest individual changes, in dollars."""
+  if zero_at_cents(rise):
+    return None
+  return float(np.sort(per_man)[-k:].sum() / (len(per_man) * rise))
+
+
+def cause_reading(parts: Mapping[str, float], *, rise: float) -> str | None:
+  """Name the unique largest share above half of the signed endpoint change in dollars.
 
   Two parts can both exceed half when the third goes against the change.
   """
-  total = sum(parts.values())
-  if total == 0:
+  if zero_at_cents(rise):
     return None
-  largest = max(parts, key=lambda name: parts[name] / total)
-  return largest if parts[largest] / total > 0.5 else None
+  largest = max(parts.values()) if rise > 0 else min(parts.values())
+  leaders = [name for name, value in parts.items() if value == largest]
+  return leaders[0] if len(leaders) == 1 and largest / rise > 0.5 else None
 
 
 @dataclass(frozen=True)
