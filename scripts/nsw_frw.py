@@ -1026,7 +1026,7 @@ def header(head: str, log_rows: Sequence[str]) -> str:
   regions = '\n'.join(_region_digests())
   return f"""# The frozen statistics with fractional random weights (after G5, *exploratory*)
 
-Written by `scripts/nsw_frw.py` (plan 6, Task 4), requirement 18 of `specs/nsw-benchmark.md`.
+Written by `scripts/nsw_frw.py` (plan 6, Task 4), R18 of `specs/completed/nsw-benchmark.md`.
 Every number here is *exploratory*. The analysis is logged in `DEVIATIONS.md` ("After G5", the row
 dated 2026-12-08 on the FRW rerun), which was committed before the loads. No frozen value, verdict,
 region file or earlier results file changes, and no new number gets a verdict. Every number names

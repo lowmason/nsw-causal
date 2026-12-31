@@ -1,8 +1,8 @@
 # NSW benchmark methodology
 
-> For agentic workers: when specs/nsw-benchmark-critique.md exists beside this
-> file, REQUIRED SKILL: describe-critique-methodology (synthesize mode) —
-> do not draft a spec directly.
+> **Status: COMPLETE (2026-12-31)** — the external critique of this description was synthesized into
+> `specs/completed/nsw-benchmark.md`, which plans 3 to 9 implemented. The wording corrections of
+> requirement 25 are in this text. Do not synthesize it again.
 
 **What this document is.** A description of the method as it was built and run, in math and prose. It does not describe the implementation. It is written for an external methodological critique.
 

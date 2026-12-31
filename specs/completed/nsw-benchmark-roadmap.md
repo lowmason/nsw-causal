@@ -1,10 +1,10 @@
 # NSW benchmark: roadmap for the exploratory additions
 
-> For agentic workers: REQUIRED SKILL: derive-roadmap — resume via its
-> reconcile step; route each unticked stage per its ROUTING line; never plan
-> this document wholesale.
+> **Status: COMPLETE (2026-12-31)** — 7 of 7 stages complete, and the completion audit found no
+> unmet requirement. Retired on 2026-12-31. Do not resume it: new work needs a new spec.
+> Every path to this roadmap and its three sources now starts with `specs/completed/`.
 
-Source spec: `specs/nsw-benchmark.md`. Partition approved by Lowell on 2026-12-07, with the defaults of the four questions below. R1–R4 bind every stage: a DEVIATIONS row before each outcome load, the label *exploratory*, and Lowell's sign-off before the next stage.
+Source spec: `specs/completed/nsw-benchmark.md`. Partition approved by Lowell on 2026-12-07, with the defaults of the four questions below. R1–R4 bind every stage: a DEVIATIONS row before each outcome load, the label *exploratory*, and Lowell's sign-off before the next stage.
 
 ## Gap analysis
 
@@ -31,7 +31,7 @@ Source spec: `specs/nsw-benchmark.md`. Partition approved by Lowell on 2026-12-0
 | R22 | implemented-differently | `reports/nsw/results/lalonde.md`, `reports/nsw/DEVIATIONS.md:20` | Two of three cells exist. Missing: the subsample without the 1974 terms. |
 | R23 | missing, (open) | raw files only, no documentation in the repo | Check through the loader and published documentation, with no row dumps. |
 | R24 | implemented-differently | `src/nsw_causal/simrun.py:3`, `src/nsw_causal/simrun.py:487` | Spec: trims, three intervals, verdict rules. Code: no trim, percentile coverage only. |
-| R25 | missing | targets at `specs/nsw-benchmark-methodology.md:219`, `:220`, `:267`, `:282`, `reports/nsw/REPORT.md:520` | Remaining REPORT targets located in the stage. |
+| R25 | missing | targets at `specs/completed/nsw-benchmark-methodology.md:219`, `:220`, `:267`, `:282`, `reports/nsw/REPORT.md:520` | Remaining REPORT targets located in the stage. |
 | R26 | missing | `specs/deferred_items.md` | |
 
 Questions answered by Lowell on 2026-12-07 (defaults approved): Q1, the R21 cut is a checkpoint inside a writing-plans stage. Q2, R25 runs last. Q3, R18 covers the frozen arms and the placebo on CPS-SSA-1 and PSID-1, plus A2 and A6 on the full sample, and not the Stage 3 estimators. Q4, R22 and R23 use CPS-SSA-1 only.
@@ -122,12 +122,12 @@ Questions answered by Lowell on 2026-12-07 (defaults approved): Q1, the R21 cut 
 
 Every stage spec's Rollout note, and every stage plan header, carries:
 
-> Roadmap: specs/nsw-benchmark-roadmap.md, Stage N — on plan completion, tick the
+> Roadmap: specs/completed/nsw-benchmark-roadmap.md, Stage N — on plan completion, tick the
 > stage and re-validate later stages against what shipped.
 
 ## Completion
 
-When every stage is ticked, re-run the gap rubric over R1–R26 of `specs/nsw-benchmark.md`, with a path:line or test name for each verdict and the stage plan that built it. Each unmet requirement becomes a new stage or a written deferral.
+When every stage is ticked, re-run the gap rubric over R1–R26 of `specs/completed/nsw-benchmark.md`, with a path:line or test name for each verdict and the stage plan that built it. Each unmet requirement becomes a new stage or a written deferral.
 
 ### Completion audit (2026-12-31)
 
@@ -159,10 +159,10 @@ Run by Claude after Lowell signed off Stage 7. **No requirement is unmet:** 23 a
 | R22 | implemented-as-specified | `reports/nsw/REPORT.md:1160`; `reports/nsw/results/dw_no74.md:63`; `tests/test_sampledef.py:171` | 3 |  |
 | R23 | implemented-as-specified | `reports/nsw/results/early_assignment.md:3`; `tests/test_sampledef.py:92`; `reports/nsw/REPORT.md:1181` | 3 | The files do not identify the men, so the requirement is dropped, as it allows. |
 | R24 | implemented-as-specified | `reports/nsw/sim/stage6/TABLE.md:55`, `:177`, `:244`, `:278`; `tests/test_simpipe_table.py:376`; `reports/nsw/REPORT.md:705` | 8 | The sensitivity-interval coverage is shown at Λ = 1 only. Lowell ruled on 2026-12-31 that this discharges the open item. `e_low` runs at about twice the real effective sample size. |
-| R25 | implemented-as-specified | `reports/nsw/REPORT.md:57`, `:183`, `:506`, `:607`, `:672`, `:1092`, `:1314`; `specs/nsw-benchmark-methodology.md:219`, `:220`, `:267`, `:282`, `:441`, `:462`, `:489` | 9 |  |
+| R25 | implemented-as-specified | `reports/nsw/REPORT.md:57`, `:183`, `:506`, `:607`, `:672`, `:1092`, `:1314`; `specs/completed/nsw-benchmark-methodology.md:219`, `:220`, `:267`, `:282`, `:441`, `:462`, `:489` | 9 |  |
 | R26 | implemented-as-specified | `specs/deferred_items.md`, § 4-nsw-benchmark, first item | 4 | Open by design: it waits for a run with unopened outcomes. |
 
-The Verification section of `specs/nsw-benchmark.md` has 12 bullets. Three need a note:
+The Verification section of `specs/completed/nsw-benchmark.md` has 12 bullets. Three need a note:
 
 - **Fractional-random-weight agreement on CPS-SSA-1: not met in full.** 86 of the 88 endpoint checks hold (`reports/nsw/results/frw.md:177`). The two that fail are the 90% upper ends of the benchmark and of the adjusted benchmark on R. Plan 6, D7 records such a miss as a finding and not as a stop, and the report states it (`reports/nsw/REPORT.md:219`). Lowell signed off Stage 4 with it.
 - **Every added number carries *exploratory* and names its region: sampled, not checked in full.** Each stage review read its own report blocks. This audit read the blocks that it cites.

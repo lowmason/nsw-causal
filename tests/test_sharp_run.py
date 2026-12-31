@@ -250,7 +250,7 @@ def test_deviations_texts_read_head_and_the_working_file():
 
 
 def test_the_committed_row_states_the_change_and_precedes_the_loads():
-  # specs/nsw-benchmark.md:29 and :94: the row is dated on or before the two log rows.
+  # specs/completed/nsw-benchmark.md:29 and :94: the row is dated on or before the two log rows.
   (row,) = script.deviation_rows((ROOT / 'reports' / 'nsw' / 'DEVIATIONS.md').read_text())
   date = cells(row)[0]
   for snippet in (

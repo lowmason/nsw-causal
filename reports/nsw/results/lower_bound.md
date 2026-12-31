@@ -3,8 +3,8 @@
 Written by `scripts/nsw_lower_bound.py` on 2026-12-07. This analysis ran after
 Lowell signed off G5. It is logged in `DEVIATIONS.md` ("After G5"), and every number in it is
 *exploratory*. It changes no frozen verdict, region file or results file. It is requirement 8 of
-`specs/nsw-benchmark.md`: the lower bound of De Bartolomeis, Abad, Donhauser and Yang (2024),
-PMLR version, for arm A2, beside Λ\* and Λ_b.
+`specs/completed/nsw-benchmark.md`: the lower bound of De Bartolomeis, Abad, Donhauser and Yang
+(2024), PMLR version, for arm A2, beside Λ\* and Λ_b.
 
 - Command: `uv run python scripts/nsw_lower_bound.py`, run from git HEAD `673481e` (the script and this file are committed on top
   of it).

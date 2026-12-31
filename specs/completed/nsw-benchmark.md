@@ -1,11 +1,11 @@
 # NSW benchmark: exploratory additions after the external critique
 
-> For agentic workers: REQUIRED NEXT SKILL: derive-roadmap — do not plan
-> this spec directly and do not split it into per-subsystem plans.
+> **Status: COMPLETE (2026-12-31)** — implemented by plans 3 to 9 (`specs/plans/completed/`).
+> The completion audit of R1 to R26 is at the end of `specs/completed/nsw-benchmark-roadmap.md`.
 
 This spec adds a set of *exploratory* analyses and wording corrections to the finished NSW benchmark. An external critique found that three headline readings are weaker than their labels suggest: the agreement margin, the placebo label and the comparison of the two sensitivity values. The additions give a second reading of each, add estimators and checks that the literature now expects, and extend the simulation so that it measures the error rates of the verdict rules. The version 1 record does not change: its frozen values, labels, region files and verdicts stay as they are.
 
-**Design provenance.** The two sources are `specs/nsw-benchmark-methodology.md` (the description, commit `c9e39a2`) and `specs/nsw-benchmark-critique.md` (the critique). The critique is a first pass: no point was pushed back on in the review session, so the adjudication was done in triage, and Lowell ruled on the three open questions on 2026-12-07. Locators: `(critique C17)` is a numbered critique point, `(critique Q8)` is the critique's answer to the description's question 8, and `(critique rank 4)` is a row of the critique's ranked table. `(methodology comp. 7)` is a component of the description, `(methodology assumption 4)` is a cross-component assumption, and `(methodology results)` is the "Results on record" table. A verdict other than a plain accept is named beside the locator. The version 1 design is `specs/nsw-benchmark-spec.md`, which stays unchanged.
+**Design provenance.** The two sources are `specs/completed/nsw-benchmark-methodology.md` (the description, commit `c9e39a2`) and `specs/completed/nsw-benchmark-critique.md` (the critique). The critique is a first pass: no point was pushed back on in the review session, so the adjudication was done in triage, and Lowell ruled on the three open questions on 2026-12-07. Locators: `(critique C17)` is a numbered critique point, `(critique Q8)` is the critique's answer to the description's question 8, and `(critique rank 4)` is a row of the critique's ranked table. `(methodology comp. 7)` is a component of the description, `(methodology assumption 4)` is a cross-component assumption, and `(methodology results)` is the "Results on record" table. A verdict other than a plain accept is named beside the locator. The version 1 design is `specs/nsw-benchmark-spec.md`, which stays unchanged.
 
 ## Motivation
 
@@ -76,7 +76,7 @@ The critique also confirms the parts that hold: the identification formula, the 
 
 ### Wording corrections
 
-25. **Corrections in the report and the description.** Each sentence below is corrected where it stands, in `reports/nsw/REPORT.md` and in `specs/nsw-benchmark-methodology.md`.
+25. **Corrections in the report and the description.** Each sentence below is corrected where it stands, in `reports/nsw/REPORT.md` and in `specs/completed/nsw-benchmark-methodology.md`.
     - Arm A3 is called an exponential tilt or generalized raking, and the reduced basis is named wherever a squared term was dropped. (critique C8)
     - Chance imbalance adds no bias over the lottery. Given the realized assignment it is a fixed offset that can be estimated, and the claim depends on the outcome-observation rule being the same in both arms. (critique C10, C14; methodology assumption 4)
     - Arm A4's bias is a product of the two model errors when both models are wrong. Its sampling error is first order. (critique C11)
