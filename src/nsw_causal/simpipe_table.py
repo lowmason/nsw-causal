@@ -533,8 +533,8 @@ def render(rows: pl.DataFrame, phase1_meta: pl.DataFrame, header: dict[str, str]
     "sign-preserving margin the margin is each replication's own |bench|. A6 is biased by design "
     "in scenario (a) (Lowell's ruling at L4), so in `a` and `a_low` it is a biased arm, and its "
     'rates are not read as false alarms. For a sound design whose bias counts as nonzero under '
-    'D4, "inconsistent + agrees within delta" is marked correct, although the role column calls '
-    '"inconsistent" a false alarm there. Both readings are in the verdict rates.',
+    'D4, "inconsistent + agrees within delta" is marked correct, but the headline reading is '
+    "the role column: that outcome is read as a false alarm (Lowell's ruling, 2026-12-31).",
     '',
     markdown_table(_correct_table(rows)),
     '',
