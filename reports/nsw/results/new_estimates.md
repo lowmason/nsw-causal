@@ -4,6 +4,7 @@ Written by `scripts/nsw_new_estimates.py` (plan 5, Task 4). Every number and lab
 *exploratory*. The analyses are logged in `DEVIATIONS.md` ("After G5", the four rows dated
 2026-12-08), which was committed before the loads. No frozen value, verdict, region file or earlier
 results file changes. Every number names its region: R, R_psid, R_L, R_N or R_P.
+Edited by hand on 2026-12-31 (plan 9): *confirm* removed after the source was read. No number changed.
 
 - Command: `uv run python scripts/nsw_new_estimates.py`, run from git HEAD `05da36324574e5a49d14f6a0c997b6317c4b4fe0`. The script and these results are committed on
   top of it.
@@ -139,7 +140,7 @@ The identity on the printed point values: each value is rounded from its own unr
 
 ## R15: the doubly robust A6 (*exploratory*)
 
-A6's odds weights on phi_D plus a least-squares regression of RE78 − RE75 on phi_D among the comparison men, beside the frozen A6. The doubly robust A6 gets the readings of a verdict arm (plan 5, D2): the verdict at \$3,400 and its R5 label, the verdicts at the net-of-transfer margin of \$1,350 (*confirm*) and at the sign-preserving margin (the size of the benchmark point), the effect inside the benchmark's 95% interval, the adapted standardized difference with its finite replicates, and the pre-trend gate (R11). The pre-trend records: R from `pretrend.md:20` (computed on R_P), R_psid from `psid.md:176` (computed on R_P,psid). R_L has no 1974 earnings, and R_N has no pre-trend run.
+A6's odds weights on phi_D plus a least-squares regression of RE78 − RE75 on phi_D among the comparison men, beside the frozen A6. The doubly robust A6 gets the readings of a verdict arm (plan 5, D2): the verdict at \$3,400 and its R5 label, the verdicts at the net-of-transfer margin of \$1,350 and at the sign-preserving margin (the size of the benchmark point), the effect inside the benchmark's 95% interval, the adapted standardized difference with its finite replicates, and the pre-trend gate (R11). The pre-trend records: R from `pretrend.md:20` (computed on R_P), R_psid from `psid.md:176` (computed on R_P,psid). R_L has no 1974 earnings, and R_N has no pre-trend run.
 
 | region | quantity | point (\$) | lo90 (\$) | hi90 (\$) | lo95 (\$) | hi95 (\$) | failed |
 |---|---|---|---|---|---|---|---|

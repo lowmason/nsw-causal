@@ -1,7 +1,7 @@
 """Sharp bounds of Dorn and Guo for the A2 control mean (R19; plan 6, Task 5).
 
 Dorn and Guo (2023), read in full as arXiv v3 (`specs/nsw-refrences.md`, the Dorn and Guo entry,
-parts (a) to (c)). Their correction is unread (*confirm*), and nothing here relies on it.
+parts (a) to (c)). Their correction (part (d), read on 2026-12-31) changes no formula used here.
 
 The frozen bounds (`sensitivity.msm_bounds`) let each comparison man's A2 odds o_j move by a
 factor h_j in [1/Lambda, Lambda]. The sharp bounds keep that box and add the two sample balance

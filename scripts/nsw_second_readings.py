@@ -244,7 +244,7 @@ logged in `DEVIATIONS.md` ("After G5") and changes no frozen verdict, region or 
 - Each reading uses the bias, benchmark and estimate of one region. The regions are set side by
   side and never combined. The frozen verdict stays as recorded beside every second reading.
 - The net-of-transfer margin of \\$1,350 is half of LaLonde's \\$2,700 cost with wages treated as a
-  transfer. It is *confirm* against LaLonde (1986).
+  transfer (LaLonde 1986, note 6, page 605, in 1982 dollars).
 - The sign-preserving margin is the size of the benchmark point estimate on the same region.
 - The standardized difference is the bias point over the standard deviation of its joint
   replicates (ddof 1, finite draws only). It adapts the RCT-DUPLICATE measure of Wang et al. (2023),
@@ -253,8 +253,8 @@ logged in `DEVIATIONS.md` ("After G5") and changes no frozen verdict, region or 
   so the measure is an adaptation, not the authors' test. The effect-in-interval measure
   (estimate inside the other study's 95% interval) is named in Wang et al. (2023) and Franklin
   et al. (2021).
-- The correspondence labels name Steiner and Wong's outcomes (*confirm*: Steiner and Wong (2018) was
-  not read in full, so it is named here only as the source of the labels and is not support).
+- The correspondence labels name Steiner and Wong's outcomes (Steiner and Wong 2018, Table 1,
+  page 227). They are named here as the source of the labels, not as support.
 - The bracketing reading is suggestive. Ding and Li (2019) give the bracketing result for
   difference-in-differences and lagged-dependent-variable adjustment. The reading is suggestive
   because Ding and Li's two testable conditions (Condition 1, stationarity, and Condition 2,
@@ -290,7 +290,7 @@ def _region_tables(frames: dict[str, pl.DataFrame]) -> tuple[list[str], list[lis
     '"inconclusive" is indeterminacy.\n',
     _table(['region', 'arm', 'frozen verdict', 'correspondence'], correspondence_rows),
     '\n## R6: margins and RCT-DUPLICATE measures (*exploratory*)\n',
-    'Margins: the frozen \\$3,400, the net-of-transfer \\$1,350 (*confirm*) and the '
+    'Margins: the frozen \\$3,400, the net-of-transfer \\$1,350 and the '
     'sign-preserving margin shown in dollars. `effect in 95% CI` asks whether the effect '
     "estimate lies in the benchmark's 95% interval. `std diff` is the adapted standardized "
     'difference, with `n used` finite replicates, and `below 1.96` asks whether it is below '

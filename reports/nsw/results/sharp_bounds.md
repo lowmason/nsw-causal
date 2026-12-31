@@ -4,7 +4,7 @@ Written by `scripts/nsw_sharp_bounds.py` on 2026-12-09 (UTC). This analysis ran 
 off G5. It is logged in `reports/nsw/DEVIATIONS.md` ("After G5"), the row dated 2026-12-09, which
 was committed before the two outcome loads. Every number in it is *exploratory*. It changes no
 frozen value, verdict, region file or earlier results file, and no number here gets a verdict. It
-is requirement 19 of `specs/nsw-benchmark.md`.
+is requirement 19 of `specs/nsw-benchmark.md`. Edited by hand on 2026-12-31 (plan 9): *confirm* removed after the source was read. No number changed.
 
 - Method: the sharp bounds of Dorn and Guo (2023), *Journal of the American Statistical
   Association* 118(544), 2645–2657, read in full as arXiv v3 (`specs/nsw-refrences.md`, the Dorn
@@ -13,7 +13,7 @@ is requirement 19 of `specs/nsw-benchmark.md`.
   their eq. (33): the total odds weight and the odds-weighted fitted quantile of RE78
   (`sharp.sharp_bounds`). The quantile model is an unweighted linear quantile regression of RE78
   on phi among the comparison men, at τ = 1/(1 + Λ) for ν⁻ and at τ = Λ/(1 + Λ) for ν⁺.
-- Correction: their "Correction", *JASA* 119(548), 3188 (entry part (d)), is unread (*confirm*).
+- Correction: their "Correction", *JASA* 119(548), 3188 (entry part (d)), read on 2026-12-31.
 - Solver: HiGHS solves both the quantile LP and the sharp-bound LP with presolve off. When that
   first solve is not optimal, `sharp._highs` solves the LP once more with presolve on, and the
   run stops if that solve is not optimal either.
@@ -77,7 +77,7 @@ The R8 bound is 1 on R and on R_psid under both the frozen and the sharp bounds 
 
 - Dorn and Guo's sharpness and coverage results, their Theorems 3 and 4, need their Condition 2: a bounded conditional density of the outcome that is positive near both quantiles (`specs/nsw-refrences.md`, the Dorn and Guo entry, part (c)). RE78 has a point mass at zero, which breaks it. So here only the Λ = 1 equality and the nesting inside the frozen bounds are guaranteed. Both are algebraic: at Λ = 1 every weight factor is 1, and the sharp linear programs only add constraints to the frozen box. That the sharp bounds are sharp for RE78, and that the sharp CI_Λ covers the identified set, is not shown (*assumption*).
 - The sharp CI_Λ need not be monotone in Λ. The quantile models are refit at a new τ for each Λ, in each replicate (D2), so the balance constraints change with Λ. So the sharp Λ\* comes from a bracket whose upper end holds 0 (D6), and the script checked 10 evenly spaced Λ below each sharp Λ\* and Λ_b (plan 6, Review Focus 5). A checked Λ that accepted would have stopped the run.
-- Their correction, "Correction", *Journal of the American Statistical Association* 119(548), 3188 (entry part (d)), is unread (*confirm*). It is not known whether it changes the estimator, the quantile model or the tie rule. Nothing here relies on it.
+- Their correction, "Correction", *Journal of the American Statistical Association* 119(548), 3188 (entry part (d)), was read on 2026-12-31. It changes only the description of two simulation designs on page 2653, not the estimator, the quantile model or the tie rule. So nothing here changes.
 
 ## CI_Λ and the point bounds by Λ, frozen and sharp (*exploratory*)
 

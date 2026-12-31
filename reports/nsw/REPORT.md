@@ -395,7 +395,7 @@ All values in the table are *estimate*s, in dollars of RE78 (`sharp_bounds.md:90
 
 - On R, at Λ = 1 the sharp point bounds and CI_Λ equal the frozen ones exactly. At each larger grid Λ they lie inside the frozen ones (`sharp_bounds.md:114`, *exploratory*).
 - **What is guaranteed here.** Dorn and Guo's sharpness and coverage results are their Theorems 3 and 4. They need their Condition 2: a bounded conditional density of the outcome that is positive near both quantiles. RE78 has a point mass at zero, which breaks Condition 2. So on R only the Λ = 1 equality and the nesting inside the frozen bounds are guaranteed, and both are algebraic. It is not shown that the sharp bounds are sharp for RE78, or that the sharp CI_Λ covers the identified set (*assumption*, `sharp_bounds.md:78`).
-- **The correction.** Their correction, "Correction", *Journal of the American Statistical Association* 119(548), 3188, is unread (*confirm*). It is not known whether it changes the estimator, the quantile model or the tie rule. Nothing here relies on it (`sharp_bounds.md:80`).
+- **The correction.** Their correction, "Correction", *Journal of the American Statistical Association* 119(548), 3188, was read on 2026-12-31. It changes only the description of two simulation designs on page 2653, not the estimator, the quantile model or the tie rule. So nothing here changes (`sharp_bounds.md:80`).
 - **The solver.** HiGHS solves the quantile and the sharp-bound linear programs (LPs) with presolve off. When that first solve is not optimal, the run solves the LP once more with presolve on, and it stops if that solve is not optimal either. The run did not record whether any LP needed the retry (`sharp_bounds.md:17–21`).
 - **The search.** The sharp CI_Λ need not be monotone in Λ, because the quantile models are refit at a new τ for each Λ. So on R the sharp Λ\* comes from a bisection between the frozen Λ\*, 1.0752, and 1.25, the first grid Λ whose sharp CI_Λ holds 0 (`sharp_bounds.md:73`, *exploratory*). This bracket departs from plan G7, whose search starts at Λ = 1 (plan 6, D6). The sharp Λ_b and the R8 bounds use the bracket of plan G7.
 - On R, the run also checked 10 evenly spaced Λ below the sharp Λ\* and 10 below the sharp Λ_b (`sharp_bounds.md:116`, *exploratory*). Below the sharp Λ\*, no checked Λ has 0 in the sharp CI_Λ. Below the sharp Λ_b, no checked Λ has sharp point bounds that hold the retained control mean, \$4,871.65 (`benchmark.md:26`).
@@ -481,16 +481,16 @@ The two benchmarks differ by \$46. The bootstrap SD of the benchmark is \$802. T
 - "inconsistent, agrees within δ" is trivial difference.
 - "inconclusive" is indeterminacy.
 
-The outcome names come from Steiner and Wong (2018) (*confirm*: only its abstract was read, see `specs/nsw-refrences.md`). They are named here as the source of the labels, not as support. On R, A2 and A6 both map to equivalence (*exploratory*).
+The outcome names come from Steiner and Wong (2018) (Table 1, page 227, read in full on 2026-12-31, see `specs/nsw-refrences.md`). They are named here as the source of the labels, not as support. On R, A2 and A6 both map to equivalence (*exploratory*).
 
 **Three readings beside δ (R6).** Each margin takes the place of δ in the frozen rule, with the same 90% and 95% intervals of b̂.
 
-- The net-of-transfer margin is \$1,350 (*confirm*). It is half of LaLonde's \$2,700 cost with wages treated as a transfer. The \$2,700 was not checked against LaLonde (1986).
+- The net-of-transfer margin is \$1,350. It is half of LaLonde's \$2,700 cost with wages treated as a transfer. The \$2,700 is in note 6 of LaLonde (1986), page 605, in 1982 dollars, for the trainees outside the AFDC group (read on 2026-12-31).
 - The sign-preserving margin is the size of the benchmark point on the same region: \$2,037 on R (*estimate*, *exploratory*).
 - Two agreement measures follow Wang et al. (2023). The first asks whether the effect estimate lies inside the benchmark's 95% interval. The second asks whether the standardized difference is below 1.96 in size.
 - Wang et al. divide the difference of two independent estimates by the root of their summed variances. Here the standardized difference is b̂ over the SD of its joint replicates. The estimate and the benchmark share the treated men, so the measure is an adaptation, not the authors' test.
 
-| Region | Arm | Frozen verdict (\$3,400) | At \$1,350 (*confirm*) | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Label |
+| Region | Arm | Frozen verdict (\$3,400) | At \$1,350 | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Label |
 |---|---|---|---|---|---|---|---|---|
 | R | A2 | agrees within δ | agrees within δ | agrees within δ | yes | −0.19 (2,000) | yes | *exploratory* |
 | R | A6 | agrees within δ | agrees within δ | agrees within δ | yes | 0.34 (2,000) | yes | *exploratory* |
@@ -538,13 +538,13 @@ Every number in this block is on R_O and is *exploratory*. Each bias contrast us
 
 **The verdicts and readings on R_O (R5, R6).** The margins and measures are those of the second reading above. The sign-preserving margin on R_O is \$1,092, the size of the benchmark point there (*estimate*, *exploratory*). The standardized difference is an adaptation, because the bias and the benchmark share the treated men.
 
-| Region | Arm | Failed replicates | Verdict at \$3,400 (frozen rule) | R5 label | At \$1,350 (*confirm*) | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference | Below 1.96 | Label |
+| Region | Arm | Failed replicates | Verdict at \$3,400 (frozen rule) | R5 label | At \$1,350 | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference | Below 1.96 | Label |
 |---|---|---|---|---|---|---|---|---|---|---|
 | R_O | A2 | 4 | agrees within δ | equivalence | inconclusive | inconclusive | yes | −0.71 | yes | *exploratory* |
 | R_O | A6 | 4 | agrees within δ | equivalence | agrees within δ | inconclusive | yes | −0.11 | yes | *exploratory* |
 
 - On R_O, A2 and A6 agree within δ under the frozen rule, and both map to equivalence (*exploratory*).
-- On R_O, A2 turns "inconclusive" at \$1,350 (*confirm*). A6 still agrees within δ there (*exploratory*).
+- On R_O, A2 turns "inconclusive" at \$1,350. A6 still agrees within δ there (*exploratory*).
 - On R_O, both turn "inconclusive" at the sign margin, \$1,092 (*exploratory*).
 - Frozen counterpart: on R, A2 and A6 agree with the benchmark under every reading (see the second reading above).
 
@@ -643,7 +643,7 @@ Sources: [`results/benchmark.md`](results/benchmark.md), [`results/prediction_sc
 
 The readings of the doubly robust A6 use the margins and measures of "The benchmark and the verdicts". The R5 label is the correspondence label.
 
-| Region | Arm | Failed replicates | Verdict at \$3,400 | R5 label | At \$1,350 (*confirm*) | Sign margin | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Pre-trend gate (R11) | Label |
+| Region | Arm | Failed replicates | Verdict at \$3,400 | R5 label | At \$1,350 | Sign margin | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Pre-trend gate (R11) | Label |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | R | doubly robust A6 | 0 | agrees within δ | equivalence | agrees within δ | \$2,037.30 | agrees within δ | yes | 0.13 (2,000) | yes | pre-trend interval contains zero | *exploratory* |
 | R_P | doubly robust A6 | 0 | agrees within δ | equivalence | agrees within δ | \$1,740.83 | agrees within δ | yes | 0.22 (2,000) | yes | pre-trend interval contains zero | *exploratory* |
@@ -806,7 +806,7 @@ The b̂ line is the retained control mean on R_psid minus each control-mean draw
 
 **Three readings beside δ (R6).** The margins and measures are those of "The benchmark and the verdicts". The sign-preserving margin on R_psid is \$128, the size of the benchmark point there (*estimate*, *exploratory*).
 
-| Region | Arm | Frozen verdict (\$3,400) | At \$1,350 (*confirm*) | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Label |
+| Region | Arm | Frozen verdict (\$3,400) | At \$1,350 | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Label |
 |---|---|---|---|---|---|---|---|---|
 | R_psid | A2 | agrees within δ | inconclusive | inconclusive | yes | −0.77 (1,997) | yes | *exploratory* |
 | R_psid | A6 | agrees within δ | inconclusive | inconclusive | yes | 0.25 (1,997) | yes | *exploratory* |
@@ -862,12 +862,12 @@ The b̂ line is the retained control mean on R_psid minus each control-mean draw
 - On R_psid, `bench_or` is −\$93.65 and the pooled `bench_adj` is \$11.93 (*estimate*s, *exploratory*). The run checked that the two differ (`new_estimates.md`, assert 4).
 - These rows on R_psid get intervals and no verdict, except the readings of the doubly robust A6 below (*exploratory*, plan 5, D2).
 
-| Region | Arm | Failed replicates | Verdict at \$3,400 | R5 label | At \$1,350 (*confirm*) | Sign margin | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Pre-trend gate (R11) | Label |
+| Region | Arm | Failed replicates | Verdict at \$3,400 | R5 label | At \$1,350 | Sign margin | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Pre-trend gate (R11) | Label |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | R_psid | doubly robust A6 | 3 | agrees within δ | equivalence | inconclusive | \$128.37 | inconclusive | yes | 0.01 (1,997) | yes | not supported by the pre-trend (44 of 2,000 pre-trend replicates failed on R_P,psid, G10 limit 20) | *exploratory* |
 
 - On R_psid, the doubly robust A6 failed in 3 of 2,000 replicates, below the G10 limit of 20. So it gets its readings (*exploratory*).
-- On R_psid, it agrees within δ. It turns "inconclusive" at \$1,350 (*confirm*) and at the sign margin, \$128.37 (*exploratory*).
+- On R_psid, it agrees within δ. It turns "inconclusive" at \$1,350 and at the sign margin, \$128.37 (*exploratory*).
 - **Pre-trend gate (R11).** On R_psid, the gate reads the pre-trend contrast on R_P,psid (`psid.md:176`). Its 90% interval excludes zero (see "Pre-trend gate on A6 (R11)" above). So the doubly robust A6 on R_psid reads "not supported by the pre-trend" (*exploratory*).
 - The pre-trend run on R_P,psid failed in 44 of 2,000 replicates, above the G10 limit of 20 (*exploratory*). The gate is applied with this count beside it (plan 4, D5).
 
@@ -958,7 +958,7 @@ All values in the table are *estimate*s, in dollars of RE78 (`sharp_bounds.md:10
 | R_psid | 3 | \$1,980.62 | \$2,934.31 | \$15,276.83 | \$12,817.47 | [−\$13,137.62, \$5,721.01] | [−\$9,812.62, \$4,698.04] | yes / yes | frozen CI_Λ as recorded, other values *exploratory* |
 
 - On R_psid, at Λ = 1 the sharp point bounds and CI_Λ equal the frozen ones exactly. At each larger grid Λ they lie inside the frozen ones (`sharp_bounds.md:114`, *exploratory*).
-- The caveats of "Sensitivity analysis" hold on R_psid too. Only the Λ = 1 equality and the nesting are guaranteed, because RE78's point mass at zero breaks Dorn and Guo's Condition 2. Their correction is unread (*confirm*). The run did not record whether any LP needed the HiGHS presolve retry.
+- The caveats of "Sensitivity analysis" hold on R_psid too. Only the Λ = 1 equality and the nesting are guaranteed, because RE78's point mass at zero breaks Dorn and Guo's Condition 2. Their correction, read on 2026-12-31, changes only the description of two simulation designs. The run did not record whether any LP needed the HiGHS presolve retry.
 
 **Block calibration on R_psid (R20).** All values in the table are *estimate*s, *exploratory*, over the 857 retained comparison men on R_psid, and they have no unit (`block_calibration.md:78–85`, count at `:40`). On R_psid, the frozen Λ\* is 1.0000, as recorded (`psid.md:300`). The sharp Λ\* is 1.0000, *exploratory* (`sharp_bounds.md:67`).
 
@@ -998,13 +998,13 @@ Every number in this block names its region, R_O,psid or R_O,P,psid, and is *exp
 
 **Verdicts and readings on R_O,psid (R5, R6).** The sign-preserving margin on R_O,psid is \$1,347, the size of the benchmark point there (*estimate*, *exploratory*).
 
-| Region | Arm | Failed replicates | Verdict at \$3,400 (frozen rule) | R5 label | At \$1,350 (*confirm*) | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference | Below 1.96 | Label |
+| Region | Arm | Failed replicates | Verdict at \$3,400 (frozen rule) | R5 label | At \$1,350 | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference | Below 1.96 | Label |
 |---|---|---|---|---|---|---|---|---|---|---|
 | R_O,psid | A2 | 4 | agrees within δ | equivalence | inconclusive | inconclusive | yes | 0.57 | yes | *exploratory* |
 | R_O,psid | A6 | 4 | agrees within δ | equivalence | inconclusive | inconclusive | yes | 1.55 | yes | *exploratory* |
 
 - On R_O,psid, A2 and A6 agree within δ under the frozen rule, and both map to equivalence (*exploratory*).
-- On R_O,psid, both turn "inconclusive" at \$1,350 (*confirm*) and at the sign margin, \$1,347 (*exploratory*).
+- On R_O,psid, both turn "inconclusive" at \$1,350 and at the sign margin, \$1,347 (*exploratory*).
 - Frozen counterpart: on R_psid, both verdicts agree within δ and turn "inconclusive" at the two narrower margins (see the second reading above).
 
 **Bracketing on R_O,psid (R10).**
@@ -1090,13 +1090,13 @@ No replicate failed for either arm.
 
 **Three readings beside δ (R6).** The margins and measures are those of "The benchmark and the verdicts". The sign-preserving margin on R_L is \$1,004, the size of the benchmark point there (*estimate*, *exploratory*).
 
-| Region | Arm | Verdict at \$3,400 (as recorded) | At \$1,350 (*confirm*) | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Label |
+| Region | Arm | Verdict at \$3,400 (as recorded) | At \$1,350 | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Label |
 |---|---|---|---|---|---|---|---|---|
 | R_L | A2 | inconsistent, agrees within δ | inconsistent | inconsistent | no | −3.02 (2,000) | no | *exploratory* |
 | R_L | A6 | agrees within δ | agrees within δ | inconclusive | yes | −0.88 (2,000) | yes | *exploratory* |
 
 - On R_L, no reading of A2 shows agreement (*exploratory*). At both narrower margins, the verdict is "inconsistent" alone.
-- On R_L, A6 agrees within \$1,350 (*confirm*) and is "inconclusive" at the sign margin (*exploratory*).
+- On R_L, A6 agrees within \$1,350 and is "inconclusive" at the sign margin (*exploratory*).
 - Correspondence labels (R5): on R_L, A2 maps to trivial difference and A6 to equivalence (*exploratory*).
 
 **Bracketing (R10).**
@@ -1125,11 +1125,11 @@ No replicate failed for either arm.
 - On R_L, b̂ of A2, −\$1,424.52, equals the pseudo-treated b̂, −\$1,267.45, plus the gap, −\$157.07, on the printed cents (*estimate*s, *exploratory*, `new_estimates.md`, identity table).
 - These rows on R_L get intervals and no verdict, except the readings of the doubly robust A6 below (*exploratory*, plan 5, D2).
 
-| Region | Arm | Failed replicates | Verdict at \$3,400 | R5 label | At \$1,350 (*confirm*) | Sign margin | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Pre-trend gate (R11) | Label |
+| Region | Arm | Failed replicates | Verdict at \$3,400 | R5 label | At \$1,350 | Sign margin | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Pre-trend gate (R11) | Label |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | R_L | doubly robust A6 | 0 | agrees within δ | equivalence | agrees within δ | \$1,003.61 | inconclusive | yes | −1.01 (2,000) | yes | no pre-trend contrast | *exploratory* |
 
-- On R_L, the doubly robust A6 agrees within δ and within \$1,350 (*confirm*). It is "inconclusive" at the sign margin, \$1,003.61 (*exploratory*).
+- On R_L, the doubly robust A6 agrees within δ and within \$1,350. It is "inconclusive" at the sign margin, \$1,003.61 (*exploratory*).
 - R_L has no pre-trend contrast, so the gate (R11) does not apply on R_L.
 
 ### Resampling and sensitivity (added after the sign-off, *exploratory*)
@@ -1176,12 +1176,12 @@ Each benchmark and each b̂ uses its own region (same-population rule). A positi
 
 **Three readings beside δ (R6).** The margins and measures are those of "The benchmark and the verdicts". The sign-preserving margin on R_N is \$2,073, the size of the benchmark point there (*estimate*, *exploratory*).
 
-| Region | Arm | Verdict at \$3,400 (as recorded) | At \$1,350 (*confirm*) | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Label |
+| Region | Arm | Verdict at \$3,400 (as recorded) | At \$1,350 | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Label |
 |---|---|---|---|---|---|---|---|---|
 | R_N | A2 | agrees within δ | inconclusive | agrees within δ | yes | −0.87 (2,000) | yes | *exploratory* |
 | R_N | A6 | agrees within δ | inconclusive | agrees within δ | yes | 1.51 (2,000) | yes | *exploratory* |
 
-- On R_N, both verdicts turn "inconclusive" at \$1,350 (*confirm*) and stay "agrees within δ" at the sign margin (*exploratory*).
+- On R_N, both verdicts turn "inconclusive" at \$1,350 and stay "agrees within δ" at the sign margin (*exploratory*).
 - Correspondence labels (R5): on R_N, A2 and A6 both map to equivalence (*exploratory*).
 
 **Bracketing (R10).**
@@ -1210,11 +1210,11 @@ R_N has no pre-trend run, so the pre-trend gate (R11) does not apply on R_N.
 - On R_N, b̂ of A2, −\$507.09, equals the pseudo-treated b̂, −\$484.82, plus the gap, −\$22.27, on the printed cents (*estimate*s, *exploratory*, `new_estimates.md`, identity table).
 - These rows on R_N get intervals and no verdict, except the readings of the doubly robust A6 below (*exploratory*, plan 5, D2).
 
-| Region | Arm | Failed replicates | Verdict at \$3,400 | R5 label | At \$1,350 (*confirm*) | Sign margin | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Pre-trend gate (R11) | Label |
+| Region | Arm | Failed replicates | Verdict at \$3,400 | R5 label | At \$1,350 | Sign margin | At the sign margin | Effect in the benchmark's 95% interval | Standardized difference (finite replicates) | Below 1.96 | Pre-trend gate (R11) | Label |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | R_N | doubly robust A6 | 0 | agrees within δ | equivalence | inconclusive | \$2,073.17 | agrees within δ | yes | 1.41 (2,000) | yes | no pre-trend contrast | *exploratory* |
 
-- On R_N, the doubly robust A6 agrees within δ and at the sign margin, \$2,073.17. It turns "inconclusive" at \$1,350 (*confirm*) (*exploratory*).
+- On R_N, the doubly robust A6 agrees within δ and at the sign margin, \$2,073.17. It turns "inconclusive" at \$1,350 (*exploratory*).
 - R_N has no pre-trend run, so the gate (R11) does not apply on R_N.
 
 ## Comparison with Imbens and Xu (spec line 362)
