@@ -1,0 +1,11 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index fac3d0a..df0d4c4 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -89,4 +89,6 @@ The later ones follow `specs/completed/nsw-benchmark.md` (requirements R1 to R26
+ - Stage 6: the simulation of the whole pipeline (`reports/nsw/sim/stage6/`). Its phase 1 part files are not in git.
+ - Stage 7: wording corrections (plan 9). The roadmap holds the completion audit of R1 to R26.
+ 
++After the roadmap, plan 10 examined the cause of the A5 shift on R: `scripts/nsw_a5_shift.py`, `results/a5_shift.md`.
++
+ Any further analysis is post-G5: log it in `DEVIATIONS.md` before its outcome load, label its results *exploratory*, and leave the frozen files and region files unchanged. Open items are in `specs/deferred_items.md`.
