@@ -1019,7 +1019,7 @@ Written by `scripts/nsw_sharp_bounds.py` on {today} (UTC). This analysis ran aft
 off G5. It is logged in `reports/nsw/DEVIATIONS.md` ("After G5"), the row dated {row_date}, which
 was committed before the two outcome loads. Every number in it is *exploratory*. It changes no
 frozen value, verdict, region file or earlier results file, and no number here gets a verdict. It
-is requirement 19 of `specs/nsw-benchmark.md`.
+is requirement 19 of `specs/completed/nsw-benchmark.md`.
 
 - Method: the sharp bounds of Dorn and Guo (2023), *Journal of the American Statistical
   Association* 118(544), 2645–2657, read in full as arXiv v3 (`specs/nsw-refrences.md`, the Dorn

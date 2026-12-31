@@ -5,7 +5,7 @@ signed off G5. It is logged in `reports/nsw/DEVIATIONS.md` ("After G5"), the row
 2026-12-09, which was committed before the run. It reads covariates only: no outcome was loaded,
 and `reports/nsw/ACCESS_LOG.md` is unchanged. Every number in it is *exploratory*. It changes no
 frozen value, verdict, region file or earlier results file, and no number here gets a verdict. It
-is requirement 20 of `specs/nsw-benchmark.md`.
+is requirement 20 of `specs/completed/nsw-benchmark.md`.
 
 - Method (plan 6, D3): for each block, the A2 logistic model of treated against comparison men is
   refit on phi without the block's terms. For each retained comparison man, r_j is his A2 odds on
@@ -88,7 +88,7 @@ combined.
 
 Requirement 20 reads Λ\* against the spreads. For each region and block, the reading says whether the frozen and the sharp Λ\* lie below the block's `spread_centered`. `spread_centered` is the median over the comparison men of the factor by which r_j lies above or below g, the geometric mean of r. So Λ\* lies below it when that median factor is larger than Λ\*. The reading makes no other comparison and sets no threshold. Like the frozen calibration, it is informal: an unmeasured factor need not relate to the covariates as a block does (*assumption*).
 
-Λ also absorbs misspecification of the logistic odds model, so a Λ\* near 1 means fragile to any departure, not to confounding alone (requirement 9, `specs/nsw-benchmark.md:45`).
+Λ also absorbs misspecification of the logistic odds model, so a Λ\* near 1 means fragile to any departure, not to confounding alone (requirement 9, `specs/completed/nsw-benchmark.md:45`).
 
 - R (CPS-SSA-1), `age`: `spread_centered` is 1.54983. The frozen Λ\* (1.0752) lies below it. The sharp Λ\* (1.0964) lies below it.
 - R (CPS-SSA-1), `educ`: `spread_centered` is 1.2398. The frozen Λ\* (1.0752) lies below it. The sharp Λ\* (1.0964) lies below it.

@@ -1,7 +1,7 @@
 # %% [markdown]
 # # The Dehejia–Wahba subsample without the 1974 terms (after G5, exploratory)
 #
-# Requirement 22 of `specs/nsw-benchmark.md` adds the missing cell of a 2×2 sample
+# Requirement 22 of `specs/completed/nsw-benchmark.md` adds the missing cell of a 2×2 sample
 # decomposition: the Dehejia–Wahba (DW) subsample (185 treated men, 260 controls) run without
 # the 1974-earnings terms. With the frozen run (region R) and the LaLonde run (region R_L), this
 # gives three cells. Lowell approved the design at the plan review on 2026-12-07 (plan 3, D1 and
@@ -351,7 +351,7 @@ text = [
   f'Written by `notebooks/nsw_11_dw_no74.py` on {date.today().isoformat()}. This run came after '
   'Lowell signed off G5, on a design he approved at the plan review on 2026-12-07 (plan 3, D1 '
   'and D2). It is logged in `DEVIATIONS.md` ("After G5"). It is the third cell of the 2×2 sample '
-  'decomposition of `specs/nsw-benchmark.md` requirement 22. Every number here is '
+  'decomposition of `specs/completed/nsw-benchmark.md` requirement 22. Every number here is '
   '*exploratory*. Its population is R_N: the men of the DW subsample (185 treated men, 260 '
   'controls) and of CPS-SSA-1 that the trim without the 1974 terms retains. R_N is not R and not '
   'R_L, so no number here is compared with a number from R or R_L by subtraction.',

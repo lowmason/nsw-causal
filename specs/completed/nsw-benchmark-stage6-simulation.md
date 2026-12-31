@@ -4,9 +4,9 @@
 
 **Status: COMPLETE (2026-12-21)** — implemented by plan 8 (`specs/plans/completed/8-nsw-benchmark-stage6-simulation.md`). Lowell signed off Stage 6 (R4) on 2026-12-31.
 
-This spec designs requirement 24 (R24) of `specs/nsw-benchmark.md`. The simulation is extended so that each replication trims, computes the resampling intervals and applies the verdict rules. The result is a table of verdict-label rates and interval coverage when the truth is known and overlap is as poor as in the real data. Every result is *exploratory*.
+This spec designs requirement 24 (R24) of `specs/completed/nsw-benchmark.md`. The simulation is extended so that each replication trims, computes the resampling intervals and applies the verdict rules. The result is a table of verdict-label rates and interval coverage when the truth is known and overlap is as poor as in the real data. Every result is *exploratory*.
 
-Design conversation: Lowell and Claude, 2026-12-14. Approved by Lowell on 2026-12-14. "(Lowell)" marks a choice that Lowell made in that conversation. "(Claude's call)" marks a choice that Claude made and Lowell can overrule at review. Everything else comes from `specs/nsw-benchmark.md` or the frozen record.
+Design conversation: Lowell and Claude, 2026-12-14. Approved by Lowell on 2026-12-14. "(Lowell)" marks a choice that Lowell made in that conversation. "(Claude's call)" marks a choice that Claude made and Lowell can overrule at review. Everything else comes from `specs/completed/nsw-benchmark.md` or the frozen record.
 
 ## Intent
 
@@ -21,7 +21,7 @@ What this cannot do, and the report says so: it shows how each arm and rule beha
 
 - For arms A2 and A6, in each scenario below: the rate of each verdict label at δ = \$3,400 and at the three readings of R6.
 - Coverage of τ_R by three bootstrap intervals (percentile, studentized and bias-corrected), with enough replications to tell 95% from 92%.
-- Coverage of the sensitivity interval CI_Λ under stratified resampling at low overlap, with its Monte Carlo standard error. This discharges the (open) of R24 (`specs/nsw-benchmark.md` Verification).
+- Coverage of the sensitivity interval CI_Λ under stratified resampling at low overlap, with its Monte Carlo standard error. This discharges the (open) of R24 (`specs/completed/nsw-benchmark.md` Verification).
 - Coverage of τ_R across a small grid of the posterior share q.
 
 ## Non-goals
@@ -30,7 +30,7 @@ What this cannot do, and the report says so: it shows how each arm and rule beha
 - Frozen code is not edited (R1). `src/nsw_causal/simrun.py`, `simulate.py`, `trim.py`, `arms.py`, `bootstrap.py`, `verdicts.py` and `sensitivity.py` are imported, never changed.
 - No A0, A1, A3, A4 or A5 verdicts. R6 defines the readings for A2 and A6 only.
 - No placebo verdict and no A6 pre-trend gate. Both read 1974 or 1975 earnings as an outcome. In the simulation those are fixed covariates that are not drawn, so a rate for either would measure nothing.
-- No region redrawn inside each bootstrap replicate. This stays out of scope (`specs/nsw-benchmark.md`, "Out of scope").
+- No region redrawn inside each bootstrap replicate. This stays out of scope (`specs/completed/nsw-benchmark.md`, "Out of scope").
 - No generative-model simulation designs (critique C34, rejected).
 
 ## Anti-goals
@@ -170,7 +170,7 @@ Each cut is recorded. Reference scenario `a` also gets CI_Λ coverage at every g
 
 ## Rollout note
 
-> Roadmap: specs/nsw-benchmark-roadmap.md, Stage 6 — on plan completion, tick the
+> Roadmap: specs/completed/nsw-benchmark-roadmap.md, Stage 6 — on plan completion, tick the
 > stage and re-validate later stages against what shipped.
 
 Order: the DEVIATIONS row, the k pilot and the timing pilot, then phase 1, phase 2 and the table. Lowell reviews k and the pilot's settings before phase 1 starts. Phase 1 and phase 2 each run in the background with resume. The REPORT section and its pointers follow the table, labeled *exploratory*. Stage 7 consumes this stage's report section.

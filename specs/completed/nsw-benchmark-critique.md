@@ -1,7 +1,7 @@
-> For agentic workers: REQUIRED SKILL: describe-critique-methodology
-> (synthesize mode) — synthesize this critique with its methodology
-> description into a specification; do not treat it as a code review and
-> do not implement fixes directly.
+> **Status: COMPLETE (2026-12-31)** — synthesized into `specs/completed/nsw-benchmark.md`, which
+> plans 3 to 9 implemented. Do not synthesize it again, and do not
+> implement fixes from it directly. It is kept unedited below this
+> note as the record of the external review.
 
 # NSW benchmark methodology — critique (first pass)
 

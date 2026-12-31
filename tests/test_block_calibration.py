@@ -48,7 +48,7 @@ from tests.test_realdata import make_covariates, make_region
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / 'reports' / 'nsw' / 'results'
 REAL_LOG = ROOT / 'reports' / 'nsw' / 'ACCESS_LOG.md'
-SPEC = ROOT / 'specs' / 'nsw-benchmark.md'
+SPEC = ROOT / 'specs' / 'completed' / 'nsw-benchmark.md'
 
 
 def _load(name: str):
@@ -971,7 +971,7 @@ def test_reading_section_reads_every_block_on_every_region_with_the_caveat():
   runs = [_fake_run('R'), _fake_run('R_psid', failed=('hisp',))]
   text = script.reading_section(runs)
   assert text.startswith('## Reading (*exploratory*)\n')
-  assert f'{script.CAVEAT} (requirement 9, `specs/nsw-benchmark.md:45`).' in text
+  assert f'{script.CAVEAT} (requirement 9, `specs/completed/nsw-benchmark.md:45`).' in text
   assert 'sets no threshold' in text and '(*assumption*)' in text
   bullets = [line for line in text.splitlines() if line.startswith('- ')]
   assert bullets == [script.reading_line(run, block) for run in runs for block in BLOCKS]
@@ -1199,7 +1199,7 @@ def test_render_states_every_header_item(tmp_path, monkeypatch):
     'no outcome was loaded',
     'Every number in it is *exploratory*',
     'no number here gets a verdict',
-    'requirement 20 of `specs/nsw-benchmark.md`',
+    'requirement 20 of `specs/completed/nsw-benchmark.md`',
     'plan 6, D3',
     '`block_calibration.block_ratios`',
     '`sensitivity.calibration_ratios`',
@@ -1292,7 +1292,7 @@ def _check_masten_and_caveat(text: str) -> None:
   assert bullets[0].startswith('- Calibration by leaving covariates out: the idea comes from')
   assert bullets[0].endswith('No value or conclusion of the paper is used here.')
   assert text.count(script.CAVEAT) == 1
-  assert f'{script.CAVEAT} (requirement 9, `specs/nsw-benchmark.md:45`).' in text
+  assert f'{script.CAVEAT} (requirement 9, `specs/completed/nsw-benchmark.md:45`).' in text
 
 
 # The committed output of the one real run.

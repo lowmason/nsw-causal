@@ -516,7 +516,7 @@ def reading_section(runs: list[RegionRun]) -> str:
       'the frozen calibration, it is informal: an unmeasured factor need not relate to the '
       'covariates as a block does (*assumption*).',
       '',
-      f'{CAVEAT} (requirement 9, `specs/nsw-benchmark.md:45`).',
+      f'{CAVEAT} (requirement 9, `specs/completed/nsw-benchmark.md:45`).',
       '',
       *(reading_line(run, block) for run in runs for block in run.rows),
     ]
@@ -584,7 +584,7 @@ signed off G5. It is logged in `reports/nsw/DEVIATIONS.md` ("After G5"), the row
 {row_date}, which was committed before the run. It reads covariates only: no outcome was loaded,
 and `reports/nsw/ACCESS_LOG.md` is unchanged. Every number in it is *exploratory*. It changes no
 frozen value, verdict, region file or earlier results file, and no number here gets a verdict. It
-is requirement 20 of `specs/nsw-benchmark.md`.
+is requirement 20 of `specs/completed/nsw-benchmark.md`.
 
 - Method (plan 6, D3): for each block, the A2 logistic model of treated against comparison men is
   refit on phi without the block's terms. For each retained comparison man, r_j is his A2 odds on
