@@ -266,12 +266,13 @@ def script(monkeypatch):
 
 def test_records_are_the_printed_values(script):
   text = (RESULTS / 'a5_both.md').read_text()
-  assert '| control mean | two-part model | 6359.69 |' in text
-  assert '| control mean | two-part model, unequal log-scale variance | 7837.81 |' in text
+  assert '| control mean | two-part model | 6359.69 | 6344.65 |' in text
+  assert '| control mean | two-part model, unequal log-scale variance | 7837.81 | 7826.61 |' in text
   assert '4,983.53' in (RESULTS / 'sharp_bounds.md').read_text()
   assert script.PURPOSE == 'post-G5 exploratory A5 shift on R'
   assert script.LOADS == (('cps',),)
   assert script.RECORD == {'two_part': '6359.69', 'two_part_het': '7837.81'}
+  assert script.MEDIAN_RECORD == {'two_part': '6344.65', 'two_part_het': '7826.61'}
   assert script.A2_MEAN_RECORD == '4983.53'
   assert script.TOP_MEN == 15
   a2_row = (RESULTS / 'estimates.md').read_text().splitlines()[48]
@@ -335,6 +336,7 @@ def main_setup(script, monkeypatch, tmp_path):
     region=region,
     outcomes=_outcomes(),
     means={'two_part': 6.35969, 'two_part_het': 7.83781},
+    spread=0.0,
   )
 
   def load(samples, purpose):
@@ -352,9 +354,11 @@ def main_setup(script, monkeypatch, tmp_path):
     means = np.full(shape[:2], setup.means[model])
     if model == 'two_part_het':
       means += np.array([-0.3, -0.1, 0.1, 0.3])[:, None]
-    amount = np.zeros((means.size, 2))
-    amount[:, 0] = np.log(2 * means.ravel()) - 0.5
-    mu_t = np.repeat(means.reshape(-1, 1), 154, axis=1)
+    # The two groups have the same size, so spread changes only the bootstrap average.
+    mu_t = means.reshape(-1, 1) + setup.spread * np.tile([-1.0, 1.0], 77)
+    amount = np.empty((means.size, 2))
+    amount[:, 0] = np.log(2 * mu_t[:, 0]) - 0.5
+    amount[:, 1] = np.log(mu_t[:, 1] / mu_t[:, 0])
     return A5Fit(
       means.ravel(),
       {'posterior': posterior},
@@ -428,6 +432,37 @@ def test_main_writes_after_every_check(script, main_setup):
   assert r'| Unequal | \$2,854.28 | \$0.00 | \$2,854.28 |' in text
   assert r'| Change | \$1,478.12 | \$0.00 | \$1,478.12 |' in text
   assert 'typical earnings' in text
+
+
+def test_report_qualifies_the_unequal_dollar_summaries(script, main_setup):
+  script.main()
+  text = script.OUTPUT.read_text()
+  intro = text.split('| Part |')[0]
+  assert '4,000 retained draws per model' in intro
+  assert 'recorded seeds and draw pairing' in intro
+  assert 'dollar averages, contrasts, component shares and empirical dispersion' in intro
+  assert 'infinite posterior expectation' in intro and '*closed form*' in intro
+  assert 'treated mean' in intro and 'both CPS earnings rows' in intro
+  assert 'recorded bias' in intro
+  assert 'gauge Monte Carlo error' not in text
+  assert 'median of paired changes' not in text
+
+
+def test_main_splits_only_the_equal_weight_change(script, main_setup):
+  # With alternating ±$3,000, the two recorded Dirichlet seeds shift the averages
+  # by −$0.118726 and +$1.945756. Both match the printed record at six digits.
+  main_setup.spread = 3.0
+  main_setup.means = {'two_part': 6.35981, 'two_part_het': 7.83586}
+  script.main()
+  text = script.OUTPUT.read_text()
+  assert r'| Retained-draw average | \$6,359.69 | \$7,837.81 | \$1,478.12 |' in text
+  assert r'| Posterior median | \$6,344.65 | \$7,826.61 | \$1,481.96 |' in text
+  assert 'difference of the two medians' in text and 'separate comparison' in text
+  assert r'printed bootstrap change minus the equal-weight change is \$2.07' in text
+  assert 'rounding' in text
+  assert r'| amount | \$1,476.05 | 100.0% |' in text
+  assert r'| Total | \$1,476.05 | 100.0% |' in text
+  assert r'| Change | \$1,476.05 |' in text
 
 
 @pytest.fixture

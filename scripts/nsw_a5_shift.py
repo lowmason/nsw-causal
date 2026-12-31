@@ -1,6 +1,6 @@
 """Exploratory A5 shift on R, plan 10. Run once, after review and the deviation entry.
 
-The only outcome load is CPS. Keep the two recorded bootstrap means separate from the
+The only outcome load is CPS. Keep the two recorded bootstrap averages separate from the
 equal-weight means used throughout the decomposition. Convert thousands to dollars once
 for each comparison, before applying dollar tolerances.
 """
@@ -22,6 +22,7 @@ COMMAND = 'uv run python scripts/nsw_a5_shift.py'
 PURPOSE = 'post-G5 exploratory A5 shift on R'
 LOADS = (('cps',),)
 RECORD = {'two_part': '6359.69', 'two_part_het': '7837.81'}
+MEDIAN_RECORD = {'two_part': '6344.65', 'two_part_het': '7826.61'}  # a5_both.md, lines 57–58
 A2_MEAN_RECORD = '4983.53'
 A2_SD_RECORD = '466.369'  # estimates.md, line 49
 TOP_MEN = 15
@@ -153,7 +154,7 @@ def _header(settings: both.Settings, log_row: str, raw: list[str], region_digest
   )
   return '\n'.join(
     [
-      '# Why the A5 control mean rises on R (after G5, *exploratory*)',
+      '# The change in A5 predictions on R (after G5, *exploratory*)',
       '',
       f'Written by `scripts/nsw_a5_shift.py` (plan 10) on {date.today().isoformat()}. '
       'Every number is *exploratory* and refers to R (CPS-SSA-1). The analysis follows the '
@@ -161,6 +162,15 @@ def _header(settings: both.Settings, log_row: str, raw: list[str], region_digest
       '',
       'Each fitted value, contrast, share and interval is an *estimate*. Settings and the '
       'ceiling are *assumption*s. Digests, counts and arithmetic checks are *closed form*.',
+      '',
+      'Under Unequal, predicted dollar earnings have infinite posterior expectation '
+      '(*closed form*, Plan 10, D12). This applies to the treated mean and both CPS earnings '
+      'rows, for workers and for all men. Each draw gives a finite prediction. The '
+      'dollar averages, contrasts, component shares and empirical dispersion summarize '
+      f'{settings.num_chains * settings.num_samples:,} retained draws per model, conditional '
+      'on the recorded seeds and draw pairing. The recorded bias also describes this run. '
+      'None of these summaries gives a finite posterior mean for Unequal dollar earnings. '
+      'Posterior medians and other quantiles remain meaningful.',
       '',
       f'- Command `{COMMAND}` at git HEAD `{both._git("rev-parse", "HEAD")}`.',
       f'- Packages used were {packages}.',
@@ -174,6 +184,41 @@ def _header(settings: both.Settings, log_row: str, raw: list[str], region_digest
       'JAX x64 was off.',
       f'- The fit and control-mean seeds were {seeds}, as in `a5_both.md`. '
       'Frozen uses a common variance of log earnings. Unequal lets it vary with covariates.',
+    ]
+  )
+
+
+def _record_comparison(rise: float) -> str:
+  """Compare the two printed bootstrap summaries with the equal-weight split."""
+  frozen, unequal = float(RECORD['two_part']), float(RECORD['two_part_het'])
+  frozen_median = float(MEDIAN_RECORD['two_part'])
+  unequal_median = float(MEDIAN_RECORD['two_part_het'])
+  bootstrap_change = unequal - frozen
+  return '\n\n'.join(
+    [
+      'The recorded predictions in `a5_both.md` (lines 57–58) use new Bayesian bootstrap '
+      'weights on the treated men at each draw. The difference of the two medians is a '
+      'separate comparison of distribution centers.',
+      both._table(
+        ['Recorded summary', 'Frozen', 'Unequal', 'Change'],
+        [
+          [
+            'Retained-draw average',
+            _dollars(frozen),
+            _dollars(unequal),
+            _dollars(bootstrap_change),
+          ],
+          [
+            'Posterior median',
+            _dollars(frozen_median),
+            _dollars(unequal_median),
+            _dollars(unequal_median - frozen_median),
+          ],
+        ],
+      ),
+      f'The printed bootstrap change minus the equal-weight change is '
+      f'{_dollars(bootstrap_change - rise)}. This difference reflects the weights and '
+      'rounding of the printed averages.',
     ]
   )
 
@@ -207,18 +252,19 @@ def _split_tables(data, draws, parts, total, settings, *, rise: float) -> str:
     variance = np.exp(2 * (d.log_sigma @ data.phi_t.T)).mean()
     averages.append([label, f'{probability:.3f}', f'{mu:.3f}', f'{variance:.3f}'])
 
-  record_rise = float(RECORD['two_part_het']) - float(RECORD['two_part'])
   return '\n\n'.join(
     [
       '## The split of the rise on R',
+      f'We split only the change of {_dollars(rise)} in average predictions with equal '
+      f'weights on the {len(per_man)} treated men.',
+      _record_comparison(rise),
       'Each prediction multiplies the probability of working, typical earnings for a worker '
       '(exp μ), and the adjustment for spread (exp(σ² / 2)). We pair draws in chain order '
       'and average each part’s contribution over all six orders of switching from Frozen '
       'to Unequal (Shapley split).',
-      f'The rise is {_dollars(rise)} with equal weights on the {len(per_man)} treated men. '
-      f'The rise of {_dollars(record_rise)} in `a5_both.md` (lines 57–58) uses a fresh set '
-      'of Bayesian bootstrap weights in each draw. That difference in weights can move the '
-      'total by a few dollars. The lowest and highest chain means gauge Monte Carlo error.',
+      'The lowest and highest chain averages describe the range across retained chains. '
+      'Signed shares can be negative or exceed 100% when parts offset one another. '
+      'We name the largest share only if it exceeds half and has no tie.',
       both._table(['Part', 'Change', 'Share', 'Lowest chain mean', 'Highest chain mean'], rows),
       both._table(['Treated men', 'Share of total'], [[f'{TOP_MEN} largest rises', largest]]),
       'The next table groups the treated men by earnings in 1974 and 1975. '
@@ -275,7 +321,7 @@ def _checks() -> str:
     ['Check on R', 'Result'],
     [
       [
-        'Bootstrap control means at six significant digits',
+        'Recorded bootstrap averages at six significant digits',
         f'Frozen {RECORD["two_part"]} and Unequal {RECORD["two_part_het"]} match `a5_both.md`.',
       ],
       ['A2 mean to the cent', f'{A2_MEAN_RECORD} matches `sharp_bounds.md`.'],

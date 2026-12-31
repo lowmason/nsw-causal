@@ -96,7 +96,7 @@ def cause_reading(parts: Mapping[str, float], *, rise: float) -> str | None:
 
 @dataclass(frozen=True)
 class CalibrationRow:
-  """One weighted observation and the posterior mean and central interval of predictions."""
+  """A weighted observation and the average and central interval of retained predictions."""
 
   name: str
   observed: float
