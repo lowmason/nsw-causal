@@ -2,6 +2,8 @@
 
 Designed and directed by Lowell Mason; implemented with Claude Code. Design decisions, predictions and the blinded statement are Lowell's own.
 
+The A5 shift analysis (plan 10) was implemented with OpenAI Codex.
+
 ## The question
 
 The National Supported Work (NSW) program gave job-seekers a supervised job for 9 to 18 months. The men studied here were in it during 1976 and 1977. A lottery decided who got a place. So the program's effect on 1978 earnings is known from a fair comparison: the men who won the lottery against the men who lost it.

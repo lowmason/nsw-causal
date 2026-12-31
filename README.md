@@ -37,7 +37,7 @@ Full report: [`reports/nsw/REPORT.md`](reports/nsw/REPORT.md). One-page brief: [
   - LaLonde's full male sample, with 297 treated men and no 1974 earnings ("LaLonde's full male sample"). A2's bias interval excludes zero there, and A6 agrees within δ. So agreement on the Dehejia–Wahba subsample is fragile. It does not show that A6 is more reliable.
   - The Dehejia–Wahba subsample without the 1974 terms ("The 2×2 sample decomposition"). A check of the raw files found that they do not identify the early assignees, so that subsample cannot be run.
   - Second readings of the verdicts and the placebo, and a lower bound on confounding strength (blocks headed "Second reading").
-  - New estimates: controls as pseudo-treated, an adjusted benchmark, a doubly robust A6, and A5 under both outcome models (blocks headed "New estimate").
+  - New estimates: controls as pseudo-treated, an adjusted benchmark, a doubly robust A6, and A5 under both outcome models (blocks headed "New estimate"). The report also explains the A5 shift in the retained draws on R.
   - Fractional random weights, sharp bounds and a block calibration of Λ (blocks headed "Resampling and sensitivity").
   - A second region, cut on the odds scale (blocks headed "Second region").
   - A simulation of the whole pipeline, with verdict rates and interval coverage ("The whole pipeline under simulation", [`TABLE.md`](reports/nsw/sim/stage6/TABLE.md)).

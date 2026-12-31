@@ -786,3 +786,19 @@ def test_cent_tolerance_and_invalid_bracket(script, main_setup, monkeypatch):
   with pytest.raises(AssertionError, match='bracket'):
     script.main()
   assert not script.OUTPUT.exists()
+
+
+def test_report_cites_the_split():
+  report = (ROOT / 'reports/nsw/REPORT.md').read_text()
+  assert 'the cause was not examined' not in report
+  assert '[`a5_shift.md`](results/a5_shift.md)' in report
+  a5 = report.split('## Arm A5 under the Bayesian reporting rule', 1)[1].split('\n## ', 1)[0]
+  assert '| Region | Quantity | Model | Average of retained draws |' in a5
+  assert 'The change is the difference of the two posterior means.' not in a5
+  assert 'The change is the difference between the two averages of retained draws.' in a5
+  for name in ('reports/nsw/BRIEF.md', 'reports/nsw/REPORT.md'):
+    text = (ROOT / name).read_text()
+    assert 'implemented with Claude Code' in text
+    assert 'The A5 shift analysis (plan 10) was implemented with OpenAI Codex.' in text
+  log = (ROOT / 'reports/nsw/ACCESS_LOG.md').read_text()
+  assert '| cps | post-G5 exploratory A5 shift on R | granted |' in log
