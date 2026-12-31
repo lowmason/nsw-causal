@@ -366,7 +366,7 @@ git commit -m "results(a5): split the change in retained-draw averages on R (exp
 ### Task 4: The report, the README and the project instructions
 
 **Files:**
-- Modify: `reports/nsw/REPORT.md` (lines 3, 5, 301, 1414, 1520 and 1554 at the time of planning)
+- Modify: `reports/nsw/REPORT.md` (lines 3, 5, 281–288, 296, 301, 1414, 1520 and 1554 at the time of planning)
 - Modify: `README.md` (the "New estimates" bullet only)
 - Modify: `reports/nsw/BRIEF.md` (the credit line only)
 - Modify: `CLAUDE.md` (by `specs/plans/10-copy.patch` only)
@@ -382,6 +382,10 @@ def test_report_cites_the_split():
     report = (ROOT / 'reports/nsw/REPORT.md').read_text()
     assert 'the cause was not examined' not in report
     assert '[`a5_shift.md`](results/a5_shift.md)' in report
+    a5 = report.split('## Arm A5 under the Bayesian reporting rule', 1)[1].split('\n## ', 1)[0]
+    assert '| Region | Quantity | Model | Average of retained draws |' in a5
+    assert 'The change is the difference of the two posterior means.' not in a5
+    assert 'The change is the difference between the two averages of retained draws.' in a5
     for name in ('reports/nsw/BRIEF.md', 'reports/nsw/REPORT.md'):
         text = (ROOT / name).read_text()
         assert 'implemented with Claude Code' in text
@@ -395,6 +399,8 @@ Expected: FAIL on the first assert.
 
 - [ ] **Step 2: Edit `REPORT.md`**
 
+- In the A5 comparison table (lines 281–288), change the column heading "Posterior mean" to "Average of retained draws" (D12). Keep every number in the table.
+- In "Reading of the check" (line 296), replace the first sentence of the last bullet with "The change is the difference between the two averages of retained draws." Keep every number in the reading.
 - In the A5 caveat, explain D18 (*closed form*). Under Frozen, predicted dollar earnings have a finite posterior mean and an infinite posterior variance for the treated mean and both CPS earnings rows. The Frozen SD in `a5_both.md` describes the retained draws. It does not estimate a finite posterior SD.
 - In "Three caveats on the check", replace the caveat "The control mean rose, and the cause was not examined." Explain the infinite expectation, qualify the recorded average and bias, and show the separate change in medians. Give the equal-weight split, the attribution under D14–D15, both calibration gaps, the change on weighted CPS men, the remainder and the ceiling comparison under D16. Cite each to a line of `a5_shift.md` with its label on R.
 - Keep the sentence at the "Reading of the check" that the constant-variance retransformation accounts for none of the −\$1,488. If the new numbers contradict it, stop and ask Lowell.
