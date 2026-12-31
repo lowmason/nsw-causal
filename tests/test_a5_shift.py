@@ -2,8 +2,11 @@
 
 import warnings
 from dataclasses import astuple, replace
+from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
+import polars as pl
 import pytest
 from scipy.special import expit
 
@@ -221,3 +224,270 @@ def test_calibration_uses_all_blocks_and_each_draws_residuals():
   assert rows[2].observed == pytest.approx(1.0 + 202 / 600)
   assert rows[2].predicted == pytest.approx(1.0)
   assert rows[4].predicted == pytest.approx(0.5)
+
+
+ROOT = Path(__file__).resolve().parents[1]
+RESULTS = ROOT / 'reports' / 'nsw' / 'results'
+
+
+@pytest.fixture
+def script(monkeypatch):
+  monkeypatch.syspath_prepend(str(ROOT / 'scripts'))
+  import nsw_a5_shift
+
+  return nsw_a5_shift
+
+
+def test_records_are_the_printed_values(script):
+  text = (RESULTS / 'a5_both.md').read_text()
+  assert '| control mean | two-part model | 6359.69 |' in text
+  assert '| control mean | two-part model, unequal log-scale variance | 7837.81 |' in text
+  assert '4,983.53' in (RESULTS / 'sharp_bounds.md').read_text()
+  assert script.PURPOSE == 'post-G5 exploratory A5 shift on R'
+  assert script.LOADS == (('cps',),)
+  assert script.RECORD == {'two_part': '6359.69', 'two_part_het': '7837.81'}
+  assert script.A2_MEAN_RECORD == '4983.53'
+  assert script.TOP_MEN == 15
+  assert script.OUTPUT == RESULTS / 'a5_shift.md'
+
+
+def _region(both, n):
+  # Half the treated men have the indicator. One of three CPS men has it.
+  # The A2 weights on the CPS men are therefore 1/4, 1/4, 1/2.
+  frame = pl.DataFrame(
+    {
+      'sample': ['control'] + ['treated'] * n + ['cps'] * 3,
+      'row': [0, *range(n), 0, 1, 2],
+      're74': [0] + [0, 1] * (n // 2) + [0] * 3,
+      're75': [0, 1] + [0] * (n + 2),
+    }
+  )
+  groups = {
+    'control': np.array([0]),
+    'treated': np.arange(1, n + 1),
+    'comparison': np.arange(n + 1, n + 4),
+  }
+  phi_t = np.column_stack([np.ones(n), [0, 1] * (n // 2)])
+  return both.RegionData('R', frame, groups, phi_t, np.array([[1.0, 0.0], [1.0, 0.0], [1.0, 1.0]]))
+
+
+def _outcomes():
+  return pl.DataFrame({'sample': ['cps'] * 3, 'row': [2, 0, 1], 'y': [8.46706, 0.0, 3.0]})
+
+
+def test_comparison_outcomes_need_only_the_cps_men(script):
+  data, outcomes = _region(script.both, 2), _outcomes()
+  assert script.comparison_outcomes(data, outcomes).shape == (3,)
+  np.testing.assert_array_equal(script.comparison_outcomes(data, outcomes), [0.0, 3.0, 8.46706])
+  for sample in ('treated', 'control', 'psid'):
+    extra = pl.DataFrame({'sample': [sample], 'row': [0], 'y': [0.0]})
+    with pytest.raises(AssertionError):
+      script.comparison_outcomes(data, outcomes.vstack(extra))
+  with pytest.raises(AssertionError):
+    script.comparison_outcomes(data, outcomes.head(2))
+  for bad in (-0.01, float('inf'), float('nan')):
+    with pytest.raises(AssertionError):
+      script.comparison_outcomes(data, outcomes.with_columns(pl.lit(bad).alias('y')))
+
+
+@pytest.fixture
+def main_setup(script, monkeypatch, tmp_path):
+  both = script.both
+  data = _region(both, 154)
+  log = tmp_path / nsw.ACCESS_LOG
+  log.parent.mkdir(parents=True)
+  log.write_text(nsw.LOG_HEADER)
+  row = f'| 2026-12-31T12:00:00+00:00 | cps | {script.PURPOSE} | granted | abc1234 |'
+  region = tmp_path / both.REGIONS['R'].region_file
+  region.write_bytes(b'region R')
+  setup = SimpleNamespace(
+    calls=[],
+    row=row,
+    log=log,
+    region=region,
+    outcomes=_outcomes(),
+    means={'two_part': 6.35969, 'two_part_het': 7.83781},
+  )
+
+  def load(samples, purpose):
+    setup.calls.append(('load', samples, purpose))
+    with log.open('a') as handle:
+      handle.write(setup.row + '\n')
+    return setup.outcomes
+
+  def fit(model, region_data, y_c, seed, settings):
+    assert region_data is data
+    setup.calls.append((model, seed, settings))
+    # Constant within a chain. Only the unequal model varies between chains.
+    shape = settings.num_chains, settings.num_samples, 2
+    posterior = {'log_sigma_coef': SimpleNamespace(values=np.zeros(shape))}
+    means = np.full(shape[:2], setup.means[model])
+    if model == 'two_part_het':
+      means += np.array([-0.3, -0.1, 0.1, 0.3])[:, None]
+    amount = np.zeros((means.size, 2))
+    amount[:, 0] = np.log(2 * means.ravel()) - 0.5
+    mu_t = np.repeat(means.reshape(-1, 1), 154, axis=1)
+    return A5Fit(
+      means.ravel(),
+      {'posterior': posterior},
+      {},
+      amount,
+      np.ones(means.size),
+      mu_t,
+      seed,
+      model,
+      np.zeros_like(amount),
+    )
+
+  control_mean = script.a5.a5_control_mean
+
+  def bootstrap(fit, n_t, seed):
+    setup.calls.append(('bootstrap', fit.model, n_t, seed))
+    return control_mean(fit, n_t, seed)
+
+  monkeypatch.setattr(both, 'ROOT', tmp_path)
+  monkeypatch.setattr(both, 'PROCESSED_DIR', tmp_path)
+  monkeypatch.setattr(script, 'OUTPUT', tmp_path / 'a5_shift.md')
+  monkeypatch.setattr(both, '_git', lambda *args: 'abc1234')
+  monkeypatch.setattr(both, '_raw_digests', lambda: ['  - synthetic raw digest'])
+  monkeypatch.setattr(both, 'region_data', lambda name: {'R': data}[name])
+  monkeypatch.setattr(both, 'outcomes_thousands', load)
+  monkeypatch.setattr(both, '_fit', fit)
+  monkeypatch.setattr(script.a5, 'a5_control_mean', bootstrap)
+  return setup
+
+
+def test_main_writes_after_every_check(script, main_setup):
+  script.main()
+  settings = script.both.Settings(1000, 1000, 4)
+  assert main_setup.calls == [
+    ('load', ('cps',), script.PURPOSE),
+    ('two_part', 20261213, settings),
+    ('two_part_het', 20261215, settings),
+    ('bootstrap', 'two_part', 154, 20261214),
+    ('bootstrap', 'two_part_het', 154, 20261216),
+  ]
+  text = script.OUTPUT.read_text()
+  for heading in (
+    '## The split of the rise on R',
+    "## Each model beside the CPS men's earnings",
+    '## Reading',
+    '## Checks before the file was written',
+  ):
+    assert heading in text
+  assert '*exploratory*' in text and '**no verdict**' in text
+  for value in (
+    main_setup.row,
+    'synthetic raw digest',
+    'abc1234',
+    'region_cps.parquet',
+    '20261213',
+    '20261214',
+    '20261215',
+    '20261216',
+    r'\$466.369',
+    r'\$25,564',
+  ):
+    assert value in text
+  assert r'| amount | \$1,478.12 | 100.0% | \$1,178.12 | \$1,778.12 |' in text
+  assert r'| 15 largest rises | 9.7% |' in text
+  assert '| Neither year | 76 |' in text and '| At least one year | 78 |' in text
+  assert r'| Frozen | mean earnings, all | \$4,983.53 | \$6,359.69 |' in text
+  assert r'| Unequal | mean earnings, workers | \$6,644.71 | \$15,675.62 |' in text
+  assert r'| Unequal | share with earnings | 0.750 | 0.500 | 0.500 | 0.500 |' in text
+  assert text.count('| share at or above the ceiling, workers |') == 2
+  assert r'| Frozen | \$1,376.16 | \$0.00 | \$1,376.16 |' in text
+  assert r'| Unequal | \$2,854.28 | \$0.00 | \$2,854.28 |' in text
+  assert r'| Change | \$1,478.12 | \$0.00 | \$1,478.12 |' in text
+  assert 'typical earnings' in text
+
+
+@pytest.fixture
+def main_setup_with_wrong_mean(main_setup):
+  main_setup.means = {'two_part': 6.3, 'two_part_het': 7.8}
+  main_setup.outcomes = main_setup.outcomes.with_columns(pl.col('y').add(1))
+  return main_setup
+
+
+def test_main_writes_nothing_when_the_record_differs(script, main_setup_with_wrong_mean):
+  with pytest.raises(AssertionError, match='6359.69') as exc:
+    script.main()
+  for number in ('6300', '7800', '7837.81', '5983.53', '4983.53'):
+    assert number in str(exc.value)
+  assert not script.OUTPUT.exists()
+
+
+def test_main_checks_the_log_before_fitting(script, main_setup):
+  main_setup.row += '\n' + main_setup.row
+  with pytest.raises(AssertionError, match='ACCESS_LOG'):
+    script.main()
+  assert main_setup.calls == [('load', ('cps',), script.PURPOSE)]
+  assert not script.OUTPUT.exists()
+
+
+def test_main_rejects_a_changed_parquet(script, main_setup, monkeypatch):
+  fit = script.both._fit
+
+  def change(*args):
+    main_setup.region.write_bytes(b'changed')
+    return fit(*args)
+
+  monkeypatch.setattr(script.both, '_fit', change)
+  with pytest.raises(AssertionError, match='region_cps.parquet'):
+    script.main()
+  assert not script.OUTPUT.exists()
+
+
+@pytest.mark.parametrize('fault', ['frozen', 'unequal', 'split'])
+def test_main_checks_each_draw_and_man(script, main_setup, monkeypatch, fault):
+  name = 'split' if fault == 'split' else 'swap_cells'
+  original = getattr(script.shift, name)
+  key = {'frozen': (False,) * 3, 'unequal': (True,) * 3, 'split': 'variance'}[fault]
+
+  def corrupt(*args):
+    result = original(*args)
+    # Averages still match. Endpoint error is smaller than the split's cent tolerance.
+    delta = 0.00002 if fault == 'split' else 1e-8
+    result[key][0, 0] += delta
+    result[key][0, 1] -= delta
+    return result
+
+  monkeypatch.setattr(script.shift, name, corrupt)
+  with pytest.raises(AssertionError, match='split' if fault == 'split' else 'endpoint'):
+    script.main()
+  assert not script.OUTPUT.exists()
+
+
+def test_reading_text(script):
+  text = script.reading(
+    {'participation': 1.0, 'amount': 577.0, 'variance': 900.0}, frozen_gap=1400.0, het_gap=2000.0
+  )
+  assert 'the spread of earnings' in text and '61%' in text
+  assert 'further from' in text
+  assert r'\$600' in text and r'\$878' in text
+  text = script.reading(
+    {'participation': 0.0, 'amount': 739.0, 'variance': 739.0}, frozen_gap=-1400.0, het_gap=100.0
+  )
+  assert 'No single part' in text and 'closer to' in text
+  assert r'\$1,500' in text and r'−\$22' in text
+  text = script.reading({'participation': 0.0, 'amount': 0.0, 'variance': 0.0}, 3.0, -3.0)
+  assert 'No single part' in text and 'equally far' in text and '%' not in text
+  assert r'−\$6' in text and r'\$6' in text
+
+
+def test_main_keeps_the_two_terms_separate(script, main_setup, monkeypatch):
+  predictions = iter([5.35969, 5.95969])
+
+  def different_cps_predictions(*args):
+    rows = calibration(*args)
+    rows[-1] = replace(rows[-1], predicted=next(predictions))
+    return rows
+
+  monkeypatch.setattr(script.shift, 'calibration', different_cps_predictions)
+  script.main()
+  text = script.OUTPUT.read_text()
+  assert r'| Frozen | \$1,376.16 | \$1,000.00 | \$376.16 |' in text
+  assert r'| Unequal | \$2,854.28 | \$1,878.12 | \$976.16 |' in text
+  assert r'| Change | \$1,478.12 | \$878.12 | \$600.00 |' in text
+  reading = text.split('## Reading')[1].split('## Checks')[0]
+  assert r'\$600' in reading and r'\$878' in reading
