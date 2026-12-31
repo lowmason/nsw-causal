@@ -49,6 +49,8 @@
   → planned 2026-12-31: specs/plans/9-nsw-benchmark.md
   → done 2026-12-31 (plan 9): corrected and pointers added
 - [ ] The cause of the rise in the control mean under the unequal-variance two-part model on R (\$6,359.69 to \$7,837.81, `reports/nsw/results/a5_both.md`) was not examined. The shift of b̂ from −\$1,488 to −\$2,966 comes with it, and `REPORT.md` says so in the R17 caveats. An examination needs a new refit, which needs a new `DEVIATIONS.md` row before its outcome load (spec requirement 1). Size: plan. Revisit if: Lowell asks for the cause of the −\$1,478 shift.
+  → triggered 2026-12-31: Lowell asked for the cause under `/deferred`
+  → planned 2026-12-31: specs/plans/10-a5-shift.md
 - [ ] `reports/nsw/results/a5_both.md:46` and the A5 row of `reports/nsw/DEVIATIONS.md` quote the prior-gate figures (\$79,900 against \$81,300, \$413,000 against \$564,000) without naming `reports/nsw/results/a5_het_prior.md`, the file that the final review added so that the figures can be rerun. `a5_both.md` is written by `scripts/nsw_a5_both.py`, which refits NUTS, so changing it by a rerun needs a logged outcome load. A hand edit needs the render test of `tests/test_a5_het.py` updated with it. Size: quick-fix. Done when: both files name `a5_het_prior.md`, and the render test and the committed file agree.
 - [ ] The Codex second-opinion seat was skipped at the plan 5 final review. Lowell chose to skip it (2026-12-08). Only the Opus whole-branch review ran, over 433bd58..79009a0. The controller checked the later fix commits 1450ab4, eaba33d and 356deea by a test run and a scoped review. Size: quick-fix. Revisit if: Lowell approves sending the repository diff to OpenAI. The work is then a Codex review of 433bd58..356deea.
 
