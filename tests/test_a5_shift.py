@@ -491,3 +491,54 @@ def test_main_keeps_the_two_terms_separate(script, main_setup, monkeypatch):
   assert r'| Change | \$1,478.12 | \$878.12 | \$600.00 |' in text
   reading = text.split('## Reading')[1].split('## Checks')[0]
   assert r'\$600' in reading and r'\$878' in reading
+
+
+def test_x64_stops_before_the_load(script, main_setup, monkeypatch):
+  monkeypatch.setattr(script, 'jax', SimpleNamespace(config=SimpleNamespace(jax_enable_x64=True)))
+  with pytest.raises(AssertionError, match='jax_enable_x64'):
+    script.main()
+  assert not main_setup.calls and not script.OUTPUT.exists()
+
+
+def test_zero_rise_and_treated_averages(script):
+  data = _region(script.both, 154)
+  # The two equally sized groups have P(work) = 1/2 and 3/4, variance = 1 and 4.
+  d = PartDraws(
+    np.tile([0.0, np.log(3.0)], (8, 1)),
+    np.tile([1.0, 2.0], (8, 1)),
+    np.tile([0.0, np.log(2.0)], (8, 1)),
+  )
+  zeros = np.zeros((8, 154))
+  with np.errstate(divide='raise', invalid='raise'):
+    text = script._split_tables(
+      data,
+      dict.fromkeys(script.MODELS, d),
+      dict.fromkeys(PARTS, zeros),
+      zeros,
+      script.both.Settings(1, 2, 4),
+    )
+  assert text.count('undefined') == 5
+  for model in ('Frozen', 'Unequal'):
+    assert f'| {model} | 0.625 | 2.000 | 2.500 |' in text
+
+
+def test_reading_of_a_fall_in_participation(script):
+  text = script.reading({'participation': -80.0, 'amount': -20.0, 'variance': 0.0}, 5.0, -65.0)
+  assert 'who works' in text and '80%' in text and 'further from' in text
+  assert r'−\$70' in text and r'−\$30' in text
+
+
+def test_cent_tolerance_and_invalid_bracket(script, main_setup, monkeypatch):
+  script._check_cents('split', np.array([-0.01, 0.01]))
+  with pytest.raises(AssertionError, match='split'):
+    script._check_cents('split', np.array([0.0, -0.010001]))
+
+  def nonfinite_prediction(*args):
+    rows = calibration(*args)
+    rows[-1] = replace(rows[-1], predicted=float('nan'))
+    return rows
+
+  monkeypatch.setattr(script.shift, 'calibration', nonfinite_prediction)
+  with pytest.raises(AssertionError, match='bracket'):
+    script.main()
+  assert not script.OUTPUT.exists()
