@@ -1,5 +1,11 @@
 # A5 Shift on R Implementation Plan
 
+**Status: COMPLETE (2026-12-31)** — executed via executing-plans; nothing deferred
+
+Lowell signed off on the new A5 text in `reports/nsw/REPORT.md` at `d3dbba2` on 2026-12-31. The [approved copy patch](10-copy.patch) is archived alongside this plan.
+
+The single authorized CPS load ran at `44cdbed`. D7 passed. Commit `4fc0331` records the results and access log. Do not rerun the script.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: implement this plan task-by-task via executing-plans (recommended, the tasks are tightly coupled) or subagent-driven-development, as chosen at the handoff. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Explain the rise in the retained-draw averages of predicted control earnings on R. Compare each model with the weighted CPS earnings and measure the change in predictions on those same CPS men.
@@ -23,7 +29,7 @@ One module splits the change into three model components and compares the fitted
 
 ## Open for plan review
 
-None. Lowell took the default on every item on 2026-12-31 (D1 to D8). Lowell adopted Option A before the load. D12–D18 apply to the review fixes and take precedence over the original examples below. D11 remains open.
+None. Lowell took the default on every item on 2026-12-31 (D1 to D8). Lowell adopted Option A before the load. D12–D18 apply to the review fixes and take precedence over the original examples below. Lowell cleared D11 after independent Claude review and the pre-load fixes, then authorized Task 3.
 
 ## Global Constraints
 
@@ -107,7 +113,7 @@ Write failing tests before each fix. Use synthetic inputs, temporary logs and th
   - `@dataclass(frozen=True) class CalibrationRow: name: str; observed: float; predicted: float; lo90: float; hi90: float`
   - `calibration(draws: PartDraws, phi_c: np.ndarray, y_c: np.ndarray, w: np.ndarray, ceiling: float = CEILING) -> list[CalibrationRow]`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Fixture `_draws(seed)`: a `PartDraws` of 40 draws and p = 4, `phi_t` 25 x 4 with an intercept column, as `_retransformation_inputs` in `tests/test_a5_het.py`. `log_sigma` has zero slopes for the frozen side and nonzero slopes for the other side.
 
@@ -187,12 +193,12 @@ def test_calibration_handles_zero_earners():
     assert rows[-1].observed == pytest.approx(w @ y_c)
 ```
 
-- [ ] **Step 2: Run them to see them fail**
+- [x] **Step 2: Run them to see them fail**
 
 Run: `uv run pytest tests/test_a5_shift.py -q`
 Expected: FAIL, `ModuleNotFoundError: No module named 'nsw_causal.a5_shift'`
 
-- [ ] **Step 3: Implement `src/nsw_causal/a5_shift.py`**
+- [x] **Step 3: Implement `src/nsw_causal/a5_shift.py`**
 
 - `part_draws`: for `model == 'two_part'`, log_sigma is (log `sigma_draws`, 0, …, 0). For `'two_part_het'`, it is `log_sigma_coef` of `fit.idata['posterior']`, flattened chain first (as `_flat` in `tests/test_a5_het.py`), float64. Any other model raises `ValueError`.
 - `swap_cells`: draw d of one fit pairs with draw d of the other. The mean is `expit(eta) * exp(mu) * exp(sigma^2 / 2)`, so compute the three factors once per fit and multiply. The two sides must have the same number of draws, else `ValueError`.
@@ -212,12 +218,12 @@ Expected: FAIL, `ModuleNotFoundError: No module named 'nsw_causal.a5_shift'`
 
 Work through the draws in blocks of 200, so that 4,000 draws by 3,979 men stay out of memory at once.
 
-- [ ] **Step 4: Run the tests**
+- [x] **Step 4: Run the tests**
 
 Run: `uv run pytest tests/test_a5_shift.py -q && uv run ruff check . && uv run ruff format --check .`
 Expected: all pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/nsw_causal/a5_shift.py tests/test_a5_shift.py
@@ -235,7 +241,7 @@ git commit -m "feat(a5): split the control-mean shift into its three parts, and 
 - Consumes: Task 1. From `scripts/nsw_a5_both.py`, by `import nsw_a5_both as both` (the script folder is on `sys.path` when a script runs, and the tests add it with `monkeypatch.syspath_prepend`): `region_data`, `Settings`, `_fit`, `SEEDS`, `summarize`, `six`, `money`, `check_access_log`, `parquet_digests`, `changed_digests`, `_raw_digests`, `_table`, `_git`. Also `a5.a5_control_mean`, `arms.a2_odds`.
 - Produces: `results/a5_shift.md`, through `main(settings=both.Settings())`. Constants `PURPOSE = 'post-G5 exploratory A5 shift on R'`, `LOADS = (('cps',),)`, `RECORD = {'two_part': '6359.69', 'two_part_het': '7837.81'}`, `MEDIAN_RECORD = {'two_part': '6344.65', 'two_part_het': '7826.61'}`, `A2_SD_RECORD = '466.369'`, `A2_MEAN_RECORD = '4983.53'`, `TOP_MEN = 15`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_records_are_the_printed_values(script):
@@ -282,12 +288,14 @@ def test_reading_text(script):
 
 Fixtures follow `_main_setup` in `tests/test_a5_het.py`. As there, `nsw.load_outcomes` and `nsw.log_access` raise in every test.
 
-- [ ] **Step 2: Run them to see them fail**
+- [x] **Step 2: Run them to see them fail**
 
 Run: `uv run pytest tests/test_a5_shift.py -q`
 Expected: the new tests FAIL, because `scripts/nsw_a5_shift.py` does not exist. Task 1's tests pass.
 
-- [ ] **Step 3: Implement the script**
+- [x] **Step 3: Implement the script**
+
+> Deviation: `main` uses the frozen `DEFAULT_SETTINGS` object to satisfy Ruff B008. The settings and seeds are unchanged.
 
 In `main`, check x64 is off and read the access log. Stop before loading if the purpose already has a grant (D17). Verify raw digests, prepare region R and snapshot the parquet digests. After the single load, immediately call `check_access_log(before, after, LOADS, PURPOSE)`. Fit both models with `both._fit` and `both.SEEDS`. Run the checks, render, recheck the files and log, then write once.
 
@@ -308,25 +316,25 @@ The results file has a header in the form of `a5_both.md` (command, HEAD, packag
 - State the limits in D12, D16 and D18, including in-sample calibration, the uncertainty omitted by the intervals and the ceiling comparison. The split describes fitted predictions. It has no causal interpretation and cannot assess unmeasured confounding.
 - **Checks before the file was written**, one row for each check.
 
-- [ ] **Step 4: Run the tests**
+- [x] **Step 4: Run the tests**
 
 Run: `uv run pytest tests/test_a5_shift.py tests/test_a5_het.py -n 4 -q && uv run ruff check . && uv run ruff format --check .`
 Expected: all pass.
 
-- [ ] **Step 5: Append the deviation row**
+- [x] **Step 5: Append the deviation row**
 
 Columns as in the table. It states: the date of the run; the question; the two models with their recorded seeds (20261213, 20261214 and 20261215, 20261216) and no new seed; the split and the rule "more than half"; the calibration with A2 weights and its six rows; the ceiling \$25,564; one load `cps` with the purpose above; the timing "After G5, all outcomes open, before the load, after the \$1,478 shift was seen"; the reason (deferred item, § 5-nsw-benchmark, asked by Lowell on 2026-12-31); that Codex implemented it (D10); the label *exploratory*.
 
 Amend that same row before D11 to record Option A, its timing and the clarified attribution and calibration rules. Keep the original seeds, purpose, exploratory status and single load.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/nsw_a5_shift.py tests/test_a5_shift.py reports/nsw/DEVIATIONS.md
 git commit -m "feat(a5): script for the A5 shift on R, logged before its outcome load"
 ```
 
-- [ ] **Step 7: Stop for the review before the load (D11)**
+- [x] **Step 7: Stop for the review before the load (D11)**
 
 Tell Lowell that Tasks 1 and 2 are ready, with the commit range. Lowell has it reviewed in a Claude session. Do not start Task 3 until Lowell says to go on. Fix what the review finds, test first, and commit.
 
@@ -340,23 +348,23 @@ Tell Lowell that Tasks 1 and 2 are ready, with the commit range. Lowell has it r
 - Consumes: Task 2's script, committed, on a clean tree.
 - Produces: the numbers that Task 4 cites.
 
-- [ ] **Step 1: Confirm the order**
+- [x] **Step 1: Confirm the order**
 
 Run: `git status --short && git log -1 --format=%h -- reports/nsw/DEVIATIONS.md`
 Expected: no changed file, and the commit of Task 2.
 
-- [ ] **Step 2: Run the script once**
+- [x] **Step 2: Run the script once**
 
 Run: `uv run python scripts/nsw_a5_shift.py`
 Expected: every check passes and the file is written. The two fits took 36 s and 51 s in plan 5. If a check fails, stop and report. Do not change a seed, a rule or a tolerance after the load.
 
-- [ ] **Step 3: Check the output**
+- [x] **Step 3: Check the output**
 
 Run: `git status --short`
 Expected: only `reports/nsw/ACCESS_LOG.md` and `reports/nsw/results/a5_shift.md`.
 Read the file. The parts add to the total. The participation part is under \$50 in size (D7). If it is not, stop and report it to Lowell before Task 4.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add reports/nsw/ACCESS_LOG.md reports/nsw/results/a5_shift.md
@@ -375,7 +383,7 @@ git commit -m "results(a5): split the change in retained-draw averages on R (exp
 **Interfaces:**
 - Consumes: `results/a5_shift.md`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 def test_report_cites_the_split():
@@ -397,7 +405,7 @@ def test_report_cites_the_split():
 Run: `uv run pytest tests/test_a5_shift.py -q -k report`
 Expected: FAIL on the first assert.
 
-- [ ] **Step 2: Edit `REPORT.md`**
+- [x] **Step 2: Edit `REPORT.md`**
 
 - In the A5 comparison table (lines 281–288), change the column heading "Posterior mean" to "Average of retained draws" (D12). Keep every number in the table.
 - In "Reading of the check" (line 296), replace the first sentence of the last bullet with "The change is the difference between the two averages of retained draws." Keep every number in the reading.
@@ -409,25 +417,27 @@ Expected: FAIL on the first assert.
 - "Commands and runs": one row with the command, the run's SHA and the file.
 - "Access log": one paragraph for the added `cps` row, ending with the count of `granted` rows, taken from the log itself (29 at planning, so 30 expected).
 
-- [ ] **Step 3: Edit the credit and `README.md`**
+- [x] **Step 3: Edit the credit and `README.md`**
 
 In `reports/nsw/BRIEF.md` and `REPORT.md`, keep the credit line and add after it, word for word: "The A5 shift analysis (plan 10) was implemented with OpenAI Codex."
 
 Add to the "New estimates" bullet that the report also explains the A5 shift in the retained draws. The README already sends readers to the report for script commands, so it needs no command line.
 
-- [ ] **Step 4: Apply the copy patch**
+- [x] **Step 4: Apply the copy patch**
 
 Run: `git apply --check specs/plans/10-copy.patch && git apply specs/plans/10-copy.patch`
 Expected: no output. If the check fails, stop, re-cut the patch and ask Lowell.
 
-- [ ] **Step 5: Run every check**
+- [x] **Step 5: Run every check**
 
 Run: `uv run pytest -n 8 -q && uv run ruff check . && uv run ruff format --check .`
 Expected: all pass (1,609 tests before this plan, plus the new ones).
 Run: `git diff --stat nsw-design-freeze-v1 -- reports/nsw/DESIGN_FREEZE.md reports/nsw/DESIGN_MEMO.md data/processed/nsw/region_cps.parquet`
 Expected: no output.
 
-- [ ] **Step 6: Commit. After the final review and its fixes, ask Lowell to sign off the new text**
+- [x] **Step 6: Commit. After the final review and its fixes, ask Lowell to sign off the new text**
+
+> Deviation: Final review found that rotating the cell keys in Task 1 mutant 5 leaves both endpoints unchanged. Mutant 15 replaced `exp(variance / 2)` with `exp(variance)` in `_factors`. Both endpoint tests caught it. The synthetic suite at `7b582ec` caught all 15 mutants, and each of its 16 cases caught at least one. At `d3dbba2`, `test_endpoint_cells_equal_each_fit` passed, failed on all 1,000 synthetic all-frozen predictions with mutant 15, then passed again after its removal.
 
 ```bash
 git add reports/nsw/REPORT.md reports/nsw/BRIEF.md README.md CLAUDE.md tests/test_a5_shift.py
