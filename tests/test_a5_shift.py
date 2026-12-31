@@ -427,6 +427,28 @@ def test_main_writes_nothing_when_the_record_differs(script, main_setup_with_wro
   assert not script.OUTPUT.exists()
 
 
+def test_prior_grant_blocks_a_second_load_without_a_result(script, main_setup_with_wrong_mean):
+  setup = main_setup_with_wrong_mean
+  with pytest.raises(AssertionError, match='failed to reproduce'):
+    script.main()
+  assert not script.OUTPUT.exists()
+  calls = setup.calls.copy()
+  before = setup.log.read_bytes()
+  with pytest.raises(AssertionError, match='already granted'):
+    script.main()
+  assert setup.calls == calls
+  assert setup.log.read_bytes() == before
+  assert not script.OUTPUT.exists()
+
+
+def test_main_distinguishes_a_different_purpose(script, main_setup):
+  other = main_setup.row.replace(script.PURPOSE, script.PURPOSE + ' pilot')
+  main_setup.log.write_text(nsw.LOG_HEADER + other + '\n')
+  script.main()
+  assert main_setup.log.read_text() == nsw.LOG_HEADER + other + '\n' + main_setup.row + '\n'
+  assert sum(call[0] == 'load' for call in main_setup.calls) == 1
+
+
 def test_main_checks_the_log_before_fitting(script, main_setup):
   main_setup.row += '\n' + main_setup.row
   with pytest.raises(AssertionError, match='ACCESS_LOG'):

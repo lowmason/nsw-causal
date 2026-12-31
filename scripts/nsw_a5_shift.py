@@ -283,10 +283,16 @@ def _checks() -> str:
 def main(settings: both.Settings = DEFAULT_SETTINGS) -> None:
   if jax.config.jax_enable_x64:
     raise AssertionError('A5 requires jax_enable_x64 off')
-  raw = both._raw_digests()
-  data = both.region_data('R')
   log = both.ROOT / both.nsw.ACCESS_LOG
   before = log.read_bytes()
+  # A failed fit can leave a grant without a results file.
+  for row in before.decode().splitlines():
+    cells = [cell.strip() for cell in row.strip().strip('|').split('|')]
+    if cells[2:4] == [PURPOSE, 'granted']:
+      raise AssertionError(f'ACCESS_LOG.md already granted {PURPOSE}. Stop before loading.')
+
+  raw = both._raw_digests()
+  data = both.region_data('R')
   digests = both.parquet_digests(both.PROCESSED_DIR)
 
   outcomes = both.outcomes_thousands(LOADS[0], PURPOSE)
