@@ -2,7 +2,7 @@
 
 Designed and directed by Lowell Mason; implemented with Claude Code. Design decisions, predictions and the blinded statement are Lowell's own.
 
-**Status.** Claude's draft of 2026-12-07, for Lowell's G5 review at Checkpoint L8. It reports spec §8.3 steps 1 to 6 for the CPS-SSA-1 comparison sample. Lowell ruled on the scores of real-data items 1 and 3 at L8 (2026-12-07). The PSID-1 section reports the replication on PSID-1 (spec §8.4). It ran after the unblinding, so it is not blinded. Lowell signed off G5 on 2026-12-07 (see the last line). After the sign-off, Claude added the comparison with Imbens and Xu at Lowell's request: the section "Comparison with Imbens and Xu", with one-line pointers to it on page one, beside the blinded statement and in "Limitations". Lowell reviewed those additions, with the matching text in `BRIEF.md` and the README, and signed them off on 2026-12-07. Later on 2026-12-07, at Lowell's request, Claude added three *exploratory* analyses: "LaLonde's full male sample", "The 2×2 sample decomposition" and, inside the comparison section, "Omitted-variable bias beside Figure B3". Lowell approved the omitted-variable-bias part and the LaLonde section on 2026-12-07. Lowell signed off the 2×2 section with Stage 1 on 2026-12-07. Later on 2026-12-07, Claude added Stage 2's second readings (`specs/nsw-benchmark.md` requirements 5 to 12). Each is a block headed "Second reading (added after the sign-off, *exploratory*)" at the end of the section it qualifies. Their numbers come from `results/second_readings.md`, `results/lower_bound.md` and `results/prediction_rules.md`. The blocks change no frozen verdict or label. Lowell signed off Stage 2 on 2026-12-07. On 2026-12-08, Claude added Stage 3's new estimates (`specs/nsw-benchmark.md` requirements 13 to 17). Each is a block headed "New estimate (added after the sign-off, *exploratory*)" at the end of the section it qualifies. Their numbers come from `results/new_estimates.md` and `results/a5_both.md`. The blocks change no frozen value, verdict or label. Lowell signed off Stage 3 on 2026-12-08. On 2026-12-09, Claude added Stage 4's resampling and sensitivity results (`specs/nsw-benchmark.md` requirements 18 to 20). Each is a block headed "Resampling and sensitivity (added after the sign-off, *exploratory*)" at the end of the section it qualifies. Their numbers come from `results/frw.md`, `results/sharp_bounds.md` and `results/block_calibration.md`. The runs were on 2026-12-08 (requirement 18) and 2026-12-09 (requirements 19 and 20). The blocks change no frozen value, verdict or label. Lowell signed off Stage 4 on 2026-12-09. On 2026-12-13, Claude added Stage 5's second region (`specs/nsw-benchmark.md` requirement 21). Each part is a block headed "Second region (added after the sign-off, *exploratory*)" at the end of the section it qualifies: "The placebo", "Sensitivity analysis", "The benchmark and the verdicts" and "PSID-1". Their numbers come from `results/odds_region.md`. Lowell picked the cut on 2026-12-09, and the run was on 2026-12-13. The blocks change no frozen value, verdict or label. Lowell signed off Stage 5 on 2026-12-13. On 2026-12-21, Claude added Stage 6's simulation of the whole pipeline (`specs/nsw-benchmark.md` requirement 24), in the section "The whole pipeline under simulation". Lowell signed off Stage 6 on 2026-12-31. Stage 7 then corrected wording in this report (requirement 25). It changed no number or verdict. It corrected one label, in `results/odds_region.md` (`DEVIATIONS.md`, "After G5", the last row).
+**Status.** Claude's draft of 2026-12-07, for Lowell's G5 review at Checkpoint L8. It reports spec §8.3 steps 1 to 6 for the CPS-SSA-1 comparison sample. Lowell ruled on the scores of real-data items 1 and 3 at L8 (2026-12-07). The PSID-1 section reports the replication on PSID-1 (spec §8.4). It ran after the unblinding, so it is not blinded. Lowell signed off G5 on 2026-12-07 (see the last line). After the sign-off, Claude added the comparison with Imbens and Xu at Lowell's request: the section "Comparison with Imbens and Xu", with one-line pointers to it on page one, beside the blinded statement and in "Limitations". Lowell reviewed those additions, with the matching text in `BRIEF.md` and the README, and signed them off on 2026-12-07. Later on 2026-12-07, at Lowell's request, Claude added three *exploratory* analyses: "LaLonde's full male sample", "The 2×2 sample decomposition" and, inside the comparison section, "Omitted-variable bias beside Figure B3". Lowell approved the omitted-variable-bias part and the LaLonde section on 2026-12-07. Lowell signed off the 2×2 section with Stage 1 on 2026-12-07. Later on 2026-12-07, Claude added Stage 2's second readings (`specs/nsw-benchmark.md` requirements 5 to 12). Each is a block headed "Second reading (added after the sign-off, *exploratory*)" at the end of the section it qualifies. Their numbers come from `results/second_readings.md`, `results/lower_bound.md` and `results/prediction_rules.md`. The blocks change no frozen verdict or label. Lowell signed off Stage 2 on 2026-12-07. On 2026-12-08, Claude added Stage 3's new estimates (`specs/nsw-benchmark.md` requirements 13 to 17). Each is a block headed "New estimate (added after the sign-off, *exploratory*)" at the end of the section it qualifies. Their numbers come from `results/new_estimates.md` and `results/a5_both.md`. The blocks change no frozen value, verdict or label. Lowell signed off Stage 3 on 2026-12-08. On 2026-12-09, Claude added Stage 4's resampling and sensitivity results (`specs/nsw-benchmark.md` requirements 18 to 20). Each is a block headed "Resampling and sensitivity (added after the sign-off, *exploratory*)" at the end of the section it qualifies. Their numbers come from `results/frw.md`, `results/sharp_bounds.md` and `results/block_calibration.md`. The runs were on 2026-12-08 (requirement 18) and 2026-12-09 (requirements 19 and 20). The blocks change no frozen value, verdict or label. Lowell signed off Stage 4 on 2026-12-09. On 2026-12-13, Claude added Stage 5's second region (`specs/nsw-benchmark.md` requirement 21). Each part is a block headed "Second region (added after the sign-off, *exploratory*)" at the end of the section it qualifies: "The placebo", "Sensitivity analysis", "The benchmark and the verdicts" and "PSID-1". Their numbers come from `results/odds_region.md`. Lowell picked the cut on 2026-12-09, and the run was on 2026-12-13. The blocks change no frozen value, verdict or label. Lowell signed off Stage 5 on 2026-12-13. On 2026-12-21, Claude added Stage 6's simulation of the whole pipeline (`specs/nsw-benchmark.md` requirement 24), in the section "The whole pipeline under simulation". Lowell signed off Stage 6 on 2026-12-31. Stage 7 then corrected wording in this report (requirement 25). It changed no number or verdict. It corrected one label, in `results/odds_region.md` (`DEVIATIONS.md`, "After G5", the row on requirement 25). On 2026-12-31, after Lowell's ruling, Claude added the smallest margin for equivalence beside the "inconclusive" second readings. It changes no verdict. Lowell signed off Stage 7 on 2026-12-31.
 
 **Sources.** Every number of this project comes from a committed file, cited beside it. Imbens and Xu's numbers come from their tutorial, their repository's data files and their paper, cited in the section "Comparison with Imbens and Xu". This report computes no new result. A difference or a ratio of reported numbers is marked "arithmetic". The spec is [`specs/nsw-benchmark-spec.md`](../../specs/nsw-benchmark-spec.md). The freeze is [`DESIGN_FREEZE.md`](DESIGN_FREEZE.md) and the memo is [`DESIGN_MEMO.md`](DESIGN_MEMO.md).
 
@@ -497,6 +497,8 @@ The outcome names come from Steiner and Wong (2018) (Table 1, page 227, read in 
 
 On R, A2 and A6 agree with the benchmark under every reading (*exploratory*).
 
+**The smallest margin for equivalence.** Steiner and Wong (2018) ask for this margin when a result is indeterminate (pages 241 and 243). Here it is the larger end, in size, of the 90% interval of b̂. It is the narrowest margin at which the reading turns from "inconclusive" to "agrees within δ". This report gives it for each arm and region with an "inconclusive" reading at \$1,350 or at the sign margin. R has none. The margin is arithmetic from the printed interval and is rounded like it. It describes the precision of b̂. It is not a margin chosen in advance, so it gives no new verdict.
+
 **New estimate (added after the sign-off, *exploratory*).** Source: [`new_estimates.md`](results/new_estimates.md), sections "R13" and "R14" (`specs/nsw-benchmark.md` requirements 13 and 14). Every estimate in this block is on R and is *exploratory*. The frozen verdicts in the table above stay as recorded. The same estimates on R_psid, R_L and R_N are at the end of the sections "PSID-1", "LaLonde's full male sample" and "The 2×2 sample decomposition".
 
 The run reused the frozen bootstrap: 2,000 stratified replicates with seed 20261209 (*assumption*s). Before it wrote, it reproduced the stored A2 and A6 columns in each replicate (`new_estimates.md`, "Checks before any file was written"). These results get intervals and failed counts, and no verdict (plan 5, D2).
@@ -546,6 +548,7 @@ Every number in this block is on R_O and is *exploratory*. Each bias contrast us
 - On R_O, A2 and A6 agree within δ under the frozen rule, and both map to equivalence (*exploratory*).
 - On R_O, A2 turns "inconclusive" at \$1,350. A6 still agrees within δ there (*exploratory*).
 - On R_O, both turn "inconclusive" at the sign margin, \$1,092 (*exploratory*).
+- Smallest margin for equivalence on R_O: \$1,473 for A2 and \$1,104 for A6 (arithmetic, *exploratory*).
 - Frozen counterpart: on R, A2 and A6 agree with the benchmark under every reading (see the second reading above).
 
 **Bracketing on R_O (R10).** The result of Ding and Li (2019) is in "A2 beside A6".
@@ -812,6 +815,7 @@ The b̂ line is the retained control mean on R_psid minus each control-mean draw
 | R_psid | A6 | agrees within δ | inconclusive | inconclusive | yes | 0.25 (1,997) | yes | *exploratory* |
 
 - On R_psid, both verdicts turn "inconclusive" at the two narrower margins (*exploratory*). Their 90% intervals of b̂ do not lie inside either margin, and their 95% intervals contain zero.
+- Smallest margin for equivalence on R_psid: \$3,137 for A2 and \$1,990 for A6 (arithmetic, *exploratory*).
 - The standardized difference on R_psid uses the 1,997 replicates in which A2 and A6 did not fail (*exploratory*).
 - Correspondence labels (R5): on R_psid, A2 and A6 both map to equivalence (*exploratory*).
 
@@ -868,6 +872,7 @@ The b̂ line is the retained control mean on R_psid minus each control-mean draw
 
 - On R_psid, the doubly robust A6 failed in 3 of 2,000 replicates, below the G10 limit of 20. So it gets its readings (*exploratory*).
 - On R_psid, it agrees within δ. It turns "inconclusive" at \$1,350 and at the sign margin, \$128.37 (*exploratory*).
+- Smallest margin for equivalence on R_psid: \$1,735.12 for the doubly robust A6 (arithmetic, *exploratory*).
 - **Pre-trend gate (R11).** On R_psid, the gate reads the pre-trend contrast on R_P,psid (`psid.md:176`). Its 90% interval excludes zero (see "Pre-trend gate on A6 (R11)" above). So the doubly robust A6 on R_psid reads "not supported by the pre-trend" (*exploratory*).
 - The pre-trend run on R_P,psid failed in 44 of 2,000 replicates, above the G10 limit of 20 (*exploratory*). The gate is applied with this count beside it (plan 4, D5).
 
@@ -1005,6 +1010,7 @@ Every number in this block names its region, R_O,psid or R_O,P,psid, and is *exp
 
 - On R_O,psid, A2 and A6 agree within δ under the frozen rule, and both map to equivalence (*exploratory*).
 - On R_O,psid, both turn "inconclusive" at \$1,350 and at the sign margin, \$1,347 (*exploratory*).
+- Smallest margin for equivalence on R_O,psid: \$2,391 for A2 and \$3,003 for A6 (arithmetic, *exploratory*).
 - Frozen counterpart: on R_psid, both verdicts agree within δ and turn "inconclusive" at the two narrower margins (see the second reading above).
 
 **Bracketing on R_O,psid (R10).**
@@ -1097,6 +1103,7 @@ No replicate failed for either arm.
 
 - On R_L, no reading of A2 shows agreement (*exploratory*). At both narrower margins, the verdict is "inconsistent" alone.
 - On R_L, A6 agrees within \$1,350 and is "inconclusive" at the sign margin (*exploratory*).
+- Smallest margin for equivalence on R_L: \$1,225 for A6 (arithmetic, *exploratory*).
 - Correspondence labels (R5): on R_L, A2 maps to trivial difference and A6 to equivalence (*exploratory*). Steiner and Wong read a trivial difference as a failure to replicate the experiment (see "Correspondence labels (R5)" in the section "The benchmark and the verdicts").
 
 **Bracketing (R10).**
@@ -1130,6 +1137,7 @@ No replicate failed for either arm.
 | R_L | doubly robust A6 | 0 | agrees within δ | equivalence | agrees within δ | \$1,003.61 | inconclusive | yes | −1.01 (2,000) | yes | no pre-trend contrast | *exploratory* |
 
 - On R_L, the doubly robust A6 agrees within δ and within \$1,350. It is "inconclusive" at the sign margin, \$1,003.61 (*exploratory*).
+- Smallest margin for equivalence on R_L: \$1,283.56 for the doubly robust A6 (arithmetic, *exploratory*).
 - R_L has no pre-trend contrast, so the gate (R11) does not apply on R_L.
 
 ### Resampling and sensitivity (added after the sign-off, *exploratory*)
@@ -1182,6 +1190,7 @@ Each benchmark and each b̂ uses its own region (same-population rule). A positi
 | R_N | A6 | agrees within δ | inconclusive | agrees within δ | yes | 1.51 (2,000) | yes | *exploratory* |
 
 - On R_N, both verdicts turn "inconclusive" at \$1,350 and stay "agrees within δ" at the sign margin (*exploratory*).
+- Smallest margin for equivalence on R_N: \$1,456 for A2 and \$1,638 for A6 (arithmetic, *exploratory*).
 - Correspondence labels (R5): on R_N, A2 and A6 both map to equivalence (*exploratory*).
 
 **Bracketing (R10).**
@@ -1215,6 +1224,7 @@ R_N has no pre-trend run, so the pre-trend gate (R11) does not apply on R_N.
 | R_N | doubly robust A6 | 0 | agrees within δ | equivalence | inconclusive | \$2,073.17 | agrees within δ | yes | 1.41 (2,000) | yes | no pre-trend contrast | *exploratory* |
 
 - On R_N, the doubly robust A6 agrees within δ and at the sign margin, \$2,073.17. It turns "inconclusive" at \$1,350 (*exploratory*).
+- Smallest margin for equivalence on R_N: \$1,588.81 for the doubly robust A6 (arithmetic, *exploratory*).
 - R_N has no pre-trend run, so the gate (R11) does not apply on R_N.
 
 ## Comparison with Imbens and Xu (spec line 362)
@@ -1401,7 +1411,7 @@ Each row was committed before its run. "After G5" now has fifteen rows. None cha
 
 Stage 5 added one row, *exploratory*: the R21 cut and the second region on the offset-corrected odds scale (requirement 21), on CPS-SSA-1 and PSID-1. The row is dated 2026-12-09. It records Lowell's pick of the density ratio 85.083. It was committed in `a70c441`, before the two outcome loads of 2026-12-13 by `scripts/nsw_odds_region_run.py`. "After G5" now has sixteen rows. None changes a frozen value, a region file or a verdict above.
 
-Stage 6 added one row, *exploratory*: the simulation of the whole pipeline (requirement 24). The row is dated 2026-12-15. It was committed before the pilots and made no outcome load. Stage 7 added one row: the wording corrections of requirement 25 and Lowell's rulings of 2026-12-31 on how two Stage 6 results are read. It made no outcome load. "After G5" now has eighteen rows. None changes a frozen value, a region file or a verdict above.
+Stage 6 added one row, *exploratory*: the simulation of the whole pipeline (requirement 24). The row is dated 2026-12-15. It was committed before the pilots and made no outcome load. Stage 7 added one row: the wording corrections of requirement 25 and Lowell's rulings of 2026-12-31 on how two Stage 6 results are read. It made no outcome load. A further row of 2026-12-31 records the smallest margins for equivalence. It made no outcome load. "After G5" now has nineteen rows. None changes a frozen value, a region file or a verdict above.
 
 ## Limitations
 
