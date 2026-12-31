@@ -175,6 +175,11 @@ def _header(settings: both.Settings, log_row: str, raw: list[str], region_digest
       'None of these summaries gives a finite posterior mean for Unequal dollar earnings. '
       'Posterior medians and other quantiles remain meaningful.',
       '',
+      'Under Frozen, predicted dollar earnings have a finite posterior mean and '
+      'an infinite posterior variance (*closed form*, Plan 10, D18). This holds for '
+      'the treated mean and both CPS earnings rows. The recorded Frozen SD in '
+      '`a5_both.md` describes the retained draws. It does not estimate a finite posterior SD.',
+      '',
       f'- Command `{COMMAND}` at git HEAD `{both._git("rev-parse", "HEAD")}`.',
       f'- Packages used were {packages}.',
       '- One CPS load through `realdata.outcomes_thousands` added this row to `ACCESS_LOG.md`.',

@@ -472,6 +472,16 @@ def test_report_qualifies_the_unequal_dollar_summaries(script, main_setup):
   assert 'median of paired changes' not in text
 
 
+def test_report_qualifies_the_frozen_dollar_predictions_and_sd(script, main_setup):
+  script.main()
+  intro = script.OUTPUT.read_text().split('## The split')[0]
+  assert 'Under Frozen, predicted dollar earnings have a finite posterior mean' in intro
+  assert 'an infinite posterior variance (*closed form*, Plan 10, D18)' in intro
+  assert 'This holds for the treated mean and both CPS earnings rows.' in intro
+  assert 'The recorded Frozen SD in `a5_both.md` describes the retained draws.' in intro
+  assert 'It does not estimate a finite posterior SD.' in intro
+
+
 def test_main_splits_only_the_equal_weight_change(script, main_setup):
   # With alternating ±$3,000, the two recorded Dirichlet seeds shift the averages
   # by −$0.118726 and +$1.945756. Both match the printed record at six digits.

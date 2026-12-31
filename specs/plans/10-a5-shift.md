@@ -12,7 +12,7 @@ One module splits the change into three model components and compares the fitted
 
 ## Outline
 
-1. Measure the change in the two fitted models using the retained draws and describe their calibration (Tasks 1–3, D12–D17).
+1. Measure the change in the two fitted models using the retained draws and describe their calibration (Tasks 1–3, D12–D18).
    Check: a results file states how many dollars of the rise come from each of three parts (who works, typical earnings, spread of earnings), and the three add to the total. It also states, for each model, how far its predicted mean earnings lie from what similar CPS men earned.
    Needs you: have the code reviewed before the outcome load (D11)
 2. The report explains the finite-draw comparison and its limits (Task 4).
@@ -23,7 +23,7 @@ One module splits the change into three model components and compares the fitted
 
 ## Open for plan review
 
-None. Lowell took the default on every item on 2026-12-31 (D1 to D8). Lowell adopted Option A before the load. D12–D17 apply to the review fixes and take precedence over the original examples below. D11 remains open.
+None. Lowell took the default on every item on 2026-12-31 (D1 to D8). Lowell adopted Option A before the load. D12–D18 apply to the review fixes and take precedence over the original examples below. D11 remains open.
 
 ## Global Constraints
 
@@ -66,17 +66,22 @@ None. Lowell took the default on every item on 2026-12-31 (D1 to D8). Lowell ado
 - **D15** (accounting). Use the unrounded change from the fitted endpoints, averaged equally over the 154 treated men and all retained draws, throughout the split, shares, reading and bracket checks. Show the difference from the printed bootstrap change separately. Allow for rounding of the printed record. If the endpoint change rounds to zero cents, suppress attribution and every share, including the top 15. Still display dollar amounts. Retain the per-man, per-draw checks.
 - **D16** (interpretation). Compare absolute gaps to describe closeness. Subtract signed gaps to get the change in weighted CPS predictions. The same observed mean cancels. That difference supplies no independent confirmation of the shift. The remainder measures how the change varies between the two covariate distributions. This single weighted aggregate cannot assess it. It need not signal lack of overlap. Calibration uses the fitting sample. Prediction quantiles omit observed sampling variation. A ceiling gap can reflect sampling variation and cannot establish misfit or its cause on its own. Shared participation priors and likelihood motivate a finite-run diagnostic only. Keep the D7 stop.
 - **D17** (D6 safeguard). Before the outcome call, refuse an existing grant for the Plan 10 purpose even if no result was written. Retain the immediate and final checks on the one appended row. Never retry a failed run.
+- **D18** (D11 review, before the load). Under Frozen, predicted dollar earnings have a finite posterior mean and an infinite posterior variance (*closed form*). This holds for the treated mean and both CPS earnings rows. The Frozen SD in `a5_both.md` describes the retained draws. It does not estimate a finite posterior SD.
 
 ### Why the mean qualification matters (*closed form*)
 
 Fix all parameters except the log standard deviation intercept `t`. Let m be the frozen prior median of σ (`FROZEN_SIGMA_MEDIAN`, approximately 0.4941). For `n₊` workers the conditional posterior kernel is proportional to exp(−2(t − log m)² − n₊t − B exp(−2t)), where B ≥ 0 is fixed. The joint posterior is proper because dropping the nonpositive residual exponent bounds the likelihood by a constant times the exponential of a linear function of Gaussian coefficients. At any fixed covariates the expected earnings for one draw are K exp(c exp(2t)), with K and c strictly positive. In the log of the product, c exp(2t) dominates both the quadratic prior penalty and the linear likelihood penalty. The product therefore grows without bound as t tends to infinity, so its integral diverges. Integrating this nonnegative quantity over the other parameters and over positive weights preserves divergence. Quantiles remain meaningful. Finite-chain agreement cannot certify a finite mean. See `src/nsw_causal/a5_het.py` and `a5.py`.
+
+Under Frozen, σ has a half-normal prior with scale s = 10 / 13.65 (`design.py` and `a5.py`). For fixed coefficients, the likelihood for n₊ workers contributes `σ^(−n₊) exp(−B/σ²)`, where B is half the sum of squared log residuals. Each dollar prediction contains the same factor exp(σ²/2). This factor also carries through the treated average and both weighted CPS earnings rows.
+
+For large σ, the first moment has a tail proportional to `σ^(−n₊) exp((1 − 1/s²) σ²/2)`. The second has a tail proportional to `σ^(−n₊) exp((2 − 1/s²) σ²/2)`. Integrating over the coefficients preserves these rates. The residual factor tends to one and the Gaussian priors give finite exponential moments. For bounded σ, the conditional Gaussian posterior of the amount coefficients has bounded mean and covariance, so neither moment diverges there. Since 1 < 1/s² = 1.863225 < 2, the first tail decays and the second grows. The posterior mean is finite and the variance is infinite.
 
 ### Pre-load regression checks (Task 2, Step 7)
 
 Write failing tests before each fix. Use synthetic inputs, temporary logs and the committed aggregate tables. Block the real loader and log writer. Run `uv run pytest tests/test_a5_shift.py -q` and both Ruff checks. Check these cases in the default test tier.
 
 - Use opposite signs, reversed insertion order and offsetting contributions to test D14. Include an exact tie and a cent-scale boundary where summing the parts and using the endpoints give different answers.
-- Exercise the full synthetic report with unequal predictions across treated men. Pin both seeded bootstrap averages independently of the equal-weight split and check the weighting difference, median comparison and D12/D16 limits.
+- Exercise the full synthetic report with unequal predictions across treated men. Pin both seeded bootstrap averages independently of the equal-weight split and check the weighting difference, median comparison and limits in D12, D16 and D18.
 - Supply a previous grant with no output and prove zero calls to the loader. Check that unrelated grants leave the one planned call available. Keep failed post-load checks from writing a result.
 - Return the entire amended range to Lowell for independent Claude review at D11. No production run is part of this checkpoint.
 
@@ -300,7 +305,7 @@ The results file has a header in the form of `a5_both.md` (command, HEAD, packag
 - **Each model beside the CPS men's earnings.** The six calibration rows for both models: observed, predicted, 90% interval. Dollars for earnings rows, three decimals for the others.
 - Below the calibration, for each model, in dollars: control mean − observed CPS mean = [average prediction over the treated men − weighted prediction over the CPS men] + [weighted prediction over the CPS men − observed CPS mean]. Add a third row, the unequal-variance row minus the frozen row, whose total is the rise. Print the bootstrap SD on record of the observed mean (\$466.369, `estimates.md:49`), so that no gap reads as exact.
 - **Reading** uses `reading(parts, frozen_gap, het_gap, *, rise)` in dollars. Name the part under D14–D15 in plain words. Compare absolute gaps alongside the bootstrap SD. Explain why `het_gap - frozen_gap` is the change in weighted CPS predictions and why `rise - (het_gap - frozen_gap)` measures the difference across covariate distributions.
-- State the limits in D12 and D16, including in-sample calibration, the uncertainty omitted by the intervals and the ceiling comparison. The split describes fitted predictions. It has no causal interpretation and cannot assess unmeasured confounding.
+- State the limits in D12, D16 and D18, including in-sample calibration, the uncertainty omitted by the intervals and the ceiling comparison. The split describes fitted predictions. It has no causal interpretation and cannot assess unmeasured confounding.
 - **Checks before the file was written**, one row for each check.
 
 - [ ] **Step 4: Run the tests**
@@ -390,6 +395,7 @@ Expected: FAIL on the first assert.
 
 - [ ] **Step 2: Edit `REPORT.md`**
 
+- In the A5 caveat, explain D18 (*closed form*). Under Frozen, predicted dollar earnings have a finite posterior mean and an infinite posterior variance for the treated mean and both CPS earnings rows. The Frozen SD in `a5_both.md` describes the retained draws. It does not estimate a finite posterior SD.
 - In "Three caveats on the check", replace the caveat "The control mean rose, and the cause was not examined." Explain the infinite expectation, qualify the recorded average and bias, and show the separate change in medians. Give the equal-weight split, the attribution under D14–D15, both calibration gaps, the change on weighted CPS men, the remainder and the ceiling comparison under D16. Cite each to a line of `a5_shift.md` with its label on R.
 - Keep the sentence at the "Reading of the check" that the constant-variance retransformation accounts for none of the −\$1,488. If the new numbers contradict it, stop and ask Lowell.
 - "Status" (line 5): one sentence with the date and the file, that Codex implemented the analysis, and "It changes no frozen value, verdict or label." Do not write that Lowell signed it off.
