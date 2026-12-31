@@ -29,3 +29,4 @@
 | 2026-12-09T07:17:27+00:00 | treated, psid | post-G5 exploratory sharp bounds (R19) | granted | 20ca59d |
 | 2026-12-13T20:48:11+00:00 | treated, control, cps | After G5 R21 second region R_O | granted | 225b06b |
 | 2026-12-13T20:49:19+00:00 | treated, control, psid | After G5 R21 second region R_O,psid | granted | 225b06b |
+| 2026-12-31T18:53:46+00:00 | cps | post-G5 exploratory A5 shift on R | granted | 44cdbed |
