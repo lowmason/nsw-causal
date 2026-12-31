@@ -171,7 +171,7 @@ Differences from the design:
 - Deviation (Task 4): a BCa interval with a NaN acceleration (every influence term 0) counts as not formed. Source: plan, Task 4.
 - Deviation (Task 9): the first run at k = 1.5 stopped in `msm_bounds`, because 19 of 49,950 bootstrap replicates had A2 odds that underflow to 0. Task 9a floors them at the smallest positive normal float, and the spec's CI_Λ paragraph says so (`86543fd`). Source: plan, Task 9.
 - Deviation (Task 9): the pilots reran at the freeze BART setting 2000/2000/4 (`pilot_k_freeze.md`, `timing_freeze.md`), after a heavier-settings timing (`timing_heavy.md`). Source: plan, Task 9.
-- Deviation (Task 9): Lowell delegated the Step 5 review to Claude on 2026-12-17, so D6 holds Claude's answers and Lowell's confirmation is open. Source: plan, Task 9.
+- Deviation (Task 9): Lowell delegated the Step 5 review to Claude on 2026-12-17, so D6 holds Claude's answers and Lowell confirmed D6 on 2026-12-31. Source: plan, Task 9.
 - Deviation (Task 10): Task 99 added a per-chunk `progress.log` and a `STOP` file to both runners, and Task 10b built `phase1-verify`. Neither is a plan step. Source: plan, Task 10.
 - Deviation (Task 12): `TABLE.md` was rebuilt on a clean tree after the fix batch, so that it prints a relative path (`697e034`). Source: plan, Task 12.
 - Decision D2 (spec amendment): a region with no retained treated man or no experimental control is a failed replication with its own reason (open item 5). This adds `EmptyGroupError` to the spec's failure tuple. Source: plan, `## Decisions`.

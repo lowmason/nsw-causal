@@ -2,7 +2,7 @@
 
 > For agentic workers: REQUIRED NEXT SKILL: writing-plans — plan this spec in a fresh session.
 
-**Status: COMPLETE (2026-12-21)** — implemented by plan 8 (`specs/plans/completed/8-nsw-benchmark-stage6-simulation.md`). Lowell's Stage 6 sign-off (R4) is open.
+**Status: COMPLETE (2026-12-21)** — implemented by plan 8 (`specs/plans/completed/8-nsw-benchmark-stage6-simulation.md`). Lowell signed off Stage 6 (R4) on 2026-12-31.
 
 This spec designs requirement 24 (R24) of `specs/nsw-benchmark.md`. The simulation is extended so that each replication trims, computes the resampling intervals and applies the verdict rules. The result is a table of verdict-label rates and interval coverage when the truth is known and overlap is as poor as in the real data. Every result is *exploratory*.
 

@@ -1,6 +1,6 @@
 # Stage 6: Simulation of the Whole Pipeline Implementation Plan
 
-**Status: COMPLETE (2026-12-21)** — executed via subagent-driven-development; Lowell's Stage 6 sign-off (R4) and his confirmation of D6 are open; deferred items in specs/deferred_items.md
+**Status: COMPLETE (2026-12-21)** — executed via subagent-driven-development; Lowell signed off Stage 6 (R4) and confirmed D6 on 2026-12-31; deferred items in specs/deferred_items.md
 
 > **For agentic workers:** REQUIRED SUB-SKILL: implement this plan task-by-task via subagent-driven-development (the default) — or executing-plans when your human partner chose inline execution at the handoff. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -92,7 +92,7 @@
 - **D3** (Lowell, plan review, 2026-12-14): G10 applies scaled to 1% of B (withheld above 9 of 999), with "withheld" as its own outcome (open item 6). Applied in: Task 4, Task 7.
 - **D4** (Lowell, plan review, 2026-12-14): a Monte Carlo bias counts as zero when its size is below twice its Monte Carlo SE (open item 7). Applied in: Task 7.
 - **D5** (Lowell, plan review, 2026-12-14): phase 1 files stay out of git, with a committed SHA-256 manifest checked before phase 2 (open item 4). Applied in: Task 5, Tasks 10-11.
-- **D6** (Lowell delegated the Task 9 Step 5 review on 2026-12-17: "if any questions arise, answer with your recommended answer"; answered by Claude, so Lowell should confirm): k = 1.5, BART at the freeze setting ndpost = nskip = 2000 and 4 chains, B = 999, and 1,000 replications for every scenario and q. The k pilot at the freeze setting (`pilot_k_freeze.md`) gave a median ESS of 165.8 at k = 1.5, in the band 140 to 175, with no failed trim. The timing at the freeze setting (`timing_freeze.md`) projects 11.7 h for `a` and `e_low` and 13.7 h for `a_low`, all under the 24-hour budget, so no cut applies. Applied in: Task 10.
+- **D6** (Lowell delegated the Task 9 Step 5 review on 2026-12-17: "if any questions arise, answer with your recommended answer"; answered by Claude; Lowell confirmed on 2026-12-31): k = 1.5, BART at the freeze setting ndpost = nskip = 2000 and 4 chains, B = 999, and 1,000 replications for every scenario and q. The k pilot at the freeze setting (`pilot_k_freeze.md`) gave a median ESS of 165.8 at k = 1.5, in the band 140 to 175, with no failed trim. The timing at the freeze setting (`timing_freeze.md`) projects 11.7 h for `a` and `e_low` and 13.7 h for `a_low`, all under the 24-hour budget, so no cut applies. Applied in: Task 10.
 
 ---
 

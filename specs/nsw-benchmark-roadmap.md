@@ -103,7 +103,7 @@ Questions answered by Lowell on 2026-12-07 (defaults approved): Q1, the R21 cut 
       ROUTING: brainstorming
       > Stage 6: COMPLETE (2026-12-21) — implemented by plan 8 (specs/plans/completed/8-nsw-benchmark-stage6-simulation.md). Its Handoff section names what Stage 7 consumes.
       > Next: resume the roadmap.
-      > Lowell's sign-off (R4) and his confirmation of plan 8 D6 are pending.
+      > Signed off by Lowell on 2026-12-31 (R4), with his confirmation of plan 8 D6.
 
 - [ ] Stage 7: Wording corrections
       Objective: Correct the listed sentences in the report and the description.
