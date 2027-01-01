@@ -157,9 +157,9 @@ These readings are fixed before the map runs (Claude's call).
   The matched pair's label rates are not set against each other. The two worlds can differ in precision, and that alone moves the rates.
 - **The map:** a figure of mean bias against mean gap, one mark per cell, with two summaries:
   - the rank correlation between the sizes of the mean gap and the mean bias over the 15 cells,
-  - the change in mean bias from ρ = 0 to ρ = 0.9, at each d.
+  - the change in the size of the mean bias from ρ = 0 to ρ = 0.9, at each d, with the change in the size of the mean gap beside it. A positive change means that the size grows.
 
-  Each gets a 95% interval from resampling the 50 seeds. The report says that larger gaps go with larger bias, or with smaller bias, only when the interval excludes zero. Otherwise it says that the map shows no clear direction. The rank correlation depends on the chosen grid, and the report says so.
+  Each gets a 95% interval from resampling the 50 seeds. The report says that larger gaps go with larger bias, or with smaller bias, only when the interval excludes zero. Otherwise it says that the map shows no clear direction. Each summary is reported on its own. If they disagree, the report says so and gives no combined verdict. The rank correlation depends on the chosen grid, and the report says so.
 - **Within a world,** the correlation between the gap and the error of A2 is sampling noise shared by the two regions. It is printed with that label and is not evidence that the gap predicts bias.
 
 ## Limits that the report must state
@@ -196,7 +196,7 @@ The total is about 3 days of computer time in the background (arithmetic). A sec
 ## Verification
 
 - With d = 1 and h = 0, the draws equal `a_low`'s, draw for draw.
-- With d = 1, h = 1, ρ = 0 and the sign of U reversed, the draws equal `e_low`'s, draw for draw.
+- With d = 1, h = 1, ρ = 0 and the sign of the U term in membership reversed, the draws equal `e_low`'s, draw for draw. The U term in Y(0) keeps its sign, and ε is the first draw from the data slot.
 - Over the pooled rows, Z has mean 0 and SD 1 within 0.05, and its correlation with each placebo basis term is below 0.05 in size. If this fails, refine the thresholds or the basis of F before the map runs.
 - At ρ = 0, U does not depend on RE75. At ρ = 1, U still varies among men with zero RE75 and the same covariates.
 - The placebo statistic on a simulated frame equals a direct computation on a small hand-made case.
