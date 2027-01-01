@@ -2,7 +2,7 @@
 
 > For agentic workers: REQUIRED NEXT SKILL: writing-plans — plan this spec in a fresh session.
 
-**Status: DRAFT (2027-01-01).** Awaiting Lowell's approval. No code is written before it.
+**Status: APPROVED (Lowell, 2027-01-01).** Not yet planned or built.
 
 This spec designs a simulation of the placebo check on 1975 earnings. It measures how often the check warns, how often it stays quiet, and what its size says about bias in 1978. Every result is *exploratory*. "(Lowell)" marks a choice that Lowell made. "(Claude's call)" marks a choice that Lowell can overrule at review.
 
